@@ -1,0 +1,253 @@
+Project dnipro_campus_hub {
+  database_type: 'PostgreSQL'
+}
+
+// --- Enums ---
+
+Enum role {
+  student
+  club_leader
+  staff
+  admin
+}
+
+Enum club_status {
+  pending
+  approved
+  rejected
+}
+
+Enum club_category {
+  academic
+  arts
+  sports
+  technology
+  social
+  volunteering
+  other
+}
+
+Enum membership_status {
+  pending
+  approved
+  rejected
+}
+
+Enum event_status {
+  published
+  cancelled
+}
+
+Enum registration_status {
+  registered
+  waitlisted
+  cancelled
+}
+
+// --- Accounts and access ---
+
+Table users {
+  id             integer      [pk, increment]
+  email          varchar(255) [not null, unique, note: 'lower-cased; domain checked by the app']
+  password_hash  varchar(255) [not null, note: 'bcrypt hash used']
+  full_name      varchar(120) [not null]
+  program        varchar(120)
+  year_of_study  smallint
+  created_at     timestamptz  [not null, default: `now()`]
+  updated_at     timestamptz  [not null, default: `now()`]
+
+  checks {
+    `year_of_study BETWEEN 1 AND 6` [name: 'ck_users_year_of_study']
+  }
+
+  Note: 'One row per person. Roles live in user_roles.'
+}
+
+Table user_roles {
+  user_id     integer     [not null]
+  role        role        [not null]
+  granted_at  timestamptz [not null, default: `now()`]
+  granted_by  integer     [note: 'admin who granted it; NULL for the default student role']
+
+  indexes {
+    (user_id, role) [pk]
+  }
+
+  Note: 'Roles are cumulative, so a user can have several rows. Every new user gets "student" (FR-03).'
+}
+
+// --- Clubs and membership ---
+
+Table clubs {
+  id                integer       [pk, increment]
+  name              varchar(120)  [not null, unique]
+  description       text          [not null]
+  category          club_category [not null]
+  status            club_status   [not null, default: 'pending']
+  rejection_reason  text
+  requested_by      integer       [not null, note: 'student who proposed the club']
+  leader_id         integer       [note: 'set to requested_by when approved (FR-07)']
+  reviewed_by       integer       [note: 'admin who approved/rejected']
+  reviewed_at       timestamptz
+  is_hidden         boolean       [not null, default: false]
+  created_at        timestamptz   [not null, default: `now()`]
+  updated_at        timestamptz   [not null, default: `now()`]
+
+  indexes {
+    (status, category)
+    leader_id
+  }
+
+  checks {
+    `status <> 'rejected' OR rejection_reason IS NOT NULL` [name: 'ck_clubs_rejection_has_reason']
+    `status <> 'approved' OR leader_id IS NOT NULL` [name: 'ck_clubs_approved_has_leader']
+  }
+}
+
+Table club_memberships {
+  id           integer           [pk, increment]
+  club_id      integer           [not null]
+  user_id      integer           [not null]
+  status       membership_status [not null, default: 'pending']
+  requested_at timestamptz       [not null, default: `now()`]
+  decided_at   timestamptz
+  decided_by   integer           [note: 'club leader who approved/rejected']
+
+  indexes {
+    (club_id, user_id) [unique, name: 'uq_membership_club_user']
+    (user_id, status)
+  }
+
+  Note: 'Join requests and members in one table. Leaving or being removed deletes the row (FR-10).'
+}
+
+// --- Events and registration ---
+
+Table events {
+  id                     integer      [pk, increment]
+  club_id                integer      [note: 'NULL = official campus event created by staff']
+  created_by             integer      [not null]
+  title                  varchar(200) [not null]
+  description            text         [not null]
+  location               varchar(200) [not null]
+  starts_at              timestamptz  [not null]
+  ends_at                timestamptz  [not null]
+  capacity               integer      [not null]
+  registration_deadline  timestamptz  [not null]
+  status                 event_status [not null, default: 'published']
+  is_hidden              boolean      [not null, default: false]
+  created_at             timestamptz  [not null, default: `now()`]
+  updated_at             timestamptz  [not null, default: `now()`]
+
+  indexes {
+    starts_at
+    (club_id, starts_at)
+    created_by
+  }
+
+  checks {
+    `ends_at > starts_at` [name: 'ck_events_time_order']
+    `capacity > 0` [name: 'ck_events_capacity_positive']
+    `registration_deadline <= starts_at` [name: 'ck_events_deadline_before_start']
+  }
+}
+
+Table event_registrations {
+  id          integer             [pk, increment]
+  event_id    integer             [not null]
+  user_id     integer             [not null]
+  status      registration_status [not null]
+  created_at  timestamptz         [not null, default: `now()`, note: 'waitlist order = order of created_at']
+  updated_at  timestamptz         [not null, default: `now()`]
+
+  indexes {
+    (event_id, user_id) [unique, name: 'uq_registration_event_user']
+    (event_id, status, created_at) [name: 'ix_registration_waitlist']
+    (user_id, status)
+  }
+
+  Note: 'Waitlist position is computed (count of earlier waitlisted rows), not stored.'
+}
+
+// --- Schedule ---
+
+Table courses {
+  id          integer      [pk, increment]
+  code        varchar(20)  [not null, unique, note: 'e.g. SDT 208']
+  title       varchar(200) [not null]
+  description text
+  instructor  varchar(120) [not null]
+  room        varchar(50)
+}
+
+Table course_meetings {
+  course_id   integer  [not null]
+  weekday     smallint [not null, note: '1 = Monday ... 7 = Sunday']
+  start_time  time     [not null]
+  end_time    time     [not null]
+
+  indexes {
+    (course_id, weekday) [pk]
+  }
+
+  checks {
+    `weekday BETWEEN 1 AND 7` [name: 'ck_meetings_weekday']
+    `end_time > start_time` [name: 'ck_meetings_time_order']
+  }
+}
+
+// overlap is checked in the app before insert (FR-18)
+Table timetable_entries {
+  user_id     integer     [not null]
+  course_id   integer     [not null]
+  added_at    timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, course_id) [pk]
+  }
+}
+
+// --- Announcements ---
+
+Table announcements {
+  id            integer      [pk, increment]
+  author_id     integer      [not null]
+  club_id       integer      [note: 'NULL = campus-wide (staff only)']
+  title         varchar(200) [not null]
+  body          text         [not null]
+  is_pinned     boolean      [not null, default: false]
+  is_hidden     boolean      [not null, default: false]
+  published_at  timestamptz  [not null, default: `now()`]
+  updated_at    timestamptz  [not null, default: `now()`]
+
+  indexes {
+    (club_id, is_pinned, published_at) [name: 'ix_announcements_feed']
+  }
+}
+
+// --- Relationships ---
+// >  many-to-one (left side has many rows per one row on the right)
+
+Ref: user_roles.user_id > users.id [delete: cascade]
+Ref: user_roles.granted_by > users.id [delete: set null]
+
+Ref: clubs.requested_by > users.id [delete: restrict]
+Ref: clubs.leader_id > users.id [delete: restrict]
+Ref: clubs.reviewed_by > users.id [delete: set null]
+
+Ref: club_memberships.club_id > clubs.id [delete: cascade]
+Ref: club_memberships.user_id > users.id [delete: cascade]
+Ref: club_memberships.decided_by > users.id [delete: set null]
+
+Ref: events.club_id > clubs.id [delete: cascade]
+Ref: events.created_by > users.id [delete: restrict]
+
+Ref: event_registrations.event_id > events.id [delete: cascade]
+Ref: event_registrations.user_id > users.id [delete: cascade]
+
+Ref: course_meetings.course_id > courses.id [delete: cascade]
+Ref: timetable_entries.user_id > users.id [delete: cascade]
+Ref: timetable_entries.course_id > courses.id [delete: cascade]
+
+Ref: announcements.author_id > users.id [delete: restrict]
+Ref: announcements.club_id > clubs.id [delete: cascade]
