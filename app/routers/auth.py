@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.models import Role, User, UserRole
-from app.schemas.auth import RegisterIn, TokenOut, UserOut
+from app.schemas.auth import RegisterIn, TokenOut
+from app.schemas.users import UserOut
 from app.security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
