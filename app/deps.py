@@ -6,21 +6,24 @@ from app.database import get_session
 from app.models import Role, User
 from app.security import decode_access_token
 
-# auto_error=False: no header is not an error yet, the cookie may still have a token
+# no header is fine here, the token may come from the cookie
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
 COOKIE_NAME = "access_token"
 
 
-def get_current_user(
+def get_optional_user(
     request: Request,
     token: str | None = Depends(oauth2_scheme),
     session: Session = Depends(get_session),
-) -> User:
-    # API clients send "Authorization: Bearer ...", the HTML pages send a cookie
+) -> User | None:
+    # header for API clients, cookie for the HTML pages
     token = token or request.cookies.get(COOKIE_NAME)
     user_id = decode_access_token(token) if token else None
-    user = session.get(User, user_id) if user_id else None
+    return session.get(User, user_id) if user_id else None
+
+
+def get_current_user(user: User | None = Depends(get_optional_user)) -> User:
     if user is None:
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,

@@ -16,7 +16,7 @@ class UserOut(BaseModel):
     @field_validator("roles", mode="before")
     @classmethod
     def role_names(cls, v: list) -> list:
-        # user.roles holds UserRole rows; we only want the role value of each
+        # user.roles holds UserRole rows, not Role values
         return [getattr(r, "role", r) for r in v]
 
 

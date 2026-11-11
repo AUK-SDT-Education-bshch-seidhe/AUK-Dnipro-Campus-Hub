@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Create an account</h1>
+  <p class="muted">Use your university email.</p>
+  {% include "_errors.html" %}
+  <form method="post" action="/register">
+    <label>Full name
+      <input name="full_name" value="{{ form.full_name or '' }}" maxlength="120" required autocomplete="name">
+    </label>
+    <label>Email
+      <input name="email" type="email" value="{{ form.email or '' }}" required autocomplete="email">
+    </label>
+    <label>Password
+      <input name="password" type="password" minlength="8" required autocomplete="new-password">
+    </label>
+    <button type="submit">Register</button>
+  </form>
+  <p class="muted">Already have an account? <a href="/login">Log in</a></p>
+</section>
+{% endblock %}

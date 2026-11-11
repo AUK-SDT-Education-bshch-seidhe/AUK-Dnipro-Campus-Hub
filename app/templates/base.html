@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Campus Hub{% endblock %} · AUK Dnipro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% set path = request.url.path %}
+  <header class="site-header">
+    <a class="brand" href="/">AUK Dnipro <span>Campus Hub</span></a>
+    <nav>
+      {% if user %}
+        <a href="/profile" {% if path == "/profile" %}class="active"{% endif %}>Profile</a>
+        <form method="post" action="/logout">
+          <button type="submit" class="link">Log out</button>
+        </form>
+      {% else %}
+        <a href="/login" {% if path == "/login" %}class="active"{% endif %}>Log in</a>
+        <a href="/register" {% if path == "/register" %}class="active"{% endif %}>Register</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
