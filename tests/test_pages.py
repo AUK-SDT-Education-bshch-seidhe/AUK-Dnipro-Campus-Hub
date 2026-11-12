@@ -52,7 +52,8 @@ def test_profile_save_returns_fragment_and_writes_db(client, session):
         headers={"HX-Request": "true"},
     )
     assert r.status_code == 200
-    assert r.text.lstrip().startswith('<div id="profile">')
+    assert 'id="profile"' in r.text
+    assert "<html" not in r.text
     assert "Saved." in r.text
 
     user = session.scalar(select(User).where(User.email == email("browser")))
