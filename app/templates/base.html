@@ -6,14 +6,17 @@
   <title>{% block title %}Campus Hub{% endblock %} · AUK Dnipro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
   <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
   {% set path = request.url.path %}
   <header class="site-header">
-    <a class="brand" href="/">AUK Dnipro <span>Campus Hub</span></a>
+    <a class="brand" href="/">
+      <span class="brand-mark">AUK</span>
+      <span class="brand-name">Dnipro <span>Campus Hub</span></span>
+    </a>
     <nav>
       {% if user %}
         <a href="/profile" {% if path == "/profile" %}class="active"{% endif %}>Profile</a>

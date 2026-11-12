@@ -1,22 +1,29 @@
-<div id="profile">
+<div id="profile" class="profile">
   <section class="banner">
-    <p class="muted">Your profile</p>
-    <h1>{{ user.full_name }}</h1>
+    <div class="banner-head">
+      <div class="avatar" aria-hidden="true">{{ user.full_name[:1] | upper }}</div>
+      <div class="banner-title">
+        <p class="eyebrow">Your profile</p>
+        <h1>{{ user.full_name }}</h1>
+      </div>
+    </div>
     <dl class="details">
-      <dt>Email</dt><dd>{{ user.email }}</dd>
-      <dt>Roles</dt>
-      <dd>{% for r in user.roles %}<span class="badge">{{ r.role.value | replace("_", " ") }}</span>{% endfor %}</dd>
-      <dt>Program</dt><dd>{{ user.program or "Not set" }}</dd>
-      <dt>Year of study</dt><dd>{{ user.year_of_study or "Not set" }}</dd>
+      <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+      <div><dt>Roles</dt>
+        <dd>{% for r in user.roles %}<span class="badge">{{ r.role.value | replace("_", " ") }}</span>{% endfor %}</dd></div>
+      <div><dt>Program</dt><dd>{{ user.program or "Not set" }}</dd></div>
+      <div><dt>Year of study</dt><dd>{{ user.year_of_study or "Not set" }}</dd></div>
     </dl>
   </section>
 
   <section class="card">
-    <h2>Edit profile</h2>
-    {% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
+    <div class="card-head">
+      <h2>Edit profile</h2>
+      {% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
+    </div>
     {% include "_errors.html" %}
-    <form hx-post="/profile" hx-target="#profile" hx-swap="outerHTML">
-      <label>Full name
+    <form class="form-grid" hx-post="/profile" hx-target="#profile" hx-swap="outerHTML">
+      <label class="span-all">Full name
         <input name="full_name" value="{{ user.full_name }}" maxlength="120" required>
       </label>
       <label>Program
@@ -30,7 +37,9 @@
           {% endfor %}
         </select>
       </label>
-      <button type="submit">Save</button>
+      <div class="form-actions span-all">
+        <button type="submit">Save changes</button>
+      </div>
     </form>
   </section>
 </div>
