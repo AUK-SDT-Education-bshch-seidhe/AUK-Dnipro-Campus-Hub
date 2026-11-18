@@ -1,0 +1,66 @@
+from typing import Literal
+
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+
+from app.database import get_session
+from app.deps import admin_only
+from app.models import Role, User
+from app.schemas.admin import ClubReviewOut, HiddenIn, HiddenOut, RejectIn, RoleIn
+from app.schemas.users import UserOut
+from app.services import admin as service
+
+# the router-level dependency guards every route, even one that forgets to ask for the admin
+router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(admin_only)])
+
+Kind = Literal["clubs", "events", "announcements"]
+
+
+@router.get("/users", response_model=list[UserOut])
+def list_users(q: str = "", session: Session = Depends(get_session)):
+    return service.search_users(session, q)
+
+
+@router.post("/users/{user_id}/roles", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+def grant_role(
+    user_id: int,
+    data: RoleIn,
+    admin: User = Depends(admin_only),
+    session: Session = Depends(get_session),
+):
+    return service.grant_role(session, admin, user_id, data.role)
+
+
+@router.delete("/users/{user_id}/roles/{role}", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_role(
+    user_id: int,
+    role: Role,
+    admin: User = Depends(admin_only),
+    session: Session = Depends(get_session),
+):
+    service.revoke_role(session, admin, user_id, role)
+
+
+@router.get("/clubs/requests", response_model=list[ClubReviewOut])
+def club_requests(session: Session = Depends(get_session)):
+    return service.list_club_requests(session)
+
+
+@router.post("/clubs/{club_id}/approve", response_model=ClubReviewOut)
+def approve_club(club_id: int, admin: User = Depends(admin_only), session: Session = Depends(get_session)):
+    return service.approve_club(session, admin, club_id)
+
+
+@router.post("/clubs/{club_id}/reject", response_model=ClubReviewOut)
+def reject_club(
+    club_id: int,
+    data: RejectIn,
+    admin: User = Depends(admin_only),
+    session: Session = Depends(get_session),
+):
+    return service.reject_club(session, admin, club_id, data.reason)
+
+
+@router.patch("/{kind}/{obj_id}/hidden", response_model=HiddenOut)
+def set_hidden(kind: Kind, obj_id: int, data: HiddenIn, session: Session = Depends(get_session)):
+    return service.set_hidden(session, kind, obj_id, data.is_hidden)

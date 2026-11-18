@@ -1,0 +1,49 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models import ClubCategory, ClubStatus, Role
+
+
+class RoleIn(BaseModel):
+    role: Role
+
+
+class RejectIn(BaseModel):
+    reason: str = Field(min_length=1, max_length=1000)
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+
+class HiddenIn(BaseModel):
+    is_hidden: bool
+
+
+class HiddenOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    is_hidden: bool
+
+
+class RequesterOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    email: str
+
+
+class ClubReviewOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    description: str
+    category: ClubCategory
+    status: ClubStatus
+    requester: RequesterOut
+    leader_id: int | None
+    rejection_reason: str | None
+    created_at: datetime
+    reviewed_at: datetime | None

@@ -9,6 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
   <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  {# swap 409/422 too, so the error message lands in the row instead of nothing happening #}
+  <meta name="htmx-config" content='{"responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "409|422", "swap": true, "error": false}, {"code": "[45]..", "swap": false, "error": true}]}'>
 </head>
 <body class="{% block body_class %}{% endblock %}">
   {% set path = request.url.path %}
@@ -20,6 +22,10 @@
     <nav>
       {% if user %}
         <a href="/profile" {% if path == "/profile" %}class="active"{% endif %}>Profile</a>
+        {# only a shortcut: /admin itself checks the role on the server #}
+        {% if "admin" in user.roles|map(attribute="role")|list %}
+          <a href="/admin" {% if path.startswith("/admin") %}class="active"{% endif %}>Admin</a>
+        {% endif %}
         <form method="post" action="/logout">
           <button type="submit" class="link">Log out</button>
         </form>

@@ -1,0 +1,10 @@
+<article class="row compact" id="{{ kind }}-{{ obj.id }}">
+  <div class="row-main">
+    <h2>{{ obj.name if kind == "clubs" else obj.title }}
+      {% if obj.is_hidden %}<span class="tag tag-hidden">Hidden</span>{% endif %}</h2>
+  </div>
+  <form class="inline row-actions" hx-patch="/admin/{{ kind }}/{{ obj.id }}/hidden" hx-target="#{{ kind }}-{{ obj.id }}" hx-swap="outerHTML">
+    <input type="hidden" name="is_hidden" value="{{ 'false' if obj.is_hidden else 'true' }}">
+    <button type="submit" class="secondary">{{ "Show again" if obj.is_hidden else "Hide" }}</button>
+  </form>
+</article>

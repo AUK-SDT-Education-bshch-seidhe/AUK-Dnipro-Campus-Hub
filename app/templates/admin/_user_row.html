@@ -1,0 +1,32 @@
+<article class="row" id="user-{{ row.id }}">
+  <div class="row-main">
+    <h2>{{ row.full_name }}</h2>
+    <p class="muted">{{ row.email }}</p>
+    <p>
+      {% for r in row.roles %}
+        <span class="tag">{{ r.role.value|replace("_", " ") }}
+          {% if r.role.value != "student" %}
+            <button class="link" hx-delete="/admin/users/{{ row.id }}/roles/{{ r.role.value }}"
+                    hx-target="#user-{{ row.id }}" hx-swap="outerHTML"
+                    aria-label="Remove the {{ r.role.value|replace('_', ' ') }} role">×</button>
+          {% endif %}
+        </span>
+      {% endfor %}
+    </p>
+    {% if error %}<p class="errors" role="alert">{{ error }}</p>{% endif %}
+  </div>
+  {% set has = row.roles|map(attribute="role")|list %}
+  {% set missing = roles|reject("in", has)|list %}
+  {% if missing %}
+  <form class="inline row-actions" hx-post="/admin/users/{{ row.id }}/roles" hx-target="#user-{{ row.id }}" hx-swap="outerHTML">
+    <label class="sr-only" for="role-{{ row.id }}">Role to give</label>
+    <select id="role-{{ row.id }}" name="role" required>
+      <option value="" disabled selected>Select role</option>
+      {% for role in missing %}
+        <option value="{{ role.value }}">{{ role.value|replace("_", " ")|capitalize }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="secondary">Give role</button>
+  </form>
+  {% endif %}
+</article>
