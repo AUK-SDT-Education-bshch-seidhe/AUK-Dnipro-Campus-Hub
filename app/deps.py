@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.models import Role, User
+from app.permissions import has_role
 from app.security import decode_access_token
 
 # no header is fine here, the token may come from the cookie
@@ -35,7 +36,7 @@ def get_current_user(user: User | None = Depends(get_optional_user)) -> User:
 
 def require_role(*allowed: Role):
     def checker(user: User = Depends(get_current_user)) -> User:
-        if not any(r.role in allowed for r in user.roles):
+        if not has_role(user, *allowed):
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Not enough permissions")
         return user
 
