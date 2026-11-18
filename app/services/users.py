@@ -2,14 +2,15 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.errors import Conflict
 from app.models import Role, User, UserRole
 from app.schemas.auth import RegisterIn
 from app.schemas.users import UserUpdate
 from app.security import hash_password, verify_password
 
 
-class EmailTakenError(Exception):
-    pass
+class EmailTakenError(Conflict):
+    detail = "Email already registered"
 
 
 def create_user(session: Session, data: RegisterIn) -> User:

@@ -17,7 +17,10 @@ from sqlalchemy import create_engine, make_url, text  # noqa: E402
 
 from app.config import settings  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
+from app.deps import COOKIE_NAME  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import Role, User, UserRole  # noqa: E402
+from app.security import create_access_token, hash_password  # noqa: E402
 
 ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
 
@@ -76,3 +79,28 @@ def registered(client):
         "/api/auth/login", data={"username": data["email"], "password": data["password"]}
     ).json()["access_token"]
     return {**data, "headers": {"Authorization": f"Bearer {token}"}}
+
+
+@pytest.fixture
+def make_user(session):
+    """Create a user with the given roles: make_user("leader", Role.club_leader)."""
+
+    def make(name: str = "student", *roles: Role) -> User:
+        user = User(email=email(name), password_hash=hash_password("secret123"), full_name=name.title())
+        # every account is a student first, like create_user does
+        for role in {Role.student, *roles}:
+            user.roles.append(UserRole(role=role))
+        session.add(user)
+        session.commit()
+        return user
+
+    return make
+
+
+def auth_headers(user: User) -> dict:
+    return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+
+
+def log_in(client, user: User) -> None:
+    # same cookie the login page sets
+    client.cookies.set(COOKIE_NAME, create_access_token(user.id))

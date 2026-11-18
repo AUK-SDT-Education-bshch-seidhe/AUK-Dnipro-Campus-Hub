@@ -1,0 +1,133 @@
+"""Demo data for local testing and the review: python -m app.seed
+
+Safe to run again: rows that already exist are left alone.
+All demo accounts use the password in SEED_PASSWORD.
+"""
+from datetime import UTC, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.database import SessionLocal
+from app.models import (Announcement, Club, ClubCategory, ClubMembership, ClubStatus, Course,
+                        CourseMeeting, Event, EventRegistration, MembershipStatus,
+                        RegistrationStatus, Role, TimetableEntry, User, UserRole)
+from app.security import hash_password
+
+SEED_PASSWORD = "campus123"
+# event times are written as campus wall-clock time
+CAMPUS_TZ = ZoneInfo("Europe/Kyiv")
+
+
+def get_or_create(session: Session, model, defaults: dict | None = None, **keys):
+    row = session.scalar(select(model).filter_by(**keys))
+    if row is None:
+        row = model(**keys, **(defaults or {}))
+        session.add(row)
+        session.flush()
+    return row
+
+
+def user(session: Session, name: str, full_name: str, *roles: Role) -> User:
+    u = get_or_create(
+        session, User,
+        email=f"{name}@{settings.allowed_email_domain}",
+        defaults={"full_name": full_name, "password_hash": hash_password(SEED_PASSWORD)},
+    )
+    for role in (Role.student, *roles):
+        get_or_create(session, UserRole, user_id=u.id, role=role)
+    return u
+
+
+def course(session: Session, code: str, title: str, instructor: str, room: str,
+           weekdays: list[int], start: time, end: time) -> Course:
+    c = get_or_create(session, Course, code=code,
+                      defaults={"title": title, "instructor": instructor, "room": room})
+    for day in weekdays:
+        get_or_create(session, CourseMeeting, course_id=c.id, weekday=day,
+                      defaults={"start_time": start, "end_time": end})
+    return c
+
+
+def at(days: int, hour: int, minute: int = 0) -> datetime:
+    day = datetime.now(CAMPUS_TZ).date() + timedelta(days=days)
+    return datetime.combine(day, time(hour, minute), tzinfo=CAMPUS_TZ)
+
+
+def event(session: Session, title: str, creator: User, club: Club | None, location: str,
+          days: int, hour: int, hours_long: int, capacity: int) -> Event:
+    starts = at(days, hour)
+    return get_or_create(session, Event, title=title, defaults={
+        "club_id": club.id if club else None,
+        "created_by": creator.id,
+        "description": f"{title}. Demo event created by the seed script.",
+        "location": location,
+        "starts_at": starts,
+        "ends_at": starts + timedelta(hours=hours_long),
+        "registration_deadline": starts - timedelta(hours=1),
+        "capacity": capacity,
+    })
+
+
+def seed(session: Session) -> None:
+    student = user(session, "student", "Demo Student")
+    student2 = user(session, "student2", "Second Student")
+    leader = user(session, "leader", "Demo Leader", Role.club_leader)
+    staff = user(session, "staff", "Demo Staff", Role.staff)
+    user(session, "admin", "Demo Admin", Role.admin)
+
+    sdt202 = course(session, "SDT 202", "Algorithms", "Bohdan Molodets", "704", [1, 3], time(10), time(11, 15))
+    sdt208 = course(session, "SDT 208", "Backend Development", "Sergiy Tytenko", "301", [1, 3], time(14, 30), time(15, 45))
+    course(session, "AI 212", "AI in Software Development", "Alisen Ozel", "801", [2, 4], time(16), time(17, 15))
+    course(session, "SDT 251", "Calculus for Engineers", "Oleksandra Antoniouk", "302", [2, 4], time(11, 30), time(12, 45))
+    course(session, "SDT 250", "Discrete Mathematical Structures", "Andrii Selivanov", "802", [5], time(9), time(10, 15))
+    for c in (sdt202, sdt208):
+        get_or_create(session, TimetableEntry, user_id=student.id, course_id=c.id)
+
+    approved = {"status": ClubStatus.approved, "leader_id": leader.id, "reviewed_at": datetime.now(UTC)}
+    robotics = get_or_create(session, Club, name="Robotics & Code Club", defaults={
+        "description": "Weekly build sessions and hack nights.",
+        "category": ClubCategory.technology, "requested_by": leader.id, **approved,
+    })
+    debate = get_or_create(session, Club, name="Debate Society", defaults={
+        "description": "British Parliamentary debate, weekly motions.",
+        "category": ClubCategory.academic, "requested_by": leader.id, **approved,
+    })
+    # waits in the admin's queue
+    get_or_create(session, Club, name="Blockchain & DAO Lab", defaults={
+        "description": "Write Solidity together and run a student DAO.",
+        "category": ClubCategory.technology, "requested_by": student.id,
+    })
+    get_or_create(session, ClubMembership, club_id=robotics.id, user_id=student.id,
+                  defaults={"status": MembershipStatus.approved, "decided_by": leader.id})
+    get_or_create(session, ClubMembership, club_id=debate.id, user_id=student.id)
+    get_or_create(session, ClubMembership, club_id=robotics.id, user_id=student2.id)
+
+    # capacity 2 and already full, so the next sign-up goes to the waitlist
+    career = event(session, "Career Fair Prep", staff, None, "Room 310", 1, 16, 2, capacity=2)
+    for u, status in ((leader, RegistrationStatus.registered),
+                      (student2, RegistrationStatus.registered),
+                      (staff, RegistrationStatus.waitlisted)):
+        get_or_create(session, EventRegistration, event_id=career.id, user_id=u.id, defaults={"status": status})
+    event(session, "Robotics night: line follower", leader, robotics, "Lab 2", 2, 18, 2, capacity=24)
+    event(session, "Debate open meetup", leader, debate, "Room 105", 6, 15, 2, capacity=30)
+    event(session, "Campus volunteering day", staff, None, "Main entrance", 3, 10, 4, capacity=40)
+
+    get_or_create(session, Announcement, title="Campus hours change from 15 December", defaults={
+        "author_id": staff.id, "is_pinned": True,
+        "body": "The library and study rooms move to shorter hours.",
+    })
+    get_or_create(session, Announcement, title="Bring a laptop on Friday", defaults={
+        "author_id": leader.id, "club_id": robotics.id,
+        "body": "Install Arduino IDE before the session. Kits are provided.",
+    })
+    session.commit()
+
+
+if __name__ == "__main__":
+    with SessionLocal() as session:
+        seed(session)
+    print(f"Seeded. Log in as student@, leader@, staff@ or admin@{settings.allowed_email_domain}, "
+          f"password {SEED_PASSWORD}")

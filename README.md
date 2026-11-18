@@ -31,11 +31,13 @@ cd AUK-Dnipro-Campus-Hub
 
 python3 -m venv .venv
 source .venv/bin/activate          # fish: source .venv/bin/activate.fish
+                                   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 cp .env.example .env               # then set JWT_SECRET, see below
 docker compose up -d               # PostgreSQL on localhost:5433
 alembic upgrade head               # create the tables
+python -m app.seed                 # optional: demo users, clubs, events, courses
 
 uvicorn app.main:app --reload
 ```
@@ -45,6 +47,8 @@ Generate a secret for `JWT_SECRET` in `.env`:
 ```sh
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
+
+Demo accounts from the seed: `student@`, `student2@`, `leader@`, `staff@` and `admin@auk.edu.ua`, all with the password `campus123`.
 
 Then open:
 

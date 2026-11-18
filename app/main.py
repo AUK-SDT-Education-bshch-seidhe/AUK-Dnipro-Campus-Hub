@@ -6,13 +6,20 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_session
-from app.routers import auth, pages, users
+from app.errors import register_error_handlers
+from app.routers.api import auth as api_auth
+from app.routers.api import users as api_users
+from app.routers.pages import auth as pages_auth
+from app.routers.pages import profile as pages_profile
 
 app = FastAPI(title="AUK Dnipro Campus Hub")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
-app.include_router(auth.router)
-app.include_router(users.router)
-app.include_router(pages.router)
+register_error_handlers(app)
+
+app.include_router(api_auth.router)
+app.include_router(api_users.router)
+app.include_router(pages_auth.router)
+app.include_router(pages_profile.router)
 
 
 @app.get("/health")
