@@ -16,8 +16,8 @@ from app.templating import templates
 router = APIRouter(include_in_schema=False)
 
 
-def logged_in_redirect(user: User) -> RedirectResponse:
-    response = RedirectResponse("/profile", status.HTTP_303_SEE_OTHER)
+def logged_in_redirect(user: User, to: str = "/events") -> RedirectResponse:
+    response = RedirectResponse(to, status.HTTP_303_SEE_OTHER)
     response.set_cookie(
         COOKIE_NAME,
         create_access_token(user.id),
@@ -30,7 +30,7 @@ def logged_in_redirect(user: User) -> RedirectResponse:
 
 @router.get("/")
 def home(user: User | None = Depends(get_optional_user)):
-    return RedirectResponse("/profile" if user else "/login", status.HTTP_303_SEE_OTHER)
+    return RedirectResponse("/events" if user else "/login", status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/register")
@@ -55,7 +55,8 @@ def register_submit(
     except EmailTakenError:
         errors, code = ["Email: already registered"], status.HTTP_409_CONFLICT
     else:
-        return logged_in_redirect(user)
+        # new accounts fill in their program and year first
+        return logged_in_redirect(user, to="/profile")
     return templates.TemplateResponse(
         request, "register.html", {"form": form, "errors": errors}, status_code=code
     )

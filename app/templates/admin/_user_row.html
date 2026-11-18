@@ -4,7 +4,7 @@
     <p class="muted">{{ row.email }}</p>
     <p>
       {% for r in row.roles %}
-        <span class="tag">{{ r.role.value|replace("_", " ") }}
+        <span class="tag">{{ r.role.value|replace("_", " ")|capitalize }}
           {% if r.role.value != "student" %}
             <button class="link" hx-delete="/admin/users/{{ row.id }}/roles/{{ r.role.value }}"
                     hx-target="#user-{{ row.id }}" hx-swap="outerHTML"

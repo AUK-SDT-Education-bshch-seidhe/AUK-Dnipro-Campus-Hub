@@ -21,7 +21,9 @@
     </a>
     <nav>
       {% if user %}
-        <a href="/profile" {% if path == "/profile" %}class="active"{% endif %}>Profile</a>
+        {% for href, label in [("/events", "Events"), ("/clubs", "Clubs"), ("/schedule", "Schedule"), ("/news", "News"), ("/profile", "Profile")] %}
+          <a href="{{ href }}" {% if path.startswith(href) %}class="active"{% endif %}>{{ label }}</a>
+        {% endfor %}
         {# only a shortcut: /admin itself checks the role on the server #}
         {% if "admin" in user.roles|map(attribute="role")|list %}
           <a href="/admin" {% if path.startswith("/admin") %}class="active"{% endif %}>Admin</a>

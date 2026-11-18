@@ -1,0 +1,12 @@
+{# one label per event, from the viewer's point of view #}
+{% macro status_tag(event) -%}
+  {% set left = event.capacity - event.places_taken %}
+  {% if event.status.value == "cancelled" %}<span class="tag tag-hidden">Cancelled</span>
+  {% elif event.my_status and event.my_status.value == "registered" %}<span class="tag tag-ok">Going</span>
+  {% elif event.my_status and event.my_status.value == "waitlisted" %}<span class="tag tag-wait">
+    {%- if event.my_waitlist_position %}Waitlist #{{ event.my_waitlist_position }}{% else %}On the waitlist{% endif %}</span>
+  {% elif left <= 0 %}<span class="tag tag-wait">Full, {{ event.waitlist_count }} waiting</span>
+  {% elif event.registration_deadline < now() %}<span class="tag">Registration closed</span>
+  {% else %}<span class="tag">{{ left }} {{ "place" if left == 1 else "places" }} left</span>
+  {% endif %}
+{%- endmacro %}

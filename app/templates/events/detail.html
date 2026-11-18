@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "events/_status.html" import status_tag %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block content %}
+<p><a href="/events">← All events</a></p>
+<section class="card">
+  <p class="muted">{{ event.club.name if event.club else "AUK official event" }}</p>
+  <h1>{{ event.title }}</h1>
+  <p>{{ status_tag(event) }}</p>
+  <dl class="facts">
+    <div><dt>When</dt><dd>{{ event.starts_at|local }}–{{ event.ends_at|local("%H:%M") }}</dd></div>
+    <div><dt>Where</dt><dd>{{ event.location }}</dd></div>
+    <div><dt>Places</dt><dd>{{ event.places_taken }} of {{ event.capacity }} taken{% if event.waitlist_count %}, {{ event.waitlist_count }} waiting{% endif %}</dd></div>
+    <div><dt>Registration closes</dt><dd>{{ event.registration_deadline|local }}</dd></div>
+  </dl>
+  <p class="prose">{{ event.description }}</p>
+  {# FR-14/15: register, join waitlist and cancel buttons go here #}
+</section>
+{% endblock %}

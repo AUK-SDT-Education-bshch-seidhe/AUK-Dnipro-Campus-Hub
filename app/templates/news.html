@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}News{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>News</h1>
+  <p class="muted">Campus-wide posts and posts from your clubs. Pinned posts stay on top.</p>
+  {% for post in posts %}
+    <article class="row">
+      <div class="row-main">
+        <p class="muted">
+          <b>{{ post.club.name if post.club else "Campus-wide" }}</b> · {{ post.author.full_name }} · {{ post.published_at|local("%d %b, %H:%M") }}
+          {% if post.is_pinned %}<span class="tag">Pinned</span>{% endif %}
+        </p>
+        <h2>{{ post.title }}</h2>
+        <p class="prose">{{ post.body }}</p>
+      </div>
+    </article>
+  {% else %}
+    <p class="empty">No news yet.</p>
+  {% endfor %}
+  {# FR-20: the "new post" form for staff and club leaders goes here #}
+</section>
+{% endblock %}
