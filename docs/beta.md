@@ -134,8 +134,8 @@ We updated the Stage 1 document. The goals and the FR numbers did not change.
 | Member | Responsible for | Done for the Beta |
 |---|---|---|
 | Bohdan Shcherbak | auth, roles and ownership checks, users and admin, schema and migrations, login, profile and admin screens | all 10 tables and migrations; `permissions.py`; admin console (FR-22 to FR-24, FR-07); shared errors, test helpers and seed data; read-only clubs, events, schedule and news (API + pages); 50 tests |
-| Kateryna Vykhodova | events, registration and waitlist, design system, events and timetable screens | TODO: event creation, registration and waitlist (FR-11 to FR-16, FR-19) |
-| Danylo Mintii | clubs, announcements, courses, timetable and conflict detection, clubs and announcements screens | first draft of the clubs, events and courses models (the base for the final ones); TODO: club proposals and membership, courses, timetable and announcements (FR-06, FR-09, FR-10, FR-17, FR-18, FR-20) |
+| Kateryna Vykhodova | events, registration and waitlist, timetable, courses, design system, events and timetable screens | TODO: event creation, registration and waitlist (FR-11 to FR-16, FR-19) |
+| Danylo Mintii | clubs, announcements, clubs and announcements screens; TODO: club announcement, courses, timetable and announcements (FR-06, FR-09, FR-10, FR-17, FR-18, FR-20) |
 
 Shared: data model, code review of pull requests, integration testing.
 
