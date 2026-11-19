@@ -15,12 +15,13 @@ router = APIRouter(prefix="/clubs", include_in_schema=False)
 def clubs_page(
     request: Request,
     category: ClubCategory | None = None,
+    q: str = "",
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    clubs = service.list_clubs(session, user, category)
+    clubs = service.list_clubs(session, user, category, q)
     return templates.TemplateResponse(request, "clubs/list.html", {
-        "user": user, "clubs": clubs, "categories": list(ClubCategory), "category": category,
+        "user": user, "clubs": clubs, "categories": list(ClubCategory), "category": category, "q": q,
     })
 
 

@@ -33,10 +33,12 @@ def _with_counts(session: Session, user: User, rows) -> list[Club]:
     return clubs
 
 
-def list_clubs(session: Session, user: User, category: ClubCategory | None = None) -> list[Club]:
+def list_clubs(session: Session, user: User, category: ClubCategory | None = None, q: str = "") -> list[Club]:
     stmt = _visible_clubs().order_by(Club.name)
     if category:
         stmt = stmt.where(Club.category == category)
+    if q.strip():
+        stmt = stmt.where(Club.name.ilike(f"%{q.strip()}%"))
     return _with_counts(session, user, session.execute(stmt).all())
 
 

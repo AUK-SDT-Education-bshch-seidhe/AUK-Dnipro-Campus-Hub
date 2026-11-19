@@ -45,12 +45,14 @@ def _fill(rows) -> list[Event]:
 
 
 def list_events(session: Session, user: User, club_id: int | None = None,
-                start: datetime | None = None) -> list[Event]:
+                start: datetime | None = None, end: datetime | None = None) -> list[Event]:
     stmt = (
         _visible_events(user)
         .where(Event.status == EventStatus.published, Event.ends_at >= (start or datetime.now(UTC)))
         .order_by(Event.starts_at)
     )
+    if end is not None:
+        stmt = stmt.where(Event.starts_at <= end)
     if club_id is not None:
         stmt = stmt.where(Event.club_id == club_id)
     return _fill(session.execute(stmt).all())

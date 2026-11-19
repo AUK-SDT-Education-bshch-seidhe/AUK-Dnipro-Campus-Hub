@@ -126,3 +126,20 @@ def test_pages_render(client, session, demo):
     assert "Full, 1 waiting" in client.get(f"/events/{career.id}").text
     assert client.get("/events/9999").status_code == 404
     assert client.get("/").headers["location"] == "/events"
+
+
+def test_club_search_by_name(client, demo):
+    h = auth_headers(demo["student"])
+    assert [c["name"] for c in client.get("/api/clubs?q=robo", headers=h).json()] == ["Robotics & Code Club"]
+    log_in(client, demo["student"])
+    assert "Debate Society" not in client.get("/clubs?q=robo").text
+
+
+def test_events_date_range(client, demo):
+    h = auth_headers(demo["student"])
+    everything = client.get("/api/events", headers=h).json()
+    first_day = everything[0]["starts_at"]
+    only_first = client.get("/api/events", params={"to": first_day}, headers=h).json()
+    assert [e["title"] for e in only_first] == ["Career Fair Prep"]
+    r = client.get("/api/events", params={"from": "2030-01-02T00:00:00Z", "to": "2030-01-01T00:00:00Z"}, headers=h)
+    assert r.status_code == 422

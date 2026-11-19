@@ -13,10 +13,11 @@ router = APIRouter(prefix="/api/clubs", tags=["clubs"])
 @router.get("", response_model=list[ClubOut])
 def list_clubs(
     category: ClubCategory | None = None,
+    q: str = "",
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    return service.list_clubs(session, user, category)
+    return service.list_clubs(session, user, category, q)
 
 
 @router.get("/{club_id}", response_model=ClubOut)

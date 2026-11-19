@@ -4,6 +4,12 @@
 <section class="card">
   <h1>Clubs</h1>
   <p class="muted">Student clubs at the Dnipro campus.</p>
+  <form class="inline search" method="get" action="/clubs" role="search">
+    <label class="sr-only" for="q">Search clubs by name</label>
+    <input id="q" name="q" value="{{ q }}" placeholder="Search clubs by name">
+    {% if category %}<input type="hidden" name="category" value="{{ category.value }}">{% endif %}
+    <button type="submit" class="secondary">Search</button>
+  </form>
   <nav class="chips" aria-label="Categories">
     <a href="/clubs" {% if not category %}class="active" aria-current="page"{% endif %}>All</a>
     {% for c in categories %}
@@ -22,7 +28,7 @@
         {{ "Member" if club.my_membership.value == "approved" else "Request " ~ club.my_membership.value }}</span>{% endif %}
     </article>
   {% else %}
-    <p class="empty">No clubs in this category yet.</p>
+    <p class="empty">No clubs match.</p>
   {% endfor %}
 </section>
 {% endblock %}
