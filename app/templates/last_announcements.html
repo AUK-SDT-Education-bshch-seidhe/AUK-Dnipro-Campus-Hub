@@ -16,9 +16,9 @@
       <label>Source
         <select name="club_id">
           <option value="">All announcements</option>
-          <option value="Campus" {% if club_id == "campus" %}selected{% endif %}>Campus-wide</option>
+          <option value="campus" {% if club_id == "campus" %}selected{% endif %}>Campus-wide</option>
           {% for club in clubs %}
-            <option value="{{ club.id }}" {% if club_id == club.id %}selected{% endif %}>{{ club.name }}</option>
+            <option value="{{ club.id }}" {% if club_id == club.id|string %}selected{% endif %}>{{ club.name }}</option>
           {% endfor %}
         </select>
       </label>

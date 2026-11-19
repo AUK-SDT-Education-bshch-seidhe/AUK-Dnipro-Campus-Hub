@@ -20,9 +20,9 @@
       <span class="brand-name">Dnipro <span>Campus Hub</span></span>
     </a>
     <nav>
-      <a href="/announcements/last" {% if path.startswith('/announcements') %}class="active"{% endif %}>Announcements</a>
       {% if user %}
-        {% for href, label in [("/events", "Events"), ("/clubs", "Clubs"), ("/schedule", "Schedule"), ("/news", "News"), ("/profile", "Profile")] %}
+        <a href="/announcements/last" {% if path.startswith('/announcements') %}class="active"{% endif %}>Announcements</a>
+        {% for href, label in [("/events", "Events"), ("/clubs", "Clubs"), ("/schedule", "Schedule"), ("/profile", "Profile")] %}
           <a href="{{ href }}" {% if path.startswith(href) %}class="active"{% endif %}>{{ label }}</a>
         {% endfor %}
         {# only a shortcut: /admin itself checks the role on the server #}

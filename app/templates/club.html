@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "events/_status.html" import status_tag %}
 {% block title %}{{ club.name }}{% endblock %}
 {% block content %}
 <div class="club-page">
@@ -65,6 +66,23 @@
       {% endif %}
     </aside>
   </section>
+
+  {% if club.status.value == 'approved' %}
+    <section class="card">
+      <div class="card-head"><h2>Upcoming events</h2><span class="count-badge">{{ events | length }}</span></div>
+      {% for event in events %}
+        <article class="row compact">
+          <div class="row-main">
+            <h3><a href="/events/{{ event.id }}">{{ event.title }}</a></h3>
+            <p class="muted">{{ event.starts_at|local }} · {{ event.location }}</p>
+          </div>
+          <div>{{ status_tag(event) }}</div>
+        </article>
+      {% else %}
+        <p class="muted">No upcoming events.</p>
+      {% endfor %}
+    </section>
+  {% endif %}
 
   {% if club.status.value != 'approved' %}
     <section class="card club-status-card">

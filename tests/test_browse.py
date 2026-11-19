@@ -1,19 +1,10 @@
-import pytest
 from sqlalchemy import select
 
-from app.models import Announcement, Club, Event, User
-from app.seed import seed
+from app.models import Announcement, Club, Event
 from tests.conftest import auth_headers, log_in
 
 READ_URLS = ["/api/clubs", "/api/events", "/api/courses", "/api/timetable/me", "/api/announcements"]
-PAGES = ["/events", "/clubs", "/schedule", "/news"]
-
-
-@pytest.fixture
-def demo(session):
-    seed(session)
-    by_name = lambda name: session.scalar(select(User).where(User.email.startswith(f"{name}@")))  # noqa: E731
-    return {name: by_name(name) for name in ("student", "student2", "leader", "staff", "admin")}
+PAGES = ["/events", "/clubs", "/schedule", "/announcements/last"]
 
 
 def test_reads_need_login(client):
@@ -114,7 +105,7 @@ def test_pages_render(client, session, demo):
         "/events": "Career Fair Prep",
         "/clubs": "Robotics &amp; Code Club",
         "/schedule": "SDT 208",
-        "/news": "Campus hours change",
+        "/announcements/last": "Campus hours change",
     }
     for url, text in expected.items():
         r = client.get(url)
@@ -125,7 +116,7 @@ def test_pages_render(client, session, demo):
     career = session.scalar(select(Event).where(Event.title == "Career Fair Prep"))
     assert "Full, 1 waiting" in client.get(f"/events/{career.id}").text
     assert client.get("/events/9999").status_code == 404
-    assert client.get("/").headers["location"] == "/events"
+    assert client.get("/").headers["location"] == "/announcements/last"
 
 
 def test_club_search_by_name(client, demo):

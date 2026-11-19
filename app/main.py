@@ -18,7 +18,6 @@ from app.routers.pages import admin as pages_admin
 from app.routers.pages import auth as pages_auth
 from app.routers.pages import clubs as pages_clubs
 from app.routers.pages import events as pages_events
-from app.routers.pages import news as pages_news
 from app.routers.pages import profile as pages_profile
 from app.routers.pages import schedule as pages_schedule
 from app.routers.pages import announcements as pages_announcements
@@ -29,7 +28,7 @@ register_error_handlers(app)
 
 # JSON API under /api, HTML pages everywhere else
 for module in (api_auth, api_users, api_admin, api_clubs, api_events, api_courses, api_announcements,
-               pages_auth, pages_profile, pages_admin, pages_clubs, pages_events, pages_schedule, pages_news, pages_announcements):
+               pages_auth, pages_profile, pages_admin, pages_clubs, pages_events, pages_schedule, pages_announcements):
     app.include_router(module.router)
 
 

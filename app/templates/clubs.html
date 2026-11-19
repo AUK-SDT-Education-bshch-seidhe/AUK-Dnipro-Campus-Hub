@@ -17,7 +17,7 @@
   <section class="card club-filter">
     <form method="get" action="/clubs" class="filter-grid">
       <label>Search by name
-        <input type="search" name="search" value="{{ search or '' }}" placeholder="Search clubs">
+        <input type="search" name="q" value="{{ q }}" placeholder="Search clubs">
       </label>
       <label>Category
         <select name="category">
@@ -36,7 +36,6 @@
   {% if clubs %}
     <section class="club-grid" aria-label="Approved clubs">
       {% for club in clubs %}
-        {% set approved_members = club.memberships | selectattr('status.value', 'equalto', 'approved') | list %}
         <article class="club-card card">
           <a class="club-card-link" href="/clubs/{{ club.id }}" aria-label="View {{ club.name }}">
             <div class="club-card-top">
@@ -47,7 +46,7 @@
             <p>{{ club.description }}</p>
           </a>
           <div class="club-card-footer">
-            <span>{{ approved_members | length }} member{{ '' if approved_members | length == 1 else 's' }}</span>
+            <span>{{ club.member_count }} member{{ '' if club.member_count == 1 else 's' }}</span>
             <a href="/clubs/{{ club.id }}">View club <span aria-hidden="true">→</span></a>
           </div>
         </article>

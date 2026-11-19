@@ -13,7 +13,7 @@ import pytest  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import create_engine, make_url, text  # noqa: E402
+from sqlalchemy import create_engine, make_url, select, text  # noqa: E402
 
 from app.config import settings  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
@@ -21,6 +21,7 @@ from app.deps import COOKIE_NAME  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Role, User, UserRole  # noqa: E402
 from app.security import create_access_token, hash_password  # noqa: E402
+from app.seed import seed  # noqa: E402
 
 ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
 
@@ -104,3 +105,11 @@ def auth_headers(user: User) -> dict:
 def log_in(client, user: User) -> None:
     # same cookie the login page sets
     client.cookies.set(COOKIE_NAME, create_access_token(user.id))
+
+
+@pytest.fixture
+def demo(session):
+    # the seed data, with its users by name: demo["student"], demo["leader"], ...
+    seed(session)
+    by_name = lambda name: session.scalar(select(User).where(User.email.startswith(f"{name}@")))  # noqa: E731
+    return {name: by_name(name) for name in ("student", "student2", "leader", "staff", "admin")}
