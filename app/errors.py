@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Request, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.templating import templates
 
@@ -13,6 +13,11 @@ class AppError(Exception):
     def __init__(self, detail: str | None = None):
         super().__init__(detail or self.detail)
         self.detail = detail or self.detail
+
+
+class NotAuthenticated(AppError):
+    status_code = status.HTTP_401_UNAUTHORIZED
+    detail = "Not authenticated"
 
 
 class NotFound(AppError):
@@ -40,7 +45,11 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     def handle_app_error(request: Request, exc: AppError):
         if request.url.path.startswith("/api"):
-            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+            headers = {"WWW-Authenticate": "Bearer"} if isinstance(exc, NotAuthenticated) else None
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=headers)
+        if isinstance(exc, NotAuthenticated):
+            # HX-Redirect makes htmx reload the whole page instead of swapping the login form in
+            return RedirectResponse("/login", status.HTTP_303_SEE_OTHER, headers={"HX-Redirect": "/login"})
         return templates.TemplateResponse(
             request,
             "error.html",

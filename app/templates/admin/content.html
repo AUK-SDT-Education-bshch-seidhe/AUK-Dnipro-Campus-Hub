@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Hidden content{% endblock %}
+{% block content %}
+{% include "admin/_tabs.html" %}
+<section class="card">
+  <h1>Hidden content</h1>
+  <p class="muted">Hidden items disappear for students but stay in the database. The newest 50 of each kind are listed.</p>
+  {% for kind, items in sections.items() %}
+    <h2 class="section-title">{{ kind|capitalize }}</h2>
+    {% for obj in items %}
+      {% include "admin/_content_row.html" %}
+    {% else %}
+      <p class="empty">No {{ kind }} yet.</p>
+    {% endfor %}
+  {% endfor %}
+</section>
+{% endblock %}

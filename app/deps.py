@@ -1,9 +1,11 @@
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from app.database import get_session
+from app.errors import Forbidden, NotAuthenticated
 from app.models import Role, User
+from app.permissions import has_role
 from app.security import decode_access_token
 
 # no header is fine here, the token may come from the cookie
@@ -24,19 +26,20 @@ def get_optional_user(
 
 
 def get_current_user(user: User | None = Depends(get_optional_user)) -> User:
+    # API: 401 JSON, pages: redirect to /login (see app/errors.py)
     if user is None:
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED,
-            "Not authenticated",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise NotAuthenticated
     return user
 
 
 def require_role(*allowed: Role):
     def checker(user: User = Depends(get_current_user)) -> User:
-        if not any(r.role in allowed for r in user.roles):
-            raise HTTPException(status.HTTP_403_FORBIDDEN, "Not enough permissions")
+        if not has_role(user, *allowed):
+            raise Forbidden
         return user
 
     return checker
+
+
+# one shared object, so FastAPI runs the check once per request
+admin_only = require_role(Role.admin)

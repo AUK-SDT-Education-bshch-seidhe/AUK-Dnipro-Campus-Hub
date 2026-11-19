@@ -18,7 +18,7 @@ from app.security import hash_password
 
 SEED_PASSWORD = "campus123"
 # event times are written as campus wall-clock time
-CAMPUS_TZ = ZoneInfo("Europe/Kyiv")
+CAMPUS_TZ = ZoneInfo(settings.campus_timezone)
 
 
 def get_or_create(session: Session, model, defaults: dict | None = None, **keys):

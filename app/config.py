@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     jwt_secret: str
     jwt_expire_minutes: int = 60
     allowed_email_domain: str
+    campus_timezone: str = "Europe/Kyiv"
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

@@ -1,0 +1,23 @@
+<article class="row" id="club-{{ club.id }}">
+  <div class="row-main">
+    <h2>{{ club.name }} <span class="tag">{{ club.category.value|capitalize }}</span></h2>
+    <p>{{ club.description }}</p>
+    <p class="muted">Requested by {{ club.requester.full_name }} ({{ club.requester.email }}), {{ club.created_at.strftime("%d %b %Y") }}</p>
+    {% if error %}<p class="errors" role="alert">{{ error }}</p>{% endif %}
+  </div>
+  {% if club.status.value == "pending" %}
+    <div class="row-actions">
+      <button hx-post="/admin/clubs/{{ club.id }}/approve" hx-target="#club-{{ club.id }}" hx-swap="outerHTML">Approve club</button>
+      <form class="inline" hx-post="/admin/clubs/{{ club.id }}/reject" hx-target="#club-{{ club.id }}" hx-swap="outerHTML">
+        <label class="sr-only" for="reason-{{ club.id }}">Reason (sent to the student)</label>
+        <input id="reason-{{ club.id }}" name="reason" placeholder="Reason, sent to the student" maxlength="1000">
+        <button type="submit" class="secondary">Reject with reason</button>
+      </form>
+    </div>
+  {% else %}
+    <p class="notice" role="status">
+      {% if club.status.value == "approved" %}Approved. {{ club.requester.full_name }} now leads the club.
+      {% else %}Rejected: {{ club.rejection_reason }}{% endif %}
+    </p>
+  {% endif %}
+</article>

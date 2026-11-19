@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Users and roles{% endblock %}
+{% block content %}
+{% include "admin/_tabs.html" %}
+<section class="card">
+  <h1>Users and roles</h1>
+  <form class="inline search" method="get" action="/admin/users" role="search">
+    <label class="sr-only" for="q">Search users</label>
+    <input id="q" name="q" value="{{ q }}" placeholder="Name or email">
+    <button type="submit" class="secondary">Search</button>
+  </form>
+  {% for row in rows %}
+    {% include "admin/_user_row.html" %}
+  {% else %}
+    <p class="empty">No users match "{{ q }}".</p>
+  {% endfor %}
+</section>
+{% endblock %}

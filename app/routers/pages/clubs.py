@@ -1,3 +1,13 @@
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy.orm import Session
+
+from app.database import get_session
+from app.deps import get_current_user
+from app.models import ClubCategory, User
+from app.services import clubs as service
+from app.services import events as event_service
+from app.templating import templates
+
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
@@ -17,7 +27,7 @@ from app.models import (
 )
 from app.templating import templates
 
-router = APIRouter(include_in_schema=False)
+router = APIRouter(prefix="/clubs", include_in_schema=False)
 
 
 def has_role(user: User | None, role: Role) -> bool:
@@ -45,7 +55,28 @@ def get_open_club(club_id: int, session: Session) -> Club:
     return club
 
 
-@router.get("/clubs")
+@router.get("/list")
+def clubs_list_page(
+    request: Request,
+    category: ClubCategory | None = None,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    clubs = service.list_clubs(session, user, category)
+    return templates.TemplateResponse(request, "clubs/list.html", {
+        "user": user, "clubs": clubs, "categories": list(ClubCategory), "category": category,
+    })
+
+@router.get("/{club_id}/events")
+def club_events_page(request: Request, club_id: int, user: User = Depends(get_current_user),
+              session: Session = Depends(get_session)):
+    club = service.get_club(session, user, club_id)
+    events = event_service.list_events(session, user, club_id=club.id)
+    return templates.TemplateResponse(request, "clubs/detail.html", {"user": user, "club": club, "events": events})
+
+
+
+@router.get("")
 def clubs_page(
     request: Request,
     category: ClubCategory | None = None,
@@ -65,7 +96,7 @@ def clubs_page(
         {"clubs": clubs, "category": category, "search": search.strip(), "user": user},
     )
 
-@router.get("/clubs/create")
+@router.get("/create")
 def create_club_page(request: Request, user: User = Depends(get_current_user)):
     return templates.TemplateResponse(
         request,
@@ -73,7 +104,7 @@ def create_club_page(request: Request, user: User = Depends(get_current_user)):
         {"user": user, "form": {"name": "", "description": "", "category": "other"}, "errors": []},
     )
 
-@router.get("/clubs/pending")
+@router.get("/pending")
 def pending_clubs_page(
     request: Request,
     session: Session = Depends(get_session),
@@ -86,7 +117,7 @@ def pending_clubs_page(
     return templates.TemplateResponse(request, "pending_clubs.html", {"clubs": clubs, "user": user})
 
 
-@router.get("/clubs/{club_id}")
+@router.get("/{club_id}")
 def club_page(
     request: Request,
     club_id: int,
@@ -140,7 +171,7 @@ def club_page(
     )
 
 
-@router.post("/clubs")
+@router.post("")
 def add_club(
     request: Request,
     name: str = Form(""),
@@ -179,8 +210,8 @@ def add_club(
     )
 
 
-@router.patch("/clubs/{club_id}")
-@router.post("/clubs/{club_id}/edit")
+@router.patch("/{club_id}")
+@router.post("/{club_id}/edit")
 def edit_club(
     request: Request,
     club_id: int,
@@ -213,8 +244,8 @@ def edit_club(
     return templates.TemplateResponse(request, "club.html", {"club": club, "user": user})
 
 
-@router.delete("/clubs/{club_id}")
-@router.post("/clubs/{club_id}/delete")
+@router.delete("/{club_id}")
+@router.post("/{club_id}/delete")
 def remove_club(
     request: Request,
     club_id: int,
@@ -230,7 +261,7 @@ def remove_club(
     return templates.TemplateResponse(request, "clubs.html", {"club_id": club_id, "removed": True, "user": user})
 
 
-@router.post("/clubs/{club_id}/approve")
+@router.post("/{club_id}/approve")
 def approve_club(
     request: Request,
     club_id: int,
@@ -253,7 +284,7 @@ def approve_club(
     return templates.TemplateResponse(request, "club.html", {"club": club, "user": user, "status": club.status})
 
 
-@router.post("/clubs/{club_id}/reject")
+@router.post("/{club_id}/reject")
 def reject_club(
     request: Request,
     club_id: int,
@@ -279,7 +310,7 @@ def reject_club(
     return templates.TemplateResponse(request, "club.html", {"club": club, "user": user, "status": club.status})
 
 
-@router.post("/clubs/{club_id}/join")
+@router.post("/{club_id}/join")
 def join_club(
     request: Request,
     club_id: int,
@@ -312,8 +343,8 @@ def join_club(
     )
 
 
-@router.delete("/clubs/{club_id}/leave")
-@router.post("/clubs/{club_id}/leave")
+@router.delete("/{club_id}/leave")
+@router.post("/{club_id}/leave")
 def leave_club(
     request: Request,
     club_id: int,
@@ -338,7 +369,7 @@ def leave_club(
     return templates.TemplateResponse(request, "club.html", {"club": club, "membership": None, "user": user, "left": True})
 
 
-@router.post("/clubs/{club_id}/requests/{membership_id}/approve")
+@router.post("/{club_id}/requests/{membership_id}/approve")
 def approve_membership_request(
     request: Request,
     club_id: int,
@@ -363,7 +394,7 @@ def approve_membership_request(
     return templates.TemplateResponse(request, "club.html", {"club": club, "membership": membership, "user": user, "status": membership.status})
 
 
-@router.post("/clubs/{club_id}/requests/{membership_id}/reject")
+@router.post("/{club_id}/requests/{membership_id}/reject")
 def reject_membership_request(
     request: Request,
     club_id: int,
@@ -388,8 +419,8 @@ def reject_membership_request(
     return templates.TemplateResponse(request, "club.html", {"club": club, "membership": membership, "user": user, "status": membership.status})
 
 
-@router.delete("/clubs/{club_id}/members/{member_id}")
-@router.post("/clubs/{club_id}/members/{member_id}/remove")
+@router.delete("/{club_id}/members/{member_id}")
+@router.post("/{club_id}/members/{member_id}/remove")
 def remove_member(
     request: Request,
     club_id: int,
@@ -419,7 +450,7 @@ def remove_member(
 
 
 
-@router.get("/clubs/{club_id}/manage")
+@router.get("/{club_id}/manage")
 def manage_club_page(
     request: Request,
     club_id: int,
