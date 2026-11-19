@@ -7,16 +7,17 @@ SDT 208 (Fundamentals of Backend Development) final project.
 
 **Stack:** FastAPI, PostgreSQL 18, SQLAlchemy 2, Alembic, Jinja2 + HTMX, pytest
 
-## Status (Alpha)
+## Status (Beta)
 
 Working now:
 
-- register, log in, log out (JWT, bcrypt)
-- view and edit your profile, as HTML pages and as a JSON API
-- role check (`require_role`) for the endpoints that come next
-- `users` and `user_roles` tables, created by Alembic
+- register, log in, log out (JWT, bcrypt); profile
+- role checks on every protected route, ownership checks in `app/permissions.py`
+- admin console: users and roles, club requests, hiding content
+- browse events, clubs, your weekly schedule and the news feed (pages + JSON API)
+- all 10 tables, created by Alembic; demo data from `python -m app.seed`
 
-The full database design (10 tables) is in [`docs/schema.dbml`](docs/schema.dbml), with the diagram in [`docs/ER-diagram.png`](docs/ER-diagram.png).
+Details and the requirements status: [`docs/beta.md`](docs/beta.md). Database design: [`docs/schema.dbml`](docs/schema.dbml), diagram [`docs/ER-diagram.png`](docs/ER-diagram.png).
 
 ## Requirements
 
@@ -69,7 +70,7 @@ To use a different test database, set `TEST_DATABASE_URL`.
 ## Database commands
 
 ```sh
-alembic revision --autogenerate -m "describe the change"   # after changing models; read the file before applying
+alembic revision --autogenerate -m "describe the change"    # after changing models; read the file before applying
 alembic upgrade head                                        # apply migrations
 alembic downgrade -1                                        # undo the last one
 
@@ -88,12 +89,17 @@ app/
   models/          SQLAlchemy models
   schemas/         Pydantic request and response models
   services/        logic shared by the API and the pages
-  routers/         auth.py, users.py (JSON API), pages.py (HTML)
+  routers/api/     JSON API under /api (auth, users, admin, clubs, events, courses, announcements)
+  routers/pages/   HTML pages, same services as the API
   deps.py          get_current_user, require_role
+  permissions.py   ownership checks (may this user change this row)
+  errors.py        NotFound, Forbidden, Conflict, ValidationFailed and their handlers
   security.py      bcrypt and JWT
+  templating.py    Jinja2 setup and filters
+  seed.py          demo data: python -m app.seed
   templates/       Jinja2 pages, files starting with "_" are fragments
   static/          CSS
 alembic/           migrations
 tests/             pytest, runs against PostgreSQL
-docs/              database design and ER diagram
+docs/              Alpha and Beta reports, database design and ER diagram
 ```
