@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Latest announcements{% endblock %}
+{% block content %}
+<div class="announcements-page">
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">Campus updates</p>
+      <h1>Latest announcements</h1>
+      <p class="muted">Stay up to date with the latest news from AUK Dnipro.</p>
+    </div>
+    <a class="button-secondary" href="/announcements/all">View all announcements</a>
+  </section>
+
+  <section class="club-filter card announcement-filter">
+    <form method="get" action="/announcements/last" class="filter-grid announcement-filter-grid">
+      <label>Source
+        <select name="club_id">
+          <option value="">All announcements</option>
+          <option value=None {% if club_id is None %}selected{% endif %}>Campus-wide</option>
+          {% for club in clubs %}
+            <option value="{{ club.id }}" {% if club_id == club.id %}selected{% endif %}>{{ club.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="filter-actions"><button type="submit">Filter</button></div>
+    </form>
+  </section>
+
+  {% if announcements %}
+    <section class="announcement-feed" aria-label="Latest announcements">
+      {% for announcement in announcements %}
+        <article class="announcement-card card">
+          <div class="announcement-card-top">
+            {% if announcement.club %}
+              <a class="club-category" href="/clubs/{{ announcement.club.id }}">{{ announcement.club.name }}</a>
+            {% else %}
+              <span class="club-category">Campus-wide</span>
+            {% endif %}
+            {% if announcement.is_pinned %}<span class="pinned-label">Pinned</span>{% endif %}
+          </div>
+          <h2><a href="/announcements/{{ announcement.id }}">{{ announcement.title }}</a></h2>
+          <p class="announcement-excerpt">{{ announcement.body }}</p>
+          <div class="announcement-card-footer">
+            <span>{{ announcement.published_at.strftime('%d %b %Y') if announcement.published_at else '' }}</span>
+            <a href="/announcements/{{ announcement.id }}">Read announcement <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="card empty-state">
+      <h2>No announcements found</h2>
+      <p class="muted">Try choosing a different club or campus-wide source.</p>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

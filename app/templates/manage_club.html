@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Manage {{ club.name }}{% endblock %}
+{% block content %}
+<div class="manage-page">
+  <section class="page-heading compact">
+    <div>
+      <p class="eyebrow">Club administration</p>
+      <h1>Manage {{ club.name }}</h1>
+    </div>
+    <a class="button-secondary" href="/clubs/{{ club.id }}">View club</a>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Club information</h2></div>
+    {% include "_errors.html" %}
+    <form class="form-grid" method="post" action="/clubs/{{ club.id }}/edit">
+      <label class="span-all">Club name
+        <input name="name" value="{{ club.name }}" maxlength="120" required>
+      </label>
+      <label class="span-all">Description
+        <textarea name="description" maxlength="5000" required>{{ club.description }}</textarea>
+      </label>
+      <label>Category
+        <select name="category" required>
+          {% for value in ['academic', 'arts', 'sports', 'technology', 'social', 'volunteering', 'other'] %}
+            <option value="{{ value }}" {% if club.category.value == value %}selected{% endif %}>{{ value | title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="form-actions span-all">
+        <button type="submit">Save changes</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card management-section">
+    <div class="card-head">
+      <h2>Join requests</h2>
+      <span class="count-badge">{{ pending_requests | default([]) | length }}</span>
+    </div>
+    {% if pending_requests %}
+      <div class="management-list">
+        {% for membership in pending_requests %}
+          <div class="management-row">
+            <div class="member-ident">
+              <span class="member-avatar">{{ membership.user.full_name[:1] | upper }}</span>
+              <div><strong>{{ membership.user.full_name }}</strong><small>{{ membership.user.email }}</small></div>
+            </div>
+            <div class="row-actions">
+              <form method="post" action="/clubs/{{ club.id }}/requests/{{ membership.id }}/approve">
+                <button type="submit">Approve</button>
+              </form>
+              <form method="post" action="/clubs/{{ club.id }}/requests/{{ membership.id }}/reject">
+                <button type="submit" class="button-danger">Reject</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No pending join requests.</p>
+    {% endif %}
+  </section>
+
+  <section class="card management-section">
+    <div class="card-head">
+      <h2>Members</h2>
+      <span class="count-badge">{{ members | default([]) | length }}</span>
+    </div>
+    {% if members %}
+      <div class="management-list">
+        {% for membership in members %}
+          {% if membership.user_id != club.leader_id %}
+            <div class="management-row">
+              <div class="member-ident">
+                <span class="member-avatar">{{ membership.user.full_name[:1] | upper }}</span>
+                <div><strong>{{ membership.user.full_name }}</strong><small>{{ membership.user.email }}</small></div>
+              </div>
+              <form method="post" action="/clubs/{{ club.id }}/members/{{ membership.user_id }}/remove">
+                <button type="submit" class="button-danger">Remove</button>
+              </form>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No members yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="card danger-zone">
+    <div>
+      <h2>Delete club</h2>
+      <p class="muted">This permanently removes the club and all membership records.</p>
+    </div>
+    <form method="post" action="/clubs/{{ club.id }}/delete" onsubmit="return confirm('Delete this club permanently?');">
+      <button type="submit" class="button-danger">Delete club</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

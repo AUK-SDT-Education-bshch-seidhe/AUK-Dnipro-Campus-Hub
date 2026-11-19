@@ -18,6 +18,8 @@
       <span class="brand-name">Dnipro <span>Campus Hub</span></span>
     </a>
     <nav>
+      <a href="/clubs" {% if path.startswith('/clubs') %}class="active"{% endif %}>Clubs</a>
+      <a href="/announcements/last" {% if path.startswith('/announcements') %}class="active"{% endif %}>Announcements</a>
       {% if user %}
         <a href="/profile" {% if path == "/profile" %}class="active"{% endif %}>Profile</a>
         <form method="post" action="/logout">

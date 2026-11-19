@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ announcement.title }}{% endblock %}
+{% block content %}
+<div class="announcement-detail-page">
+  <section class="page-heading compact">
+    <a class="back-link" href="/announcements/last">← Latest announcements</a>
+  </section>
+
+  <article class="announcement-detail card">
+    <header class="announcement-detail-head">
+      <div class="announcement-meta">
+        {% if announcement.club %}
+          <a class="club-category" href="/clubs/{{ announcement.club.id }}">{{ announcement.club.name }}</a>
+        {% else %}
+          <span class="club-category">Campus-wide</span>
+        {% endif %}
+        {% if announcement.is_pinned %}<span class="pinned-label">Pinned</span>{% endif %}
+      </div>
+      <h1>{{ announcement.title }}</h1>
+      <div class="announcement-byline">
+        <span class="member-avatar">{{ announcement.author.full_name[:1] | upper }}</span>
+        <div>
+          <strong>{{ announcement.author.full_name }}</strong>
+          <span>{{ announcement.published_at.strftime('%d %B %Y at %H:%M') if announcement.published_at else '' }}</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="announcement-body">{{ announcement.body }}</div>
+
+    {% if announcement.club %}
+      <footer class="announcement-club-link">
+        <div>
+          <p class="eyebrow">Published by</p>
+          <h2>{{ announcement.club.name }}</h2>
+        </div>
+        <a class="button-secondary" href="/clubs/{{ announcement.club.id }}">View club</a>
+      </footer>
+    {% endif %}
+  </article>
+
+  {% if related %}
+    <section class="related-announcements">
+      <div class="page-heading compact">
+        <h2>More from this club</h2>
+      </div>
+      <div class="announcement-feed compact-feed">
+        {% for item in related %}
+          <article class="announcement-card card">
+            <h3><a href="/announcements/{{ item.id }}">{{ item.title }}</a></h3>
+            <p class="announcement-excerpt">{{ item.body }}</p>
+            <a href="/announcements/{{ item.id }}">Read announcement →</a>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
