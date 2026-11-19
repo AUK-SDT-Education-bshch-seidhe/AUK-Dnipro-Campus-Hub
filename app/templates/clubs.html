@@ -1,74 +1,63 @@
-{% extends 'base.html' %}
-
-{% block title %}Campus Clubs{% endblock %}
+{% extends "base.html" %}
+{% block title %}Clubs{% endblock %}
 
 {% block content %}
-    <section class="hero">
-        <h1>Discover student communities</h1>
-        <p>Join clubs that match your interests, build skills, and connect with people who share your passion for ideas, sports, creativity, and technology.</p>
-        <div class="action-row">
-            <a href="#clubs" class="btn btn-primary">Explore clubs</a>
-            <a href="#" class="btn btn-secondary">Create a club</a>
-        </div>
+<div class="clubs-page">
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">Community</p>
+      <h1>Campus clubs</h1>
+      <p class="muted">Discover communities that match your interests and meet other students.</p>
+    </div>
+    {% if user %}
+      <a class="button" href="/clubs/create">Create a club</a>
+    {% endif %}
+  </section>
+
+  <section class="card club-filter">
+    <form method="get" action="/clubs" class="filter-grid">
+      <label>Search by name
+        <input type="search" name="search" value="{{ search or '' }}" placeholder="Search clubs">
+      </label>
+      <label>Category
+        <select name="category">
+          <option value="" {% if not category %}selected{% endif %}>All categories</option>
+          {% for value in ['academic', 'arts', 'sports', 'technology', 'social', 'volunteering', 'other'] %}
+            <option value="{{ value }}" {% if category and category.value == value %}selected{% endif %}>{{ value | title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="filter-actions">
+        <button type="submit">Filter</button>
+      </div>
+    </form>
+  </section>
+
+  {% if clubs %}
+    <section class="club-grid" aria-label="Approved clubs">
+      {% for club in clubs %}
+        {% set approved_members = club.memberships | selectattr('status.value', 'equalto', 'approved') | list %}
+        <article class="club-card card">
+          <a class="club-card-link" href="/clubs/{{ club.id }}" aria-label="View {{ club.name }}">
+            <div class="club-card-top">
+              <span class="club-badge">{{ club.name[:1] | upper }}</span>
+              <span class="club-category">{{ club.category.value | replace('_', ' ') | title }}</span>
+            </div>
+            <h2>{{ club.name }}</h2>
+            <p>{{ club.description }}</p>
+          </a>
+          <div class="club-card-footer">
+            <span>{{ approved_members | length }} member{{ '' if approved_members | length == 1 else 's' }}</span>
+            <a href="/clubs/{{ club.id }}">View club <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+      {% endfor %}
     </section>
-
-    <section id="clubs" class="section">
-        <div class="section-header">
-            <h2>Popular clubs</h2>
-            <a href="#">View all</a>
-        </div>
-
-        <div class="cards-grid">
-            {% for club in clubs %}
-                <article class="card club-card">
-                    <div class="club-badge">{{ club.name[0] | upper }}</div>
-                    <div>
-                        <h3>{{ club.name }}</h3>
-                        <p>{{ club.description }}</p>
-                    </div>
-                    <div class="meta-row">
-                        <span class="tag blue">{{ club.category.value if club.category else 'General' }}</span>
-                        <span class="tag">{{ 'Community' }}</span>
-                        <span class="tag red">{{ club.club_memberships|length }} members</span>
-                    </div>
-                </article>
-            {% else %}
-                <article class="card club-card">
-                    <div class="club-badge">+</div>
-                    <div>
-                        <h3>No clubs yet</h3>
-                        <p>There are no clubs available right now. Please check back later.</p>
-                    </div>
-                </article>
-            {% endfor %}
-
-            {% if clubs|length < 6 %}
-                <article class="card club-card">
-                    <div class="club-badge">T</div>
-                    <div>
-                        <h3>Tech Society</h3>
-                        <p>Work on innovative projects, hackathons, and coding sessions for curious students.</p>
-                    </div>
-                    <div class="meta-row">
-                        <span class="tag blue">AI</span>
-                        <span class="tag">Coding</span>
-                        <span class="tag red">18 members</span>
-                    </div>
-                </article>
-
-                <article class="card club-card">
-                    <div class="club-badge">S</div>
-                    <div>
-                        <h3>Startup Lab</h3>
-                        <p>Learn startup thinking, pitching skills, and building products with real feedback.</p>
-                    </div>
-                    <div class="meta-row">
-                        <span class="tag blue">Business</span>
-                        <span class="tag">Pitching</span>
-                        <span class="tag red">24 members</span>
-                    </div>
-                </article>
-            {% endif %}
-        </div>
+  {% else %}
+    <section class="card empty-state">
+      <h2>No clubs found</h2>
+      <p class="muted">Try changing the search or category filter.</p>
     </section>
+  {% endif %}
+</div>
 {% endblock %}
