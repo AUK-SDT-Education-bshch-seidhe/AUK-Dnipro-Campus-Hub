@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Create club{% endblock %}
+{% block content %}
+<section class="card form-page">
+  <div class="page-heading compact">
+    <div>
+      <p class="eyebrow">New community</p>
+      <h1>Create a club</h1>
+      <p class="muted">Submit your idea for administrator review.</p>
+    </div>
+  </div>
+
+  {% include "_errors.html" %}
+
+  <form class="form-grid" method="post" action="/clubs">
+    <label class="span-all">Club name
+      <input name="name" value="{{ form.name if form else '' }}" maxlength="120" required placeholder="e.g. Robotics Club">
+    </label>
+    <label class="span-all">Description
+      <textarea name="description" maxlength="5000" required placeholder="Describe the purpose and activities of the club">{{ form.description if form else '' }}</textarea>
+    </label>
+    <label>Category
+      <select name="category" required>
+        {% for value in ['academic', 'arts', 'sports', 'technology', 'social', 'volunteering', 'other'] %}
+          <option value="{{ value }}" {% if form and form.category == value %}selected{% endif %}>{{ value | title }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="form-actions span-all">
+      <a class="button-secondary" href="/clubs">Cancel</a>
+      <button type="submit">Submit club request</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

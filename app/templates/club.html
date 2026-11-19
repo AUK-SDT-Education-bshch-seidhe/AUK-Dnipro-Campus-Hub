@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ club.name }}{% endblock %}
+{% block content %}
+<div class="club-page">
+  <section class="club-banner">
+    <div class="club-banner-copy">
+      <p class="eyebrow">{{ club.category.value | replace('_', ' ') | title }} club</p>
+      <h1>{{ club.name }}</h1>
+      <p>{{ club.description }}</p>
+    </div>
+    <div class="club-actions">
+      {% if user %}
+        {% if membership and membership.status.value == 'approved' %}
+          <form method="post" action="/clubs/{{ club.id }}/leave">
+            <button type="submit" class="button-secondary">Leave club</button>
+          </form>
+        {% elif membership and membership.status.value == 'pending' %}
+          <span class="notice">Join request pending</span>
+          <form method="post" action="/clubs/{{ club.id }}/leave">
+            <button type="submit" class="button-secondary">Cancel request</button>
+          </form>
+        {% elif membership and membership.status.value == 'rejected' %}
+          <span class="notice warning">Previous request rejected</span>
+          <form method="post" action="/clubs/{{ club.id }}/join">
+            <button type="submit">Request to join again</button>
+          </form>
+        {% elif club.status.value == 'approved' and club.leader_id != user.id %}
+          <form method="post" action="/clubs/{{ club.id }}/join">
+            <button type="submit">Request to join</button>
+          </form>
+        {% endif %}
+
+        {% if can_manage %}
+          <a class="button-secondary" href="/clubs/{{ club.id }}/manage">Manage club</a>
+        {% endif %}
+      {% else %}
+        <a class="button" href="/login">Log in to join</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="club-content-grid">
+    <div class="card">
+      <div class="card-head">
+        <h2>About</h2>
+        <span class="club-category">{{ club.category.value | replace('_', ' ') | title }}</span>
+      </div>
+      <p class="club-description">{{ club.description }}</p>
+    </div>
+
+    <aside class="card club-members-card">
+      <div class="card-head"><h2>Members</h2><span class="count-badge">{{ members | length }}</span></div>
+      {% if members %}
+        <ul class="member-list">
+          {% for membership in members %}
+            <li>
+              <span class="member-avatar">{{ membership.user.full_name[:1] | upper }}</span>
+              <span>{{ membership.user.full_name }}</span>
+              {% if club.leader_id == membership.user_id %}<span class="role-label">Leader</span>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No approved members yet.</p>
+      {% endif %}
+    </aside>
+  </section>
+
+  {% if club.status.value != 'approved' %}
+    <section class="card club-status-card">
+      <h2>Request status</h2>
+      {% if club.status.value == 'pending' %}
+        <p class="muted">This club is waiting for administrator approval.</p>
+      {% else %}
+        <p class="muted">This club was rejected.</p>
+        {% if club.rejection_reason %}<p><strong>Reason:</strong> {{ club.rejection_reason }}</p>{% endif %}
+      {% endif %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
