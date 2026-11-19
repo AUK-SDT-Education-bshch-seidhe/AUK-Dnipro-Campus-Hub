@@ -26,7 +26,7 @@ def visible_announcements():
 def announcements_page(
     request: Request,
     search: str = "",
-    club_id: int | None = None,
+    club_id: str = "",
     session: Session = Depends(get_session),
     user: User | None = Depends(get_optional_user),
 ):
@@ -59,7 +59,7 @@ def announcements_page(
 @router.get("/announcements/latest")
 def last_announcements_page(
     request: Request,
-    club_id: int | None = None,
+    club_id:  str = "",
     session: Session = Depends(get_session),
     user: User | None = Depends(get_optional_user),
 ):
