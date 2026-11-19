@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Campus Clubs{% endblock %}
+
+{% block content %}
+    <section class="hero">
+        <h1>Discover student communities</h1>
+        <p>Join clubs that match your interests, build skills, and connect with people who share your passion for ideas, sports, creativity, and technology.</p>
+        <div class="action-row">
+            <a href="#clubs" class="btn btn-primary">Explore clubs</a>
+            <a href="#" class="btn btn-secondary">Create a club</a>
+        </div>
+    </section>
+
+    <section id="clubs" class="section">
+        <div class="section-header">
+            <h2>Popular clubs</h2>
+            <a href="#">View all</a>
+        </div>
+
+        <div class="cards-grid">
+            {% for club in clubs %}
+                <article class="card club-card">
+                    <div class="club-badge">{{ club.name[0] | upper }}</div>
+                    <div>
+                        <h3>{{ club.name }}</h3>
+                        <p>{{ club.description }}</p>
+                    </div>
+                    <div class="meta-row">
+                        <span class="tag blue">{{ club.category.value if club.category else 'General' }}</span>
+                        <span class="tag">{{ 'Community' }}</span>
+                        <span class="tag red">{{ club.club_memberships|length }} members</span>
+                    </div>
+                </article>
+            {% else %}
+                <article class="card club-card">
+                    <div class="club-badge">+</div>
+                    <div>
+                        <h3>No clubs yet</h3>
+                        <p>There are no clubs available right now. Please check back later.</p>
+                    </div>
+                </article>
+            {% endfor %}
+
+            {% if clubs|length < 6 %}
+                <article class="card club-card">
+                    <div class="club-badge">T</div>
+                    <div>
+                        <h3>Tech Society</h3>
+                        <p>Work on innovative projects, hackathons, and coding sessions for curious students.</p>
+                    </div>
+                    <div class="meta-row">
+                        <span class="tag blue">AI</span>
+                        <span class="tag">Coding</span>
+                        <span class="tag red">18 members</span>
+                    </div>
+                </article>
+
+                <article class="card club-card">
+                    <div class="club-badge">S</div>
+                    <div>
+                        <h3>Startup Lab</h3>
+                        <p>Learn startup thinking, pitching skills, and building products with real feedback.</p>
+                    </div>
+                    <div class="meta-row">
+                        <span class="tag blue">Business</span>
+                        <span class="tag">Pitching</span>
+                        <span class="tag red">24 members</span>
+                    </div>
+                </article>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}
