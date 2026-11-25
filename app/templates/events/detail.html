@@ -14,6 +14,19 @@
     <div><dt>Registration closes</dt><dd>{{ event.registration_deadline|local }}</dd></div>
   </dl>
   <p class="prose">{{ event.description }}</p>
-  {# FR-14/15: register, join waitlist and cancel buttons go here #}
+  {% set open = event.status.value == "published" and event.registration_deadline > now() %}
+  {% if event.my_status and event.my_status.value in ("registered", "waitlisted") %}
+    <form method="post" action="/events/{{ event.id }}/cancel-registration">
+      <button type="submit" class="button-danger">
+        {{ "Cancel my place" if event.my_status.value == "registered" else "Leave the waitlist" }}
+      </button>
+    </form>
+  {% elif open %}
+    <form method="post" action="/events/{{ event.id }}/register">
+      <button type="submit">
+        {{ "Register" if event.places_taken < event.capacity else "Join the waitlist" }}
+      </button>
+    </form>
+  {% endif %}
 </section>
 {% endblock %}

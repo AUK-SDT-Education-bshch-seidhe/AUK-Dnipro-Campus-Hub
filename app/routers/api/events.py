@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_session
@@ -29,3 +29,17 @@ def list_events(
 @router.get("/{event_id}", response_model=EventOut)
 def get_event(event_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
     return service.get_event(session, user, event_id)
+
+
+@router.post("/{event_id}/registration", response_model=EventOut, status_code=status.HTTP_201_CREATED)
+def register(event_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    """Take a place, or join the waitlist when the event is full (FR-14)."""
+    service.register(session, user, event_id)
+    return service.get_event(session, user, event_id)
+
+
+@router.delete("/{event_id}/registration", status_code=status.HTTP_204_NO_CONTENT)
+def cancel_registration(event_id: int, user: User = Depends(get_current_user),
+                        session: Session = Depends(get_session)):
+    """Cancel; the first student on the waitlist gets the place (FR-15)."""
+    service.cancel_registration(session, user, event_id)

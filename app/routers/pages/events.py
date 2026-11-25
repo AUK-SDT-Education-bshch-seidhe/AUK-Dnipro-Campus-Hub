@@ -1,6 +1,7 @@
 from itertools import groupby
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_session
@@ -25,3 +26,16 @@ def event_page(request: Request, event_id: int, user: User = Depends(get_current
                session: Session = Depends(get_session)):
     event = service.get_event(session, user, event_id)
     return templates.TemplateResponse(request, "events/detail.html", {"user": user, "event": event})
+
+
+@router.post("/{event_id}/register")
+def register(event_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    service.register(session, user, event_id)
+    return RedirectResponse(f"/events/{event_id}", status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/{event_id}/cancel-registration")
+def cancel_registration(event_id: int, user: User = Depends(get_current_user),
+                        session: Session = Depends(get_session)):
+    service.cancel_registration(session, user, event_id)
+    return RedirectResponse(f"/events/{event_id}", status.HTTP_303_SEE_OTHER)
