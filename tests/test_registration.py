@@ -11,6 +11,11 @@ def event(session, title: str) -> Event:
     return session.scalar(select(Event).where(Event.title == title))
 
 
+def promotions(session, user):
+    # the seed has older notifications too
+    return [n for n in notifications.list_for(session, user) if n.kind == NotificationKind.waitlist_promoted]
+
+
 def my_status(client, user, event_id):
     body = client.get(f"/api/events/{event_id}", headers=auth_headers(user)).json()
     return body["my_status"], body["my_waitlist_position"]
@@ -47,9 +52,9 @@ def test_cancel_promotes_first_waitlisted_and_notifies(client, session, demo):
     # staff was first in the queue and gets the place; the student moves up to #1
     assert my_status(client, demo["staff"], career.id) == ("registered", None)
     assert my_status(client, demo["student"], career.id) == ("waitlisted", 1)
-    [n] = notifications.list_for(session, demo["staff"])
-    assert n.kind == NotificationKind.waitlist_promoted and "Career Fair Prep" in n.message
-    assert notifications.list_for(session, demo["student"]) == []
+    [n] = promotions(session, demo["staff"])
+    assert "Career Fair Prep" in n.message
+    assert promotions(session, demo["student"]) == []
 
 
 def test_leaving_waitlist_promotes_nobody(client, session, demo):
@@ -57,7 +62,7 @@ def test_leaving_waitlist_promotes_nobody(client, session, demo):
     client.delete(f"/api/events/{career.id}/registration", headers=auth_headers(demo["staff"]))
     assert my_status(client, demo["leader"], career.id) == ("registered", None)
     assert my_status(client, demo["staff"], career.id) == ("cancelled", None)
-    assert notifications.list_for(session, demo["staff"]) == []
+    assert promotions(session, demo["staff"]) == []
 
 
 def test_register_again_goes_to_end_of_queue(client, session, demo):

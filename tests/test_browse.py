@@ -76,7 +76,7 @@ def test_hidden_content_disappears(client, session, demo):
 def test_courses_and_timetable(client, demo):
     h = auth_headers(demo["student"])
     courses = client.get("/api/courses", headers=h).json()
-    assert len(courses) == 5
+    assert len(courses) == 6
     sdt208 = next(c for c in courses if c["code"] == "SDT 208")
     assert [m["weekday"] for m in sdt208["meetings"]] == [1, 3]
     assert client.get(f"/api/courses/{sdt208['id']}", headers=h).json()["code"] == "SDT 208"
