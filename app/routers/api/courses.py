@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.database import get_session
@@ -23,3 +23,15 @@ def get_course(course_id: int, session: Session = Depends(get_session)):
 @router.get("/timetable/me", response_model=list[CourseOut])
 def my_timetable(user: User = Depends(get_current_user), session: Session = Depends(get_session)):
     return service.my_timetable(session, user)
+
+
+@router.post("/timetable/me/{course_id}", response_model=CourseOut, status_code=status.HTTP_201_CREATED)
+def add_to_timetable(course_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    """Add a course to my timetable; 409 if it overlaps a course already there (FR-18)."""
+    return service.add_to_timetable(session, user, course_id)
+
+
+@router.delete("/timetable/me/{course_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_from_timetable(course_id: int, user: User = Depends(get_current_user),
+                          session: Session = Depends(get_session)):
+    service.remove_from_timetable(session, user, course_id)

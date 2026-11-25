@@ -4,6 +4,7 @@
 <section class="card">
   <h1>My schedule</h1>
   <p class="muted">Your classes for a regular week.</p>
+  {% include "_errors.html" %}
   {% if mine %}
     <div class="week">
       {% for day, slots in grid.items() %}
@@ -24,7 +25,6 @@
   {% else %}
     <p class="empty">Your schedule is empty. Courses you add will show up here.</p>
   {% endif %}
-  {# FR-18: add / remove course buttons, with the overlap check, go here #}
 
   <h2 class="section-title">All courses</h2>
   {% for course in courses %}
@@ -34,7 +34,16 @@
         <p class="muted">{{ course.instructor }}{% if course.room %} · Room {{ course.room }}{% endif %} ·
           {% for m in course.meetings %}{{ WEEKDAYS[m.weekday][:3] }} {{ m.start_time.strftime("%H:%M") }}–{{ m.end_time.strftime("%H:%M") }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
       </div>
-      {% if course in mine %}<span class="tag tag-ok">In your schedule</span>{% endif %}
+      {% if course in mine %}
+        <span class="tag tag-ok">In your schedule</span>
+        <form method="post" action="/schedule/courses/{{ course.id }}/remove">
+          <button type="submit" class="button-secondary">Remove</button>
+        </form>
+      {% else %}
+        <form method="post" action="/schedule/courses/{{ course.id }}/add">
+          <button type="submit">Add</button>
+        </form>
+      {% endif %}
     </article>
   {% endfor %}
 </section>
