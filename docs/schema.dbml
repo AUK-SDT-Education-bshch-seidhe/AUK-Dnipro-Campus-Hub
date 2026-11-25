@@ -44,6 +44,18 @@ Enum registration_status {
   cancelled
 }
 
+Enum notification_kind {
+  club_approved
+  club_rejected
+  membership_approved
+  membership_rejected
+  removed_from_club
+  role_granted
+  role_revoked
+  waitlist_promoted
+  event_cancelled
+}
+
 // --- Accounts and access ---
 
 Table users {
@@ -225,6 +237,24 @@ Table announcements {
   }
 }
 
+// --- Notifications ---
+
+Table notifications {
+  id          integer           [pk, increment]
+  user_id     integer           [not null, note: 'who gets it']
+  kind        notification_kind [not null]
+  message     text              [not null, note: 'written when the decision is made']
+  link        varchar(200)      [note: 'page to open, e.g. /clubs/5']
+  is_read     boolean           [not null, default: false]
+  created_at  timestamptz       [not null, default: `now()`]
+
+  indexes {
+    (user_id, is_read, created_at)
+  }
+
+  Note: 'FR-26. Created in the same transaction as the decision it reports.'
+}
+
 // --- Relationships ---
 // >  many-to-one (left side has many rows per one row on the right)
 
@@ -251,3 +281,5 @@ Ref: timetable_entries.course_id > courses.id [delete: cascade]
 
 Ref: announcements.author_id > users.id [delete: restrict]
 Ref: announcements.club_id > clubs.id [delete: cascade]
+
+Ref: notifications.user_id > users.id [delete: cascade]

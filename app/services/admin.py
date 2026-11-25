@@ -4,8 +4,9 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.errors import Conflict, NotFound
-from app.models import Announcement, Club, ClubStatus, Event, Role, User, UserRole
+from app.models import Announcement, Club, ClubStatus, Event, NotificationKind, Role, User, UserRole
 from app.permissions import has_role
+from app.services.notifications import notify
 
 # what an admin can hide (FR-24); the URL uses these names
 HIDEABLE = {"clubs": Club, "events": Event, "announcements": Announcement}
@@ -31,6 +32,8 @@ def grant_role(session: Session, admin: User, user_id: int, role: Role) -> User:
     if has_role(user, role):
         raise Conflict(f"User already has the {role} role")
     user.roles.append(UserRole(role=role, granted_by=admin.id))
+    notify(session, user.id, NotificationKind.role_granted,
+           f"You have been granted the {role.replace('_', ' ')} role", "/profile")
     session.commit()
     return user
 
@@ -49,6 +52,8 @@ def revoke_role(session: Session, admin: User, user_id: int, role: Role) -> User
     if row is None:
         raise NotFound(f"User doesn't have the {role} role")
     user.roles.remove(row)
+    notify(session, user.id, NotificationKind.role_revoked,
+           f"Your {role.replace('_', ' ')} role has been removed", "/profile")
     session.commit()
     return user
 
@@ -79,6 +84,8 @@ def approve_club(session: Session, admin: User, club_id: int) -> Club:
     leader = club.requester
     if not has_role(leader, Role.club_leader):
         leader.roles.append(UserRole(role=Role.club_leader, granted_by=admin.id))
+    notify(session, leader.id, NotificationKind.club_approved,
+           f'Your club "{club.name}" was approved. You are its leader now.', f"/clubs/{club.id}")
     # one commit: the club and the leader's role are saved together or not at all
     session.commit()
     return club
@@ -90,6 +97,8 @@ def reject_club(session: Session, admin: User, club_id: int, reason: str) -> Clu
     club.rejection_reason = reason
     club.reviewed_by = admin.id
     club.reviewed_at = datetime.now(UTC)
+    notify(session, club.requested_by, NotificationKind.club_rejected,
+           f'Your club "{club.name}" was rejected. Reason: {reason}', f"/clubs/{club.id}")
     session.commit()
     return club
 
