@@ -13,6 +13,7 @@ alembic==1.20.1
 pydantic-settings==2.16.2
 bcrypt==5.0.0
 pyjwt==2.15.1
+tzdata==2026.6
 
 # tests
 pytest==9.2.0

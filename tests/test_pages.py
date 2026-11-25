@@ -18,6 +18,20 @@ def test_anonymous_user_is_sent_to_login(client):
     assert client.get("/profile").headers["location"] == "/login"
 
 
+SECTIONS = ["/events", "/clubs", "/schedule", "/announcements", "/profile", "/admin"]
+
+
+def test_guest_sees_no_sections(client):
+    # before login the start screen is only the login or register form, with no way into the app
+    assert client.get("/").headers["location"] == "/login"
+    for page in ("/login", "/register"):
+        html = client.get(page).text
+        for section in SECTIONS:
+            assert f'href="{section}' not in html, (page, section)
+    for section in SECTIONS:
+        assert client.get(section).headers["location"] == "/login", section
+
+
 def test_register_form_logs_in_and_shows_profile(client):
     r = register_in_browser(client)
     assert r.status_code == 303

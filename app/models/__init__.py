@@ -1,1 +1,5 @@
+from app.models.announcements import Announcement
+from app.models.clubs import Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus
+from app.models.courses import Course, CourseMeeting, TimetableEntry
+from app.models.events import Event, EventRegistration, EventStatus, RegistrationStatus
 from app.models.users import Role, User, UserRole

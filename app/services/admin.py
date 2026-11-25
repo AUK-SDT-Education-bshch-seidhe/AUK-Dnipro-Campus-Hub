@@ -1,0 +1,106 @@
+from datetime import UTC, datetime
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.errors import Conflict, NotFound
+from app.models import Announcement, Club, ClubStatus, Event, Role, User, UserRole
+from app.permissions import has_role
+
+# what an admin can hide (FR-24); the URL uses these names
+HIDEABLE = {"clubs": Club, "events": Event, "announcements": Announcement}
+
+
+def get_or_404(session: Session, model, obj_id: int):
+    obj = session.get(model, obj_id)
+    if obj is None:
+        raise NotFound(f"{model.__name__} {obj_id} not found")
+    return obj
+
+
+def search_users(session: Session, q: str = "") -> list[User]:
+    stmt = select(User).order_by(User.full_name).limit(50)
+    if q.strip():
+        pattern = f"%{q.strip()}%"
+        stmt = stmt.where(or_(User.full_name.ilike(pattern), User.email.ilike(pattern)))
+    return list(session.scalars(stmt))
+
+
+def grant_role(session: Session, admin: User, user_id: int, role: Role) -> User:
+    user = get_or_404(session, User, user_id)
+    if has_role(user, role):
+        raise Conflict(f"User already has the {role} role")
+    user.roles.append(UserRole(role=role, granted_by=admin.id))
+    session.commit()
+    return user
+
+
+def revoke_role(session: Session, admin: User, user_id: int, role: Role) -> User:
+    user = get_or_404(session, User, user_id)
+    if role == Role.student:
+        raise Conflict("Every account keeps the student role")
+    # otherwise the last admin could lock everyone out of the console
+    if user.id == admin.id and role == Role.admin:
+        raise Conflict("You can't remove your own admin role")
+    # a leader who still leads a club must keep the role
+    if role == Role.club_leader and session.scalar(select(Club.id).where(Club.leader_id == user.id).limit(1)):
+        raise Conflict("This user still leads a club")
+    row = session.get(UserRole, (user.id, role))
+    if row is None:
+        raise NotFound(f"User doesn't have the {role} role")
+    user.roles.remove(row)
+    session.commit()
+    return user
+
+
+def list_club_requests(session: Session) -> list[Club]:
+    stmt = select(Club).where(Club.status == ClubStatus.pending).order_by(Club.created_at)
+    return list(session.scalars(stmt))
+
+
+def _pending_club_for_update(session: Session, club_id: int) -> Club:
+    # FOR UPDATE: two admins deciding the same club at once wait for each other,
+    # and the second one sees the new status and gets 409
+    club = session.scalar(select(Club).where(Club.id == club_id).with_for_update())
+    if club is None:
+        raise NotFound(f"Club {club_id} not found")
+    if club.status != ClubStatus.pending:
+        raise Conflict(f"Club is already {club.status}")
+    return club
+
+
+def approve_club(session: Session, admin: User, club_id: int) -> Club:
+    club = _pending_club_for_update(session, club_id)
+    club.status = ClubStatus.approved
+    club.leader_id = club.requested_by  # FR-07
+    club.reviewed_by = admin.id
+    club.reviewed_at = datetime.now(UTC)
+
+    leader = club.requester
+    if not has_role(leader, Role.club_leader):
+        leader.roles.append(UserRole(role=Role.club_leader, granted_by=admin.id))
+    # one commit: the club and the leader's role are saved together or not at all
+    session.commit()
+    return club
+
+
+def reject_club(session: Session, admin: User, club_id: int, reason: str) -> Club:
+    club = _pending_club_for_update(session, club_id)
+    club.status = ClubStatus.rejected
+    club.rejection_reason = reason
+    club.reviewed_by = admin.id
+    club.reviewed_at = datetime.now(UTC)
+    session.commit()
+    return club
+
+
+def list_content(session: Session, kind: str) -> list:
+    model = HIDEABLE[kind]
+    return list(session.scalars(select(model).order_by(model.id.desc()).limit(50)))
+
+
+def set_hidden(session: Session, kind: str, obj_id: int, hidden: bool):
+    obj = get_or_404(session, HIDEABLE[kind], obj_id)
+    obj.is_hidden = hidden
+    session.commit()
+    return obj

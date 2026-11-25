@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Schedule{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>My schedule</h1>
+  <p class="muted">Your classes for a regular week.</p>
+  {% if mine %}
+    <div class="week">
+      {% for day, slots in grid.items() %}
+        <div class="day">
+          <h2>{{ WEEKDAYS[day] }}</h2>
+          {% for meeting, course in slots %}
+            <div class="slot">
+              <b>{{ meeting.start_time.strftime("%H:%M") }}–{{ meeting.end_time.strftime("%H:%M") }}</b>
+              <span>{{ course.code }}, {{ course.title }}</span>
+              {% if course.room %}<span class="muted">Room {{ course.room }}</span>{% endif %}
+            </div>
+          {% else %}
+            <p class="empty">No classes</p>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty">Your schedule is empty. Courses you add will show up here.</p>
+  {% endif %}
+  {# FR-18: add / remove course buttons, with the overlap check, go here #}
+
+  <h2 class="section-title">All courses</h2>
+  {% for course in courses %}
+    <article class="row compact">
+      <div class="row-main">
+        <h2>{{ course.code }}, {{ course.title }}</h2>
+        <p class="muted">{{ course.instructor }}{% if course.room %} · Room {{ course.room }}{% endif %} ·
+          {% for m in course.meetings %}{{ WEEKDAYS[m.weekday][:3] }} {{ m.start_time.strftime("%H:%M") }}–{{ m.end_time.strftime("%H:%M") }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+      {% if course in mine %}<span class="tag tag-ok">In your schedule</span>{% endif %}
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}

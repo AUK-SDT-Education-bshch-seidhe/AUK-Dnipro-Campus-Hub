@@ -1,8 +1,5 @@
-from pathlib import Path
-
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import RedirectResponse
-from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
@@ -10,35 +7,17 @@ from app.config import settings
 from app.database import get_session
 from app.deps import COOKIE_NAME, get_optional_user
 from app.models import User
+from app.routers.pages.common import error_messages
 from app.schemas.auth import RegisterIn
-from app.schemas.users import UserUpdate
 from app.security import create_access_token
-from app.services.users import EmailTakenError, authenticate, create_user, update_profile
-
-templates = Jinja2Templates(directory=Path(__file__).resolve().parent.parent / "templates")
+from app.services.users import EmailTakenError, authenticate, create_user
+from app.templating import templates
 
 router = APIRouter(include_in_schema=False)
 
-LABELS = {
-    "email": "Email",
-    "password": "Password",
-    "full_name": "Full name",
-    "program": "Program",
-    "year_of_study": "Year of study",
-}
 
-
-def error_messages(exc: ValidationError) -> list[str]:
-    messages = []
-    for error in exc.errors():
-        label = LABELS.get(error["loc"][-1], "")
-        text = error["msg"].removeprefix("Value error, ")
-        messages.append(f"{label}: {text}")
-    return messages
-
-
-def logged_in_redirect(user: User) -> RedirectResponse:
-    response = RedirectResponse("/profile", status.HTTP_303_SEE_OTHER)
+def logged_in_redirect(user: User, to: str = "/announcements/last") -> RedirectResponse:
+    response = RedirectResponse(to, status.HTTP_303_SEE_OTHER)
     response.set_cookie(
         COOKIE_NAME,
         create_access_token(user.id),
@@ -51,7 +30,7 @@ def logged_in_redirect(user: User) -> RedirectResponse:
 
 @router.get("/")
 def home(user: User | None = Depends(get_optional_user)):
-    return RedirectResponse("/profile" if user else "/login", status.HTTP_303_SEE_OTHER)
+    return RedirectResponse("/announcements/last" if user else "/login", status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/register")
@@ -76,7 +55,8 @@ def register_submit(
     except EmailTakenError:
         errors, code = ["Email: already registered"], status.HTTP_409_CONFLICT
     else:
-        return logged_in_redirect(user)
+        # new accounts fill in their program and year first
+        return logged_in_redirect(user, to="/profile")
     return templates.TemplateResponse(
         request, "register.html", {"form": form, "errors": errors}, status_code=code
     )
@@ -110,42 +90,3 @@ def logout():
     response = RedirectResponse("/login", status.HTTP_303_SEE_OTHER)
     response.delete_cookie(COOKIE_NAME)
     return response
-
-
-@router.get("/profile")
-def profile_page(request: Request, user: User | None = Depends(get_optional_user)):
-    if user is None:
-        return RedirectResponse("/login", status.HTTP_303_SEE_OTHER)
-    return templates.TemplateResponse(
-        request, "profile.html", {"user": user, "errors": [], "saved": False}
-    )
-
-
-@router.post("/profile")
-def profile_submit(
-    request: Request,
-    full_name: str = Form(""),
-    program: str = Form(""),
-    year_of_study: str = Form(""),
-    user: User | None = Depends(get_optional_user),
-    session: Session = Depends(get_session),
-):
-    if user is None:
-        # a plain redirect would be swapped into the card, HX-Redirect reloads the page
-        return RedirectResponse("/login", status.HTTP_303_SEE_OTHER, headers={"HX-Redirect": "/login"})
-    errors, saved = [], False
-    try:
-        # empty field = clear the value
-        data = UserUpdate(
-            full_name=full_name.strip(),
-            program=program.strip() or None,
-            year_of_study=year_of_study or None,
-        )
-    except ValidationError as exc:
-        errors = error_messages(exc)
-    else:
-        update_profile(session, user, data)
-        saved = True
-    return templates.TemplateResponse(
-        request, "_profile_card.html", {"user": user, "errors": errors, "saved": saved}
-    )

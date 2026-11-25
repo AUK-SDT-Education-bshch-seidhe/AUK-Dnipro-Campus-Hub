@@ -1,0 +1,156 @@
+import pytest
+from sqlalchemy import select
+
+from app.models import Club, ClubCategory, ClubStatus, Role, UserRole
+from tests.conftest import auth_headers, log_in
+
+
+@pytest.fixture
+def admin(make_user):
+    return make_user("admin", Role.admin)
+
+
+@pytest.fixture
+def student(make_user):
+    return make_user("student")
+
+
+@pytest.fixture
+def pending_club(session, student):
+    club = Club(name="Chess Club", description="Blitz on Mondays", category=ClubCategory.social,
+                requested_by=student.id)
+    session.add(club)
+    session.commit()
+    return club
+
+
+def admin_calls(user_id, club_id):
+    return [
+        ("get", "/api/admin/users", None),
+        ("post", f"/api/admin/users/{user_id}/roles", {"role": "staff"}),
+        ("delete", f"/api/admin/users/{user_id}/roles/staff", None),
+        ("get", "/api/admin/clubs/requests", None),
+        ("post", f"/api/admin/clubs/{club_id}/approve", None),
+        ("post", f"/api/admin/clubs/{club_id}/reject", {"reason": "No"}),
+        ("patch", f"/api/admin/clubs/{club_id}/hidden", {"is_hidden": True}),
+    ]
+
+
+def test_every_admin_endpoint_refuses_others(client, student, pending_club):
+    for method, url, body in admin_calls(student.id, pending_club.id):
+        kwargs = {"json": body} if body else {}
+        assert client.request(method, url, **kwargs).status_code == 401, url
+        assert client.request(method, url, headers=auth_headers(student), **kwargs).status_code == 403, url
+
+
+def test_admin_pages_refuse_others(client, student):
+    r = client.get("/admin")
+    assert r.status_code == 303 and r.headers["location"] == "/login"
+    log_in(client, student)
+    assert client.get("/admin").status_code == 403
+    assert client.get("/admin/users").status_code == 403
+
+
+def test_search_users(client, admin, student):
+    r = client.get("/api/admin/users", params={"q": "STUD"}, headers=auth_headers(admin))
+    assert [u["email"] for u in r.json()] == [student.email]
+
+
+def test_grant_and_revoke_role(client, session, admin, student):
+    h = auth_headers(admin)
+    url = f"/api/admin/users/{student.id}/roles"
+
+    r = client.post(url, json={"role": "staff"}, headers=h)
+    assert r.status_code == 201
+    assert sorted(r.json()["roles"]) == ["staff", "student"]
+    assert client.post(url, json={"role": "staff"}, headers=h).status_code == 409
+    row = session.get(UserRole, (student.id, Role.staff))
+    assert row.granted_by == admin.id
+
+    assert client.delete(f"{url}/staff", headers=h).status_code == 204
+    assert client.delete(f"{url}/staff", headers=h).status_code == 404
+    assert client.post(url, json={"role": "wizard"}, headers=h).status_code == 422
+
+
+def test_revoke_rules(client, admin, student):
+    h = auth_headers(admin)
+    assert client.delete(f"/api/admin/users/{student.id}/roles/student", headers=h).status_code == 409
+    assert client.delete(f"/api/admin/users/{admin.id}/roles/admin", headers=h).status_code == 409
+
+
+def test_approve_club_makes_requester_leader(client, session, admin, student, pending_club):
+    h = auth_headers(admin)
+    assert [c["name"] for c in client.get("/api/admin/clubs/requests", headers=h).json()] == ["Chess Club"]
+
+    r = client.post(f"/api/admin/clubs/{pending_club.id}/approve", headers=h)
+    assert r.status_code == 200
+    assert r.json()["status"] == "approved"
+    assert r.json()["leader_id"] == student.id
+
+    session.expire_all()
+    roles = session.scalars(select(UserRole.role).where(UserRole.user_id == student.id)).all()
+    assert Role.club_leader in roles
+    # a decided club can't be decided again
+    assert client.post(f"/api/admin/clubs/{pending_club.id}/reject", json={"reason": "x"}, headers=h).status_code == 409
+    assert client.get("/api/admin/clubs/requests", headers=h).json() == []
+
+    # the leader role can't be taken while the club still has this leader
+    assert client.delete(f"/api/admin/users/{student.id}/roles/club_leader", headers=h).status_code == 409
+
+
+def test_reject_club_needs_reason(client, session, admin, pending_club):
+    h = auth_headers(admin)
+    url = f"/api/admin/clubs/{pending_club.id}/reject"
+    assert client.post(url, json={"reason": "   "}, headers=h).status_code == 422
+
+    r = client.post(url, json={"reason": "Same as Board Games Night"}, headers=h)
+    assert r.status_code == 200
+    assert r.json()["status"] == "rejected"
+    session.refresh(pending_club)
+    assert pending_club.rejection_reason == "Same as Board Games Night"
+    assert pending_club.leader_id is None
+
+
+def test_missing_club_is_404(client, admin):
+    assert client.post("/api/admin/clubs/999/approve", headers=auth_headers(admin)).status_code == 404
+
+
+def test_hide_and_show(client, session, admin, pending_club):
+    h = auth_headers(admin)
+    url = f"/api/admin/clubs/{pending_club.id}/hidden"
+    assert client.patch(url, json={"is_hidden": True}, headers=h).json() == {"id": pending_club.id, "is_hidden": True}
+    session.refresh(pending_club)
+    assert pending_club.is_hidden
+    assert client.patch(url, json={"is_hidden": False}, headers=h).json()["is_hidden"] is False
+    assert client.patch(f"/api/admin/users/{pending_club.id}/hidden", json={"is_hidden": True}, headers=h).status_code == 422
+
+
+def test_admin_pages_work(client, admin, student, pending_club):
+    log_in(client, admin)
+    page = client.get("/admin")
+    assert page.status_code == 200 and "Chess Club" in page.text
+
+    # the htmx row: empty reason gives the error inside the row, with 422
+    r = client.post(f"/admin/clubs/{pending_club.id}/reject", data={"reason": ""})
+    assert r.status_code == 422 and "Write a reason" in r.text
+
+    r = client.post(f"/admin/clubs/{pending_club.id}/approve")
+    assert r.status_code == 200 and "now leads the club" in r.text
+
+    r = client.post(f"/admin/users/{student.id}/roles", data={"role": ""})
+    assert r.status_code == 422 and "Select a role first" in r.text
+    r = client.post(f"/admin/users/{student.id}/roles", data={"role": "staff"})
+    assert r.status_code == 200 and "staff" in r.text
+    r = client.delete(f"/admin/users/{admin.id}/roles/admin")
+    assert r.status_code == 409 and "own admin role" in r.text
+
+    assert "Chess Club" in client.get("/admin/content").text
+    r = client.patch(f"/admin/clubs/{pending_club.id}/hidden", data={"is_hidden": "true"})
+    assert r.status_code == 200 and "Show again" in r.text
+
+
+def test_admin_link_only_for_admins(client, admin, student):
+    log_in(client, student)
+    assert 'href="/admin"' not in client.get("/profile").text
+    log_in(client, admin)
+    assert 'href="/admin"' in client.get("/profile").text

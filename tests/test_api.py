@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.deps import require_role
+from app.errors import register_error_handlers
 from app.models import Role, User, UserRole
 from tests.conftest import email
 
@@ -96,16 +97,17 @@ def test_patch_me_validates_input(client, registered):
 
 def test_require_role(registered, session):
     guarded = FastAPI()
+    register_error_handlers(guarded)
 
-    @guarded.get("/admin")
+    @guarded.get("/api/admin")
     def admin_only(user=Depends(require_role(Role.admin))):
         return {"ok": True}
 
     c = TestClient(guarded)
-    assert c.get("/admin").status_code == 401
-    assert c.get("/admin", headers=registered["headers"]).status_code == 403
+    assert c.get("/api/admin").status_code == 401
+    assert c.get("/api/admin", headers=registered["headers"]).status_code == 403
 
     user = session.scalar(select(User).where(User.email == registered["email"]))
     session.add(UserRole(user_id=user.id, role=Role.admin))
     session.commit()
-    assert c.get("/admin", headers=registered["headers"]).status_code == 200
+    assert c.get("/api/admin", headers=registered["headers"]).status_code == 200
