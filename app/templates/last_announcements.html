@@ -8,7 +8,10 @@
       <h1>Latest announcements</h1>
       <p class="muted">Stay up to date with the latest news from AUK Dnipro.</p>
     </div>
-    <a class="button-secondary" href="/announcements/all">View all announcements</a>
+    <div class="row-actions">
+      <a class="button-secondary" href="/announcements/all">View all announcements</a>
+      {% if can_post %}<a class="button" href="/announcements/new">New post</a>{% endif %}
+    </div>
   </section>
 
   <section class="club-filter card announcement-filter">

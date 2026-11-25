@@ -8,7 +8,10 @@
       <h1>All announcements</h1>
       <p class="muted">Search campus and club updates.</p>
     </div>
-    <a class="button-secondary" href="/announcements/last">Latest announcements</a>
+    <div class="row-actions">
+      <a class="button-secondary" href="/announcements/last">Latest announcements</a>
+      {% if can_post %}<a class="button" href="/announcements/new">New post</a>{% endif %}
+    </div>
   </section>
 
   <section class="club-filter card announcement-filter">

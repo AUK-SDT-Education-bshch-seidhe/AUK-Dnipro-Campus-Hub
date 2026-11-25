@@ -1,7 +1,10 @@
 from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import Announcement, Club, ClubMembership, MembershipStatus, User
+from app.errors import Forbidden, ValidationFailed
+from app.models import Announcement, Club, ClubMembership, ClubStatus, MembershipStatus, Role, User
+from app.permissions import ensure_can_post, has_role
+from app.services.clubs import get_open_club
 
 
 def visible_to(user: User) -> Select:
@@ -24,3 +27,31 @@ def visible_to(user: User) -> Select:
 def feed(session: Session, user: User, limit: int = 50) -> list[Announcement]:
     stmt = visible_to(user).order_by(Announcement.is_pinned.desc(), Announcement.published_at.desc()).limit(limit)
     return list(session.scalars(stmt))
+
+
+def postable_clubs(session: Session, user: User) -> list[Club]:
+    # clubs this user may post to: the ones they lead (an admin may post to any)
+    stmt = select(Club).where(Club.status == ClubStatus.approved, Club.is_hidden.is_(False)).order_by(Club.name)
+    if not has_role(user, Role.admin):
+        stmt = stmt.where(Club.leader_id == user.id)
+    return list(session.scalars(stmt))
+
+
+def can_post(session: Session, user: User) -> bool:
+    return has_role(user, Role.staff, Role.admin) or bool(postable_clubs(session, user))
+
+
+def create_announcement(session: Session, user: User, title: str, body: str,
+                        club_id: int | None, is_pinned: bool = False) -> Announcement:
+    # FR-20: staff post campus-wide (club_id None), a leader posts to their own club
+    title, body = title.strip(), body.strip()
+    if not title or not body:
+        raise ValidationFailed("Title and text are required")
+    club = get_open_club(session, club_id) if club_id is not None else None
+    ensure_can_post(user, club)
+    if is_pinned and not has_role(user, Role.staff, Role.admin):
+        raise Forbidden("Only staff can pin announcements")
+    announcement = Announcement(author_id=user.id, club_id=club_id, title=title, body=body, is_pinned=is_pinned)
+    session.add(announcement)
+    session.commit()
+    return announcement

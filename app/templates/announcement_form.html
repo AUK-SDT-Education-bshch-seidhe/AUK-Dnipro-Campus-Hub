@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}New announcement{% endblock %}
+{% block content %}
+<section class="card form-page">
+  <div class="page-heading compact">
+    <div>
+      <p class="eyebrow">Announcements</p>
+      <h1>New post</h1>
+      <p class="muted">{% if is_staff %}Post to the whole campus or to a club.{% else %}Members of your club will see this post.{% endif %}</p>
+    </div>
+  </div>
+
+  {% include "_errors.html" %}
+
+  <form class="form-grid" method="post" action="/announcements">
+    <label class="span-all">Title
+      <input name="title" value="{{ form.title }}" maxlength="200" required>
+    </label>
+    <label class="span-all">Text
+      <textarea name="body" maxlength="10000" required>{{ form.body }}</textarea>
+    </label>
+    <label>Post to
+      <select name="club_id">
+        {% if is_staff %}<option value="" {% if not form.club_id %}selected{% endif %}>Whole campus</option>{% endif %}
+        {% for club in clubs %}
+          <option value="{{ club.id }}" {% if form.club_id == club.id|string %}selected{% endif %}>{{ club.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% if is_staff %}
+      <label class="checkbox"><input type="checkbox" name="is_pinned" value="true" {% if form.is_pinned %}checked{% endif %}> Pin to the top of the feed</label>
+    {% endif %}
+    <div class="form-actions span-all">
+      <a class="button-secondary" href="/announcements/last">Cancel</a>
+      <button type="submit">Publish</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
