@@ -12,9 +12,10 @@ SDT 208 (Fundamentals of Backend Development) final project.
 Working now:
 
 - register, log in, log out (JWT, bcrypt); profile
-- role checks on every protected route, ownership checks in `app/permissions.py`
+- every page needs a login; role checks on every route, ownership checks in `app/permissions.py`
 - admin console: users and roles, club requests, hiding content
-- browse events, clubs, your weekly schedule and the news feed (pages + JSON API)
+- clubs: propose a club, join and leave, the leader manages members
+- browse events, clubs, your weekly schedule and the announcements feed (pages + JSON API)
 - all 10 tables, created by Alembic; demo data from `python -m app.seed`
 
 Details and the requirements status: [`docs/beta.md`](docs/beta.md). Database design: [`docs/schema.dbml`](docs/schema.dbml), diagram [`docs/ER-diagram.png`](docs/ER-diagram.png).
