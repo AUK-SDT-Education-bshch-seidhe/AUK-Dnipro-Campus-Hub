@@ -52,6 +52,12 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 Demo accounts from the seed: `student@`, `student2@`, `leader@`, `staff@` and `admin@auk.edu.ua`, all with the password `campus123`.
 
+Without the seed (for example, on a real server), register in the app, then make that account the first admin:
+
+```sh
+python -m app.create_admin you@auk.edu.ua
+```
+
 Then open:
 
 - http://127.0.0.1:8000: the site (register with an `@auk.edu.ua` email)
