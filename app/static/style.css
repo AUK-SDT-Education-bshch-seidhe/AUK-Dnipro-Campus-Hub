@@ -92,6 +92,7 @@ nav a:hover, button.link:hover { color: var(--navy); }
 nav a.active { color: var(--navy); font-weight: 600; border-bottom-color: var(--red); }
 
 nav form { display: flex; margin: 0; }
+.nav-badge { margin-left: 6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: var(--white); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
 
 button.link {
   width: auto;
@@ -666,3 +667,7 @@ button.secondary:hover { background: var(--page); }
 .slot .muted { color: var(--navy-text); }
 .day .empty { padding: 0; font-size: 14px; }
 @media (max-width: 860px) { .week { grid-template-columns: 1fr; } }
+
+/* notifications */
+.notification.unread { background: #edf1fb; margin: 0 -16px; padding-left: 16px; padding-right: 16px; border-radius: 8px; }
+.notification.unread .row-main p:first-child { font-weight: 600; }

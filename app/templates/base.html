@@ -25,6 +25,9 @@
         {% for href, label in [("/events", "Events"), ("/clubs", "Clubs"), ("/schedule", "Schedule"), ("/profile", "Profile")] %}
           <a href="{{ href }}" {% if path.startswith(href) %}class="active"{% endif %}>{{ label }}</a>
         {% endfor %}
+        <a href="/notifications" {% if path.startswith("/notifications") %}class="active"{% endif %}>
+          Notifications<span hx-get="/notifications/badge" hx-trigger="load" hx-swap="outerHTML"></span>
+        </a>
         {# only a shortcut: /admin itself checks the role on the server #}
         {% if "admin" in user.roles|map(attribute="role")|list %}
           <a href="/admin" {% if path.startswith("/admin") %}class="active"{% endif %}>Admin</a>

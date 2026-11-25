@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="card-head">
+    <h1>Notifications</h1>
+    {% if notifications|selectattr("is_read", "false")|list %}
+      <form method="post" action="/notifications/read">
+        <button type="submit" class="button-secondary">Mark all as read</button>
+      </form>
+    {% endif %}
+  </div>
+  {% for n in notifications %}
+    <article class="row compact notification{% if not n.is_read %} unread{% endif %}">
+      <div class="row-main">
+        <p>{{ n.message }}</p>
+        <p class="muted">{{ n.created_at|local }}</p>
+      </div>
+      {% if n.link %}<a class="button-secondary" href="{{ n.link }}">Open</a>{% endif %}
+    </article>
+  {% else %}
+    <p class="empty">No notifications yet. You'll see decisions about your clubs, roles and events here.</p>
+  {% endfor %}
+</section>
+{% endblock %}

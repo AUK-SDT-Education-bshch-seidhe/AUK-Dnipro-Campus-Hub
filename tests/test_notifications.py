@@ -93,3 +93,30 @@ def test_removed_member_is_notified(client, session, demo):
     client.post(f"/clubs/{club.id}/members/{demo['student2'].id}/remove")
     assert kinds(session, demo["student2"]) == [NotificationKind.removed_from_club,
                                                 NotificationKind.membership_approved]
+
+
+def test_notification_endpoints_need_login(client):
+    assert client.get("/api/notifications").status_code == 401
+    assert client.post("/api/notifications/read").status_code == 401
+    assert client.get("/notifications").headers["location"] == "/login"
+
+
+def test_api_list_count_and_read(client, admin, student, pending_club):
+    client.post(f"/api/admin/clubs/{pending_club.id}/approve", headers=auth_headers(admin))
+    h = auth_headers(student)
+    [n] = client.get("/api/notifications", headers=h).json()
+    assert n["kind"] == "club_approved" and n["is_read"] is False
+    assert client.get("/api/notifications/unread", headers=h).json() == {"unread": 1}
+    assert client.post("/api/notifications/read", headers=h).status_code == 204
+    assert client.get("/api/notifications/unread", headers=h).json() == {"unread": 0}
+
+
+def test_page_and_badge(client, admin, student, pending_club):
+    client.post(f"/api/admin/clubs/{pending_club.id}/approve", headers=auth_headers(admin))
+    log_in(client, student)
+    assert ">1<" in client.get("/notifications/badge").text
+    page = client.get("/notifications").text
+    assert "Chess Club" in page and "Mark all as read" in page
+    r = client.post("/notifications/read")
+    assert (r.status_code, r.headers["location"]) == (303, "/notifications")
+    assert client.get("/notifications/badge").text.strip() == ""

@@ -12,12 +12,14 @@ from app.routers.api import announcements as api_announcements
 from app.routers.api import auth as api_auth
 from app.routers.api import clubs as api_clubs
 from app.routers.api import courses as api_courses
+from app.routers.api import notifications as api_notifications
 from app.routers.api import events as api_events
 from app.routers.api import users as api_users
 from app.routers.pages import admin as pages_admin
 from app.routers.pages import auth as pages_auth
 from app.routers.pages import clubs as pages_clubs
 from app.routers.pages import events as pages_events
+from app.routers.pages import notifications as pages_notifications
 from app.routers.pages import profile as pages_profile
 from app.routers.pages import schedule as pages_schedule
 from app.routers.pages import announcements as pages_announcements
@@ -27,8 +29,9 @@ app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), na
 register_error_handlers(app)
 
 # JSON API under /api, HTML pages everywhere else
-for module in (api_auth, api_users, api_admin, api_clubs, api_events, api_courses, api_announcements,
-               pages_auth, pages_profile, pages_admin, pages_clubs, pages_events, pages_schedule, pages_announcements):
+for module in (api_auth, api_users, api_admin, api_clubs, api_events, api_courses, api_announcements, api_notifications,
+               pages_auth, pages_profile, pages_admin, pages_clubs, pages_events, pages_schedule, pages_announcements,
+               pages_notifications):
     app.include_router(module.router)
 
 
