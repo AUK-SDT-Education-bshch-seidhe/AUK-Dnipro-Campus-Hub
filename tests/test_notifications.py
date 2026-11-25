@@ -1,8 +1,9 @@
 import pytest
+from sqlalchemy import select
 
-from app.models import Club, ClubCategory, NotificationKind, Role
+from app.models import Club, ClubCategory, ClubMembership, NotificationKind, Role
 from app.services import notifications
-from tests.conftest import auth_headers
+from tests.conftest import auth_headers, log_in
 
 
 @pytest.fixture
@@ -66,3 +67,29 @@ def test_mark_all_read(client, session, admin, student, pending_club):
     notifications.mark_all_read(session, student)
     assert notifications.unread_count(session, student) == 0
     assert len(notifications.list_for(session, student)) == 1
+
+
+def join_request(client, session, demo, name="Debate Society"):
+    club = session.scalar(select(Club).where(Club.name == name))
+    log_in(client, demo["student2"])
+    client.post(f"/clubs/{club.id}/join")
+    membership = session.scalar(select(ClubMembership).where(
+        ClubMembership.club_id == club.id, ClubMembership.user_id == demo["student2"].id))
+    log_in(client, demo["leader"])
+    return club, membership
+
+
+def test_join_decision_notifies_student(client, session, demo):
+    club, membership = join_request(client, session, demo)
+    client.post(f"/clubs/{club.id}/requests/{membership.id}/reject")
+    [n] = notifications.list_for(session, demo["student2"])
+    assert n.kind == NotificationKind.membership_rejected
+    assert "Debate Society" in n.message and n.link == f"/clubs/{club.id}"
+
+
+def test_removed_member_is_notified(client, session, demo):
+    club, membership = join_request(client, session, demo)
+    client.post(f"/clubs/{club.id}/requests/{membership.id}/approve")
+    client.post(f"/clubs/{club.id}/members/{demo['student2'].id}/remove")
+    assert kinds(session, demo["student2"]) == [NotificationKind.removed_from_club,
+                                                NotificationKind.membership_approved]

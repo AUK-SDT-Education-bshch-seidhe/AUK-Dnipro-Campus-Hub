@@ -1,8 +1,13 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from app.errors import NotFound
-from app.models import Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus, User
+from app.errors import Conflict, NotFound, ValidationFailed
+from app.models import Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, User
+from app.permissions import ensure_club_leader
+from app.services.notifications import notify
 
 
 def _visible_clubs():
@@ -47,3 +52,148 @@ def get_club(session: Session, user: User, club_id: int) -> Club:
     if row is None:
         raise NotFound("Club not found")
     return _with_counts(session, user, [row])[0]
+
+
+def get_club_or_404(session: Session, club_id: int) -> Club:
+    # any status; callers decide who may see a pending or hidden club
+    club = session.get(Club, club_id)
+    if club is None:
+        raise NotFound("Club not found")
+    return club
+
+
+def get_open_club(session: Session, club_id: int) -> Club:
+    club = get_club_or_404(session, club_id)
+    if club.status != ClubStatus.approved or club.is_hidden:
+        raise NotFound("Club not found")
+    return club
+
+
+def members_with(session: Session, club_id: int, status: MembershipStatus) -> list[ClubMembership]:
+    return list(session.scalars(
+        select(ClubMembership)
+        .where(ClubMembership.club_id == club_id, ClubMembership.status == status)
+        .order_by(ClubMembership.requested_at)
+    ))
+
+
+def my_membership(session: Session, user: User, club_id: int) -> ClubMembership | None:
+    return session.scalar(
+        select(ClubMembership).where(ClubMembership.club_id == club_id, ClubMembership.user_id == user.id)
+    )
+
+
+def _clean(name: str, description: str) -> tuple[str, str]:
+    name, description = name.strip(), description.strip()
+    if not name:
+        raise ValidationFailed("Club name is required")
+    if len(name) > 120:
+        raise ValidationFailed("Club name is too long")
+    if not description:
+        raise ValidationFailed("Club description is required")
+    return name, description
+
+
+def _commit_unique_name(session: Session) -> None:
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise Conflict("A club with this name already exists")
+
+
+def create_club(session: Session, user: User, name: str, description: str, category: ClubCategory) -> Club:
+    # FR-06: a proposal waits for an admin in /admin
+    name, description = _clean(name, description)
+    club = Club(name=name, description=description, category=category,
+                status=ClubStatus.pending, requested_by=user.id)
+    session.add(club)
+    _commit_unique_name(session)
+    return club
+
+
+def update_club(session: Session, user: User, club_id: int, name: str, description: str,
+                category: ClubCategory) -> Club:
+    club = get_club_or_404(session, club_id)
+    ensure_club_leader(user, club)
+    club.name, club.description = _clean(name, description)
+    club.category = category
+    _commit_unique_name(session)
+    return club
+
+
+def delete_club(session: Session, user: User, club_id: int) -> None:
+    club = get_club_or_404(session, club_id)
+    ensure_club_leader(user, club)
+    session.delete(club)
+    session.commit()
+
+
+def join_club(session: Session, user: User, club_id: int) -> ClubMembership:
+    club = get_open_club(session, club_id)
+    if club.leader_id == user.id:
+        raise Conflict("You already lead this club")
+    membership = my_membership(session, user, club_id)
+    if membership is None:
+        membership = ClubMembership(club_id=club_id, user_id=user.id, status=MembershipStatus.pending)
+        session.add(membership)
+    elif membership.status == MembershipStatus.approved:
+        raise Conflict("Already a member")
+    else:
+        # a rejected student may ask again
+        membership.status = MembershipStatus.pending
+        membership.requested_at = datetime.now(UTC)
+        membership.decided_at = None
+        membership.decided_by = None
+    session.commit()
+    return membership
+
+
+def leave_club(session: Session, user: User, club_id: int) -> None:
+    club = get_club_or_404(session, club_id)
+    if club.leader_id == user.id:
+        raise Conflict("The club leader cannot leave this club")
+    membership = my_membership(session, user, club_id)
+    if membership is None:
+        raise NotFound("Membership or join request not found")
+    session.delete(membership)
+    session.commit()
+
+
+def decide_membership(session: Session, user: User, club_id: int, membership_id: int,
+                      decision: MembershipStatus) -> ClubMembership:
+    # FR-09: the leader approves or rejects a join request
+    club = get_club_or_404(session, club_id)
+    ensure_club_leader(user, club)
+    # FOR UPDATE: if the leader clicks twice, the second request sees the new status and gets 409
+    membership = session.get(ClubMembership, membership_id, with_for_update=True)
+    if membership is None or membership.club_id != club_id:
+        raise NotFound("Membership request not found")
+    if membership.status != MembershipStatus.pending:
+        raise Conflict("Request is not pending")
+    membership.status = decision
+    membership.decided_at = datetime.now(UTC)
+    membership.decided_by = user.id
+    kind = (NotificationKind.membership_approved if decision == MembershipStatus.approved
+            else NotificationKind.membership_rejected)
+    notify(session, membership.user_id, kind,
+           f"Your request to join {club.name} has been {decision.value}.", f"/clubs/{club.id}")
+    session.commit()
+    return membership
+
+
+def remove_member(session: Session, user: User, club_id: int, member_id: int) -> None:
+    # FR-10: the leader removes a member
+    club = get_club_or_404(session, club_id)
+    ensure_club_leader(user, club)
+    if member_id == club.leader_id:
+        raise Conflict("Cannot remove the club leader")
+    membership = session.scalar(
+        select(ClubMembership).where(ClubMembership.club_id == club_id, ClubMembership.user_id == member_id)
+    )
+    if membership is None:
+        raise NotFound("Member not found")
+    session.delete(membership)
+    notify(session, member_id, NotificationKind.removed_from_club,
+           f"You have been removed from {club.name}.", f"/clubs/{club.id}")
+    session.commit()
