@@ -77,6 +77,13 @@ def members_with(session: Session, club_id: int, status: MembershipStatus) -> li
     ))
 
 
+def list_requests(session: Session, user: User, club_id: int) -> list[ClubMembership]:
+    # pending join requests, for the leader only
+    club = get_club_or_404(session, club_id)
+    ensure_club_leader(user, club)
+    return members_with(session, club_id, MembershipStatus.pending)
+
+
 def my_membership(session: Session, user: User, club_id: int) -> ClubMembership | None:
     return session.scalar(
         select(ClubMembership).where(ClubMembership.club_id == club_id, ClubMembership.user_id == user.id)
