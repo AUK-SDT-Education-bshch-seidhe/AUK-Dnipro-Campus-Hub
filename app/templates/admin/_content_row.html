@@ -1,4 +1,4 @@
-<article class="row compact" id="{{ kind }}-{{ obj.id }}">
+<article class="row compact admin-item" id="{{ kind }}-{{ obj.id }}">
   <div class="row-main">
     <h2>{{ obj.name if kind == "clubs" else obj.title }}
       {% if obj.is_hidden %}<span class="tag tag-hidden">Hidden</span>{% endif %}</h2>

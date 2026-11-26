@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Create event{% endblock %}
+{% block content %}
+<section class="card form-page">
+  <p class="eb">On campus</p>
+  <h1>Create an event</h1>
+  <p class="muted">Add the details people need to decide whether to come.</p>
+  {% include "_errors.html" %}
+  <form class="form-grid" method="post" action="/events/new">
+    <label class="span-all">Title
+      <input name="title" value="{{ form.title }}" required>
+    </label>
+    <label class="span-all">Description
+      <textarea name="description">{{ form.description }}</textarea>
+    </label>
+    <label>Location
+      <input name="location" value="{{ form.location }}" required>
+    </label>
+    <label>Capacity
+      <input name="capacity" type="number" min="1" value="{{ form.capacity }}" required>
+    </label>
+    <label>Starts
+      <input name="starts_at" type="datetime-local" value="{{ form.starts_at }}" required>
+    </label>
+    <label>Ends
+      <input name="ends_at" type="datetime-local" value="{{ form.ends_at }}" required>
+    </label>
+    <label>Registration closes
+      <input name="registration_deadline" type="datetime-local" value="{{ form.registration_deadline }}" required>
+    </label>
+    <label>Organizer
+      <select name="club_id">
+        {% if can_post_official %}<option value="" {% if not form.club_id %}selected{% endif %}>AUK official (staff only)</option>{% endif %}
+        {% for club in clubs %}<option value="{{ club.id }}" {% if form.club_id == club.id|string %}selected{% endif %}>{{ club.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="form-actions span-all">
+      <a class="button-secondary" href="/events">Cancel</a>
+      <button type="submit">Create event</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Request submitted{% endblock %}
 {% block content %}
+<div class="pg">
 <section class="card success-state">
   <span class="success-mark" aria-hidden="true">✓</span>
   <p class="eyebrow">Request submitted</p>
@@ -8,4 +9,5 @@
   <p class="muted">Your club request is pending administrator approval.</p>
   <a class="button" href="/clubs/{{ club.id }}">View club request</a>
 </section>
+</div>
 {% endblock %}

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Hidden content{% endblock %}
 {% block content %}
+<div class="admin-page pg">
 {% include "admin/_tabs.html" %}
 <section class="card">
   <h1>Hidden content</h1>
@@ -14,4 +15,5 @@
     {% endfor %}
   {% endfor %}
 </section>
+</div>
 {% endblock %}

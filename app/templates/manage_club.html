@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Manage {{ club.name }}{% endblock %}
 {% block content %}
-<div class="manage-page">
-  <section class="page-heading compact">
+<div class="manage-page pg">
+  <section class="page-heading compact manage-heading">
+    <span class="manage-mark" aria-hidden="true">{{ club.name[:1] | upper }}</span>
     <div>
       <p class="eyebrow">Club administration</p>
       <h1>Manage {{ club.name }}</h1>

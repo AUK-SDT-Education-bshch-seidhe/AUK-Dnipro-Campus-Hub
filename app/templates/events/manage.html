@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "events/_status.html" import status_tag, places_bar %}
+{% block title %}Manage {{ event.title }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/events/{{ event.id }}">← Back to event</a></p>
+<section class="card">
+  <p class="eb">{{ event.club.name if event.club else "AUK official event" }}</p>
+  <h1>{{ event.title }}</h1>
+  <p>{{ status_tag(event) }}</p>
+  <dl class="facts">
+    <div><dt>When</dt><dd>{{ event.starts_at|local }}–{{ event.ends_at|local("%H:%M") }}</dd></div>
+    <div><dt>Where</dt><dd>{{ event.location }}</dd></div>
+    <div><dt>Places</dt><dd>{{ event.places_taken }} of {{ event.capacity }} taken{% if event.waitlist_count %}, {{ event.waitlist_count }} waiting{% endif %}</dd></div>
+    <div><dt>Registration closes</dt><dd>{{ event.registration_deadline|local }}</dd></div>
+  </dl>
+  {{ places_bar(event) }}
+</section>
+
+<div class="schedule-layout">
+  <section class="card week-card">
+    <h2>Registered</h2>
+    {% if registered %}
+      <ul class="person-list">
+        {% for registration in registered %}
+          <li>
+            <span class="person-avatar" aria-hidden="true">{{ registration.user.full_name[:1] }}</span>
+            <div><b>{{ registration.user.full_name }}</b><small>Registered {{ registration.created_at|local("%d %b, %H:%M") }}</small></div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">No one has registered yet.</p>
+    {% endif %}
+  </section>
+  <section class="card week-card">
+    <h2>Waitlist</h2>
+    {% if waitlisted %}
+      <ul class="person-list">
+        {% for registration in waitlisted %}
+          <li>
+            <span class="person-avatar" aria-hidden="true">{{ loop.index }}</span>
+            <div><b>{{ registration.user.full_name }}</b><small>Position {{ loop.index }} · joined {{ registration.created_at|local("%d %b, %H:%M") }}</small></div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">The waitlist is empty.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card danger-zone" style="margin-top: 24px;">
+  {% if event.status.value == "published" %}
+    <div class="danger-zone-copy">
+      <h2>Cancel event</h2>
+      <p class="muted">The event will be marked as cancelled.</p>
+    </div>
+    <form method="post" action="/events/{{ event.id }}/cancel">
+      <button type="submit" class="button-danger">Cancel event</button>
+    </form>
+  {% else %}
+    <div class="danger-zone-copy">
+      <h2>This event is cancelled</h2>
+      <p class="muted">No further changes can be made.</p>
+    </div>
+    <span class="tag tag-off">Cancelled</span>
+  {% endif %}
+</section>
+{% endblock %}

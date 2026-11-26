@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Club requests{% endblock %}
 {% block content %}
+<div class="admin-page pg">
 {% include "admin/_tabs.html" %}
 <section class="card">
   <h1>Club requests</h1>
@@ -11,4 +12,5 @@
     <p class="empty">Nothing waiting. New proposals show up here.</p>
   {% endfor %}
 </section>
+</div>
 {% endblock %}

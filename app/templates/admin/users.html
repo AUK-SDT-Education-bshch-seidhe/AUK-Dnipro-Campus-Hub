@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Users and roles{% endblock %}
 {% block content %}
+<div class="admin-page pg">
 {% include "admin/_tabs.html" %}
 <section class="card">
   <h1>Users and roles</h1>
@@ -15,4 +16,5 @@
     <p class="empty">No users match "{{ q }}".</p>
   {% endfor %}
 </section>
+</div>
 {% endblock %}

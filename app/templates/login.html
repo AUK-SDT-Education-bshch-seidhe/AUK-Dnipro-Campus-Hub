@@ -6,8 +6,9 @@
   {% include "_auth_intro.html" %}
   <div class="auth-panel">
     <section class="card narrow">
+      <p class="eb">Welcome back</p>
       <h1>Log in</h1>
-      <p class="muted">Welcome back. Use your university email.</p>
+      <p class="muted">Use your university email.</p>
       {% if error %}<ul class="errors" role="alert"><li>{{ error }}</li></ul>{% endif %}
       <form method="post" action="/login">
         <label>Email

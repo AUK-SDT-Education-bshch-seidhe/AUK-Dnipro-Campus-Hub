@@ -1,24 +1,46 @@
 {% extends "base.html" %}
-{% from "events/_status.html" import status_tag %}
+{% from "events/_status.html" import status_tag, places_bar %}
 {% block title %}Events{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>Events</h1>
-  <p class="muted">What's on at the Dnipro campus, soonest first.</p>
-  {% for day, events in days %}
-    <h2 class="section-title">{{ day }}</h2>
+<div class="page-heading">
+  <div>
+    <p class="eb">On campus</p>
+    <h1>Events</h1>
+    <p class="muted">What's on at the Dnipro campus, soonest first.</p>
+  </div>
+  {% if can_create %}<a class="button" href="/events/new">Create event</a>{% endif %}
+</div>
+{% for day, events in days %}
+<section class="day-group">
+  <h2 class="day-label">{{ day }}</h2>
+  <div class="event-grid">
     {% for event in events %}
-      <article class="row compact">
-        <div class="row-main">
-          <h2><a href="/events/{{ event.id }}">{{ event.title }}</a></h2>
-          <p class="muted">{{ event.starts_at|local("%H:%M") }}–{{ event.ends_at|local("%H:%M") }} ·
-            {{ event.club.name if event.club else "AUK official" }} · {{ event.location }}</p>
+      <article class="event-card">
+        <div class="poster">
+          <div class="poster-kicker">
+            <span class="eb">{{ event.club.name if event.club else "AUK official" }}</span>
+            {{ status_tag(event) }}
+          </div>
+          <h2 class="poster-title{% if event.status.value == 'cancelled' %} is-cancelled{% endif %}"><a href="/events/{{ event.id }}">{{ event.title }}</a></h2>
+          <p class="poster-desc">{{ event.description }}</p>
         </div>
-        <div>{{ status_tag(event) }}</div>
+        <div class="event-band">
+          <span><b>{{ day }}</b> · {{ event.starts_at|local("%H:%M") }}–{{ event.ends_at|local("%H:%M" if event.ends_at|local("%d%m") == event.starts_at|local("%d%m") else "%a %d %b, %H:%M") }}</span>
+          <span>{{ event.location }}</span>
+        </div>
+        <div class="event-foot">
+          <div class="event-foot-row">
+            <span>{{ event.places_taken }} of {{ event.capacity }} places</span>
+            {% if event.waitlist_count %}<span class="muted">{{ event.waitlist_count }} waiting</span>{% endif %}
+          </div>
+          {{ places_bar(event) }}
+          <a class="button-secondary" href="/events/{{ event.id }}">View event</a>
+        </div>
       </article>
     {% endfor %}
-  {% else %}
-    <p class="empty">No upcoming events yet.</p>
-  {% endfor %}
+  </div>
 </section>
+{% else %}
+  <p class="empty">No upcoming events yet.</p>
+{% endfor %}
 {% endblock %}
