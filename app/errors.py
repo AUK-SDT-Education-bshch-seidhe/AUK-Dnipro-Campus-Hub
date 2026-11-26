@@ -1,5 +1,10 @@
+import logging
+
 from fastapi import FastAPI, Request, status
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.templating import templates
 
@@ -50,9 +55,51 @@ def register_error_handlers(app: FastAPI) -> None:
         if isinstance(exc, NotAuthenticated):
             # HX-Redirect makes htmx reload the whole page instead of swapping the login form in
             return RedirectResponse("/login", status.HTTP_303_SEE_OTHER, headers={"HX-Redirect": "/login"})
-        return templates.TemplateResponse(
-            request,
-            "error.html",
-            {"status_code": exc.status_code, "detail": exc.detail},
-            status_code=exc.status_code,
-        )
+        return error_page(request, exc.status_code, exc.detail)
+
+    # FastAPI's own errors (unknown URL, a letter where an id should be) are JSON by default;
+    # on the pages they get the same error page as ours
+    @app.exception_handler(StarletteHTTPException)
+    async def handle_http_error(request: Request, exc: StarletteHTTPException):
+        if request.url.path.startswith("/api"):
+            return await http_exception_handler(request, exc)
+        detail = "Page not found" if exc.status_code == 404 else exc.detail
+        return error_page(request, exc.status_code, detail)
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(request: Request, exc: RequestValidationError):
+        if request.url.path.startswith("/api"):
+            return await request_validation_exception_handler(request, exc)
+        return error_page(request, status.HTTP_404_NOT_FOUND, "Page not found")
+
+    @app.exception_handler(Exception)
+    def handle_crash(request: Request, exc: Exception):
+        logging.getLogger("app").exception("Unhandled error on %s", request.url.path)
+        if request.url.path.startswith("/api"):
+            return JSONResponse({"detail": "Internal server error"}, status_code=500)
+        return error_page(request, 500, "Something went wrong. Please try again.")
+
+
+def error_page(request: Request, status_code: int, detail: str):
+    return templates.TemplateResponse(
+        request, "error.html",
+        {"status_code": status_code, "detail": detail, "user": _cookie_user(request)},
+        status_code=status_code,
+    )
+
+
+def _cookie_user(request: Request):
+    # so the error page keeps the logged-in menu; imported here because app.deps imports this module
+    from sqlalchemy.orm import selectinload
+
+    from app.database import SessionLocal
+    from app.deps import COOKIE_NAME
+    from app.models import User
+    from app.security import decode_access_token
+
+    token = request.cookies.get(COOKIE_NAME)
+    user_id = decode_access_token(token) if token else None
+    if user_id is None:
+        return None
+    with SessionLocal() as session:
+        return session.get(User, user_id, options=[selectinload(User.roles)])

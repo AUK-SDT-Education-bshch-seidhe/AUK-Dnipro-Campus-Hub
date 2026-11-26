@@ -149,6 +149,8 @@ def cancel_registration(session: Session, user: User, event_id: int) -> None:
     registration = _my_registration(session, event.id, user.id)
     if registration is None or registration.status == RegistrationStatus.cancelled:
         raise NotFound("You are not registered for this event")
+    if event.starts_at <= datetime.now(UTC):
+        raise ValidationFailed("The event has already started")
 
     had_place = registration.status == RegistrationStatus.registered
     registration.status = RegistrationStatus.cancelled
