@@ -59,16 +59,23 @@ def at(days: int, hour: int, minute: int = 0) -> datetime:
 def event(session: Session, title: str, creator: User, club: Club | None, location: str,
           days: int, hour: int, hours_long: int, capacity: int) -> Event:
     starts = at(days, hour)
-    return get_or_create(session, Event, title=title, defaults={
+    times = {
+        "starts_at": starts,
+        "ends_at": starts + timedelta(hours=hours_long),
+        "registration_deadline": starts - timedelta(hours=1),
+    }
+    e = get_or_create(session, Event, title=title, defaults={
         "club_id": club.id if club else None,
         "created_by": creator.id,
         "description": f"{title}. Demo event created by the seed script.",
         "location": location,
-        "starts_at": starts,
-        "ends_at": starts + timedelta(hours=hours_long),
-        "registration_deadline": starts - timedelta(hours=1),
         "capacity": capacity,
+        **times,
     })
+    # dates are counted from today, so running the seed again keeps the demo events upcoming
+    for name, value in times.items():
+        setattr(e, name, value)
+    return e
 
 
 def seed(session: Session) -> None:

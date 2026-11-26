@@ -47,7 +47,7 @@
           <h2><a href="/announcements/{{ announcement.id }}">{{ announcement.title }}</a></h2>
           <p class="announcement-excerpt">{{ announcement.body }}</p>
           <div class="announcement-card-footer">
-            <span>{{ announcement.published_at.strftime('%d %b %Y') if announcement.published_at else '' }}</span>
+            <span>{{ announcement.published_at|local("%d %b %Y") }}</span>
             <a href="/announcements/{{ announcement.id }}">Read announcement <span aria-hidden="true">→</span></a>
           </div>
         </article>

@@ -154,3 +154,19 @@ def test_admin_link_only_for_admins(client, admin, student):
     assert 'href="/admin"' not in client.get("/profile").text
     log_in(client, admin)
     assert 'href="/admin"' in client.get("/profile").text
+
+
+def test_content_lists_only_what_the_site_shows(session, demo):
+    from datetime import UTC, datetime, timedelta
+
+    from app.models import Event
+    from app.services.admin import list_content
+
+    past = session.scalar(select(Event).where(Event.title == "Career Fair Prep"))
+    past.starts_at = datetime.now(UTC) - timedelta(days=2)
+    past.registration_deadline = past.starts_at
+    past.ends_at = past.starts_at + timedelta(hours=1)
+    session.commit()
+    assert "Career Fair Prep" not in [e.title for e in list_content(session, "events")]
+    # the pending Blockchain club isn't on the site yet, so there is nothing to hide
+    assert "Blockchain & DAO Lab" not in [c.name for c in list_content(session, "clubs")]

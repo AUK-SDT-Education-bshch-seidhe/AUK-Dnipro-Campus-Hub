@@ -104,8 +104,14 @@ def reject_club(session: Session, admin: User, club_id: int, reason: str) -> Clu
 
 
 def list_content(session: Session, kind: str) -> list:
+    # only what the site can show: approved clubs and events that haven't ended
     model = HIDEABLE[kind]
-    return list(session.scalars(select(model).order_by(model.id.desc()).limit(50)))
+    stmt = select(model).order_by(model.id.desc()).limit(50)
+    if model is Club:
+        stmt = stmt.where(Club.status == ClubStatus.approved)
+    elif model is Event:
+        stmt = stmt.where(Event.ends_at >= datetime.now(UTC))
+    return list(session.scalars(stmt))
 
 
 def set_hidden(session: Session, kind: str, obj_id: int, hidden: bool):
