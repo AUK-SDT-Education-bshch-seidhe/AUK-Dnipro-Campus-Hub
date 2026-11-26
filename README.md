@@ -7,18 +7,20 @@ SDT 208 (Fundamentals of Backend Development) final project.
 
 **Stack:** FastAPI, PostgreSQL 18, SQLAlchemy 2, Alembic, Jinja2 + HTMX, pytest
 
-## Status (Beta)
+## What it does
 
-Working now:
+- **Accounts:** register with a university email, log in (JWT, bcrypt), edit your profile. Every page needs a login.
+- **Roles:** Student, Club Leader, Staff, Admin; one person can have several. Role checks on every route, ownership checks in `app/permissions.py`.
+- **Clubs:** propose a club, the admin approves it, students ask to join, the leader decides and manages members.
+- **Events:** leaders and staff create events with limited places; students register before the deadline or join the waitlist; when someone cancels, the first person on the waitlist gets the place; the organizer sees attendees and can cancel the event.
+- **Schedule:** staff manage courses; students add them to their week, overlapping courses are refused, and events that clash with a class are flagged.
+- **Announcements:** staff post to the whole campus (and pin), leaders post to their club; club posts are visible only to members.
+- **Notifications:** decisions about you (club approved, request rejected, moved off the waitlist, event cancelled, role changed) appear in the app, with an unread count.
+- **Admin console:** users and roles, club requests, hiding content.
+- **JSON API** for all of the above under `/api`, documented at `/docs`.
 
-- register, log in, log out (JWT, bcrypt); profile
-- every page needs a login; role checks on every route, ownership checks in `app/permissions.py`
-- admin console: users and roles, club requests, hiding content
-- clubs: propose a club, join and leave, the leader manages members
-- browse events, clubs, your weekly schedule and the announcements feed (pages + JSON API)
-- all 10 tables, created by Alembic; demo data from `python -m app.seed`
-
-Details and the requirements status: [`docs/beta.md`](docs/beta.md). Database design: [`docs/schema.dbml`](docs/schema.dbml), diagram [`docs/ER-diagram.png`](docs/ER-diagram.png).
+Requirements status, architecture, API design and contributions: [`docs/final.md`](docs/final.md).
+Database design: [`docs/schema.dbml`](docs/schema.dbml), diagram [`docs/ER-diagram.png`](docs/ER-diagram.png).
 
 ## Requirements
 
@@ -95,7 +97,7 @@ app/
   database.py      engine, session, Base (constraint naming convention)
   models/          SQLAlchemy models
   schemas/         Pydantic request and response models
-  services/        logic shared by the API and the pages
+  services/        logic shared by the API and the pages (one commit per user action)
   routers/api/     JSON API under /api (auth, users, admin, clubs, events, courses, announcements)
   routers/pages/   HTML pages, same services as the API
   deps.py          get_current_user, require_role
@@ -104,9 +106,10 @@ app/
   security.py      bcrypt and JWT
   templating.py    Jinja2 setup and filters
   seed.py          demo data: python -m app.seed
+  create_admin.py  first admin: python -m app.create_admin <email>
   templates/       Jinja2 pages, files starting with "_" are fragments
   static/          CSS
 alembic/           migrations
 tests/             pytest, runs against PostgreSQL
-docs/              Alpha and Beta reports, database design and ER diagram
+docs/              Alpha, Beta and Final reports, database design and ER diagram
 ```
