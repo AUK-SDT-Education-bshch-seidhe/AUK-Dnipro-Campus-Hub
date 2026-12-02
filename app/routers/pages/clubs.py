@@ -10,6 +10,7 @@ from app.permissions import ensure_club_leader, has_role
 from app.services import clubs as service
 from app.services import events as event_service
 from app.templating import templates
+from app.services.notifications import notify, NotificationKind
 
 router = APIRouter(prefix="/clubs", include_in_schema=False)
 
@@ -29,14 +30,14 @@ def clubs_page(
 ):
     selected = ClubCategory(category) if category in ClubCategory else None
     clubs = service.list_clubs(session, user, selected, q)
-    return templates.TemplateResponse(request, "clubs.html", {
+    return templates.TemplateResponse(request, "clubs/clubs.html", {
         "clubs": clubs, "category": selected, "q": q.strip(), "user": user,
     })
 
 
 @router.get("/create")
 def create_club_page(request: Request, user: User = Depends(get_current_user)):
-    return templates.TemplateResponse(request, "create_club.html", {
+    return templates.TemplateResponse(request, "clubs/create_club.html", {
         "user": user, "form": {"name": "", "description": "", "category": "other"}, "errors": [],
     })
 
@@ -57,7 +58,7 @@ def club_page(
     membership = service.my_membership(session, user, club_id)
     can_manage = club.leader_id == user.id or has_role(user, Role.admin)
     events = event_service.list_events(session, user, club_id=club.id) if is_open else []
-    return templates.TemplateResponse(request, "club.html", {
+    return templates.TemplateResponse(request, "clubs/club.html", {
         "club": club,
         "user": user,
         "membership": membership,
@@ -78,7 +79,11 @@ def add_club(
     user: User = Depends(get_current_user),
 ):
     club = service.create_club(session, user, name, description, category)
-    return templates.TemplateResponse(request, "club_created.html", {
+    notify(session, user.id, NotificationKind.club_requested,
+                    f'Your club "{club.name}" was submitted and is waiting for approval.',
+                    f"/clubs/{club.id}")
+        
+    return templates.TemplateResponse(request, "clubs/club_created.html", {
         "club": club, "user": user, "status": club.status,
     })
 
@@ -168,7 +173,7 @@ def manage_club_page(
 ):
     club = service.get_club_or_404(session, club_id)
     ensure_club_leader(user, club)
-    return templates.TemplateResponse(request, "manage_club.html", {
+    return templates.TemplateResponse(request, "clubs/manage_club.html", {
         "club": club,
         "user": user,
         "members": service.members_with(session, club_id, MembershipStatus.approved),

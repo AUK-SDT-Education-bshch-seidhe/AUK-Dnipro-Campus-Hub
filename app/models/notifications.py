@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
 
 class NotificationKind(enum.StrEnum):
+    club_requested = "club_requested"
     club_approved = "club_approved"
     club_rejected = "club_rejected"
     membership_approved = "membership_approved"

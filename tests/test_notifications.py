@@ -142,3 +142,19 @@ def test_cannot_open_someone_elses_notification(client, session, admin, student,
     assert client.post("/notifications/999999/open").status_code == 404
     session.expire_all()
     assert not n.is_read
+
+
+def test_proposing_club_notifies_requester(client, session, student):
+    log_in(client, student)
+    response = client.post("/clubs", data={
+        "name": "Astronomy Club",
+        "description": "Observe the night sky",
+        "category": "academic",
+    })
+
+    assert response.status_code == 200
+    club = session.scalar(select(Club).where(Club.name == "Astronomy Club"))
+    [notification] = notifications.list_for(session, student)
+    assert notification.kind == NotificationKind.club_requested
+    assert club is not None
+    assert notification.link == f"/clubs/{club.id}"
