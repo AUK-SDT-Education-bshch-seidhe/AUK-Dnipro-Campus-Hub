@@ -7,7 +7,7 @@
     <div class="club-banner-copy">
       <p class="eyebrow">{{ club.category.value | replace('_', ' ') | title }} club</p>
       <h1>{{ club.name }}</h1>
-      <p>{{ club.description }}</p>
+      <p>{{ members | length }} member{{ "" if members | length == 1 else "s" }}</p>
     </div>
     <div class="club-actions">
       {% if user %}

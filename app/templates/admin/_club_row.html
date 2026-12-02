@@ -7,8 +7,8 @@
   </div>
   {% if club.status.value == "pending" %}
     <div class="row-actions">
-      <button hx-post="/admin/clubs/{{ club.id }}/approve" hx-target="#club-{{ club.id }}" hx-swap="outerHTML">Approve club</button>
-      <form class="inline" hx-post="/admin/clubs/{{ club.id }}/reject" hx-target="#club-{{ club.id }}" hx-swap="outerHTML">
+      <button hx-post="/admin/clubs/{{ club.id }}/approve" hx-target="#club-{{ club.id }}" hx-swap="outerHTML swap:150ms">Approve club</button>
+      <form class="inline" hx-post="/admin/clubs/{{ club.id }}/reject" hx-target="#club-{{ club.id }}" hx-swap="outerHTML swap:150ms">
         <label class="sr-only" for="reason-{{ club.id }}">Reason (sent to the student)</label>
         <input id="reason-{{ club.id }}" name="reason" placeholder="Reason, sent to the student" maxlength="1000">
         <button type="submit" class="secondary">Reject with reason</button>

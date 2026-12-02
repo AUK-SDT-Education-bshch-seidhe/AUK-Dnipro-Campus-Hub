@@ -1,5 +1,4 @@
 from datetime import datetime
-from itertools import groupby
 
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import RedirectResponse
@@ -13,7 +12,7 @@ from app.models import Role, User
 from app.permissions import has_role
 from app.schemas.events import EventCreate
 from app.services import events as service
-from app.templating import local, templates
+from app.templating import templates
 
 router = APIRouter(prefix="/events", include_in_schema=False)
 
@@ -54,12 +53,9 @@ def _messages(exc: ValidationError) -> list[str]:
 
 @router.get("")
 def events_page(request: Request, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
-    events = service.list_events(session, user)
-    # one heading per day, in campus time
-    days = [(day, list(items)) for day, items in groupby(events, key=lambda e: local(e.starts_at, "%A %d %B"))]
     return templates.TemplateResponse(request, "events/list.html", {
         "user": user,
-        "days": days,
+        "events": service.list_events(session, user),
         "can_create": service.can_create_events(user),
     })
 

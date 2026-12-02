@@ -1,19 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Hidden content{% endblock %}
+{% block title %}Content{% endblock %}
+{% block body_class %}admin{% endblock %}
 {% block content %}
 <div class="admin-page pg">
+<section class="page-heading compact">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1>Content</h1>
+    <p class="muted">Hide a club, event or announcement from students. Hidden items stay in the database. The newest 50 of each kind are listed.</p>
+  </div>
+</section>
 {% include "admin/_tabs.html" %}
+{% for kind, items in sections.items() %}
 <section class="card">
-  <h1>Hidden content</h1>
-  <p class="muted">Hidden items disappear for students but stay in the database. The newest 50 of each kind are listed.</p>
-  {% for kind, items in sections.items() %}
-    <h2 class="section-title">{{ kind|capitalize }}</h2>
-    {% for obj in items %}
-      {% include "admin/_content_row.html" %}
-    {% else %}
-      <p class="empty">No {{ kind }} yet.</p>
-    {% endfor %}
+  <div class="card-head"><h2>{{ kind|capitalize }}</h2><span class="count-badge">{{ items|length }}</span></div>
+  {% for obj in items %}
+    {% include "admin/_content_row.html" %}
+  {% else %}
+    <p class="empty">No {{ kind }} yet.</p>
   {% endfor %}
 </section>
+{% endfor %}
 </div>
 {% endblock %}

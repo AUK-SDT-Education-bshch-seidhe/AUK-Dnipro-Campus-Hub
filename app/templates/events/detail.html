@@ -43,7 +43,7 @@
         </button>
       </form>
     {% endif %}
-    {% if can_manage %}<p style="margin-top: 20px;"><a class="button-secondary" href="/events/{{ event.id }}/manage">Manage event</a></p>{% endif %}
+    {% if can_manage %}<a class="button-secondary" href="/events/{{ event.id }}/manage">Manage event</a>{% endif %}
   </aside>
 </div>
 {% endblock %}

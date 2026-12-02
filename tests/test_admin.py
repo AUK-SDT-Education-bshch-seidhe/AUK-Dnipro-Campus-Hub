@@ -146,7 +146,7 @@ def test_admin_pages_work(client, admin, student, pending_club):
 
     assert "Chess Club" in client.get("/admin/content").text
     r = client.patch(f"/admin/clubs/{pending_club.id}/hidden", data={"is_hidden": "true"})
-    assert r.status_code == 200 and "Show again" in r.text
+    assert r.status_code == 200 and ">Hidden<" in r.text and ">Show<" in r.text
 
 
 def test_admin_link_only_for_admins(client, admin, student):

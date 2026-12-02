@@ -1,12 +1,13 @@
 <article class="row compact admin-item" id="{{ kind }}-{{ obj.id }}">
   <div class="row-main">
-    <h2>{{ obj.name if kind == "clubs" else obj.title }}
-      {% if obj.is_hidden %}<span class="tag tag-hidden">Hidden</span>{% endif %}</h2>
+    <h2>{{ obj.name if kind == "clubs" else obj.title }}</h2>
     {% if kind == "events" %}<p class="muted">{{ obj.starts_at|local }}</p>
     {% elif kind == "announcements" %}<p class="muted">{{ obj.published_at|local }}</p>{% endif %}
   </div>
-  <form class="inline row-actions" hx-patch="/admin/{{ kind }}/{{ obj.id }}/hidden" hx-target="#{{ kind }}-{{ obj.id }}" hx-swap="outerHTML">
+  <form class="inline row-actions" hx-patch="/admin/{{ kind }}/{{ obj.id }}/hidden" hx-target="#{{ kind }}-{{ obj.id }}" hx-swap="outerHTML swap:150ms">
+    {# the state always takes the same place, so switching doesn't move the row #}
+    <span class="tag {{ 'tag-hidden' if obj.is_hidden else 'tag-off' }} visibility-tag">{{ "Hidden" if obj.is_hidden else "Visible" }}</span>
     <input type="hidden" name="is_hidden" value="{{ 'false' if obj.is_hidden else 'true' }}">
-    <button type="submit" class="secondary">{{ "Show again" if obj.is_hidden else "Hide" }}</button>
+    <button type="submit" class="secondary">{{ "Show" if obj.is_hidden else "Hide" }}</button>
   </form>
 </article>

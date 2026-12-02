@@ -397,10 +397,10 @@ button:focus-visible, a:focus-visible {
 
 button {
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
-  height: 48px;
-  padding: 0 24px;
+  height: 44px;
+  padding: 0 18px;
   border: 0;
   border-radius: 8px;
   background: var(--red);
@@ -411,7 +411,12 @@ button {
 button:hover { background: var(--red-dark); }
 button:disabled { background: #eceff5; color: var(--muted); cursor: not-allowed; }
 
-form > button { width: 100%; margin-top: 6px; }
+/* full-width submit only on the narrow auth cards and the event side card */
+.card.narrow form > button { height: 48px; margin-top: 6px; }
+.card.narrow form > button,
+.event-side form > button,
+.event-side .button-secondary { width: 100%; }
+.event-side form + .button-secondary { margin-top: 10px; }
 
 .form-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -421,7 +426,7 @@ form > button { width: 100%; margin-top: 6px; }
 .span-all { grid-column: 1 / -1; }
 
 .form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding-top: 4px; }
-.form-actions button { height: 48px; width: 100%; }
+.form-actions button { height: 44px; }
 
 fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 12px; }
 legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--label); }
@@ -551,12 +556,13 @@ textarea:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  padding: 0 24px;
+  min-height: 44px;
+  padding: 0 18px;
   border: 0;
   border-radius: 8px;
   text-decoration: none;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
 }
 .button { background: var(--red); color: var(--white); }
 .button:hover { background: var(--red-dark); color: var(--white); }
@@ -616,7 +622,7 @@ textarea:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px
 .member-ident small { color: var(--muted); }
 .row-actions { display: flex; gap: 8px; }
 .row-actions form { margin: 0; }
-.row-actions button { height: 42px; padding: 0 16px; width: 100%; }
+.row-actions button { height: 40px; padding: 0 16px; }
 .danger-zone { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-color: #efc4c7; }
 .danger-zone form { margin: 0; }
 
@@ -653,7 +659,7 @@ textarea:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px
 .announcement-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 14px; }
 .announcement-card-footer a { font-weight: 600; text-decoration: none; }
 
-.announcement-detail { max-width: 820px; margin: 0 auto; padding: 44px 48px; }
+.announcement-detail { padding: 44px 48px; }
 .announcement-detail-head { padding-bottom: 28px; border-bottom: 1px solid var(--line-soft); }
 .announcement-meta { display: flex; align-items: center; gap: 12px; }
 .announcement-meta .club-category { text-decoration: none; }
@@ -766,6 +772,7 @@ button.secondary:hover { background: var(--page); }
 .tag button.link { padding: 0 2px; font-size: 15px; }
 
 .section-title { margin-top: 32px; }
+.card > .section-title:first-child { margin-top: 0; }
 .empty { color: var(--muted); padding: 16px 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -817,8 +824,7 @@ button.secondary:hover { background: var(--page); }
 .poster-title {
   margin: 14px 0 0;
   font-size: 28px;
-  line-height: 1.05;
-  text-transform: uppercase;
+  line-height: 1.1;
 }
 
 .poster-title a { color: var(--navy); text-decoration: none; }
@@ -864,23 +870,13 @@ button.secondary:hover { background: var(--page); }
 .event-foot-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; }
 .event-foot .button-secondary { width: 100%; }
 
-.day-label {
-  margin: 40px 0 16px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--navy);
-}
-
 .event-hero { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
 .event-hero .poster { padding: clamp(24px, 4vw, 56px); }
 .event-hero .poster::before { width: 420px; height: 400px; right: -40px; top: 20px; }
 .event-hero-title {
   margin: 12px 0 0;
   font-size: clamp(40px, 5.4vw, 72px);
-  line-height: 1.02;
-  text-transform: uppercase;
+  line-height: 1.05;
 }
 .event-hero-band {
   display: flex;
@@ -956,6 +952,9 @@ button.secondary:hover { background: var(--page); }
 
 .course-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .course-actions form { margin: 0; }
+/* every action in a row has the same height, links and buttons alike */
+.course-actions > a,
+.course-actions button { height: 40px; min-height: 40px; min-width: 76px; padding: 0 16px; margin: 0; }
 .course-list { display: grid; gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
 .course-list li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 8px; background: var(--navy); color: var(--white); font-size: 14px; }
 .course-list li span { color: var(--navy-text); font-size: 13px; }
@@ -1195,6 +1194,28 @@ button.secondary:hover { background: var(--page); }
 
 /* notifications (FR-26) */
 .nav-badge { margin-left: 6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: var(--white); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+
+/* desktop: the bell is icon-only, the count sits on its corner.
+   On its own page the bell turns red and rings instead of the underline. */
+.nav-bell { position: relative; }
+nav .nav-bell::after { content: none; }
+.nav-bell.active { color: var(--red); }
+@keyframes bell-ring {
+  0% { transform: rotate(0); }
+  20% { transform: rotate(14deg); }
+  40% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-4deg); }
+  100% { transform: rotate(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-bell .tab-icon { transition: color 200ms ease; transform-origin: 50% 2px; }
+  .nav-bell.active .tab-icon { animation: bell-ring 700ms ease-in-out 120ms both; }
+}
+.nav-bell .tab-icon { display: block; width: 22px; height: 22px; }
+@media (min-width: 761px) {
+  .nav-bell .nav-badge { position: absolute; top: 14px; left: calc(50% + 2px); margin: 0; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
+}
 .notification.unread { background: #edf1fb; margin: 0 -16px; padding-left: 16px; padding-right: 16px; border-radius: 8px; }
 .notification.unread .row-main p:first-child { font-weight: 600; }
 
