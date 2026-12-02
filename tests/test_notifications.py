@@ -120,3 +120,25 @@ def test_page_and_badge(client, admin, student, pending_club):
     r = client.post("/notifications/read")
     assert (r.status_code, r.headers["location"]) == (303, "/notifications")
     assert client.get("/notifications/badge").text.strip() == ""
+
+
+def test_open_marks_only_that_one_read(client, session, admin, student, pending_club):
+    h = auth_headers(admin)
+    client.post(f"/api/admin/clubs/{pending_club.id}/approve", headers=h)
+    client.post(f"/api/admin/users/{student.id}/roles", json={"role": "staff"}, headers=h)
+    role_note, club_note = notifications.list_for(session, student)
+    log_in(client, student)
+    r = client.post(f"/notifications/{club_note.id}/open")
+    assert (r.status_code, r.headers["location"]) == (303, f"/clubs/{pending_club.id}")
+    session.expire_all()
+    assert club_note.is_read and not role_note.is_read
+
+
+def test_cannot_open_someone_elses_notification(client, session, admin, student, pending_club):
+    client.post(f"/api/admin/clubs/{pending_club.id}/approve", headers=auth_headers(admin))
+    [n] = notifications.list_for(session, student)
+    log_in(client, admin)
+    assert client.post(f"/notifications/{n.id}/open").status_code == 404
+    assert client.post("/notifications/999999/open").status_code == 404
+    session.expire_all()
+    assert not n.is_read

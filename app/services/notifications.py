@@ -1,6 +1,7 @@
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.errors import NotFound
 from app.models import Notification, NotificationKind, User
 
 
@@ -37,3 +38,13 @@ def mark_all_read(session: Session, user: User) -> None:
     )
     session.execute(stmt)
     session.commit()
+
+
+def open_notification(session: Session, user: User, notification_id: int) -> str | None:
+    notification = session.get(Notification, notification_id)
+    # someone else's notification looks the same as a missing one
+    if notification is None or notification.user_id != user.id:
+        raise NotFound("Notification not found")
+    notification.is_read = True
+    session.commit()
+    return notification.link

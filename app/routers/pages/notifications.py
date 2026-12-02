@@ -25,6 +25,13 @@ def mark_all_read(user: User = Depends(get_current_user), session: Session = Dep
     return RedirectResponse("/notifications", status.HTTP_303_SEE_OTHER)
 
 
+@router.post("/{notification_id}/open")
+def open_notification(notification_id: int, user: User = Depends(get_current_user),
+                      session: Session = Depends(get_session)):
+    link = service.open_notification(session, user, notification_id)
+    return RedirectResponse(link or "/notifications", status.HTTP_303_SEE_OTHER)
+
+
 # loaded by htmx into the header on every page, so pages don't each count notifications
 @router.get("/badge")
 def badge(request: Request, user: User = Depends(get_current_user), session: Session = Depends(get_session)):

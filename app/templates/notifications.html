@@ -23,7 +23,11 @@
           <p>{{ n.message }}</p>
           <p class="muted">{{ n.created_at|local }}</p>
         </div>
-        {% if n.link %}<a class="button-secondary" href="{{ n.link }}">Open</a>{% endif %}
+        {% if n.link %}
+          <form method="post" action="/notifications/{{ n.id }}/open">
+            <button type="submit" class="secondary">Open</button>
+          </form>
+        {% endif %}
       </article>
     {% else %}
       <p class="empty">No notifications yet. You'll see decisions about your clubs, roles and events here.</p>
