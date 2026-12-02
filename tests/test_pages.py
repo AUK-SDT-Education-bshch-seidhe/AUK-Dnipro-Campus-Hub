@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
 from app.models import User
-from tests.conftest import email
+from tests.conftest import email, log_in
 
 
 def register_in_browser(client, name="browser"):
@@ -14,7 +14,6 @@ def register_in_browser(client, name="browser"):
 
 
 def test_anonymous_user_is_sent_to_login(client):
-    assert client.get("/").headers["location"] == "/login"
     assert client.get("/profile").headers["location"] == "/login"
 
 
@@ -22,9 +21,8 @@ SECTIONS = ["/events", "/clubs", "/schedule", "/announcements", "/profile", "/ad
 
 
 def test_guest_sees_no_sections(client):
-    # before login the start screen is only the login or register form, with no way into the app
-    assert client.get("/").headers["location"] == "/login"
-    for page in ("/login", "/register"):
+    # before login the public pages have no way into the app
+    for page in ("/", "/login", "/register"):
         html = client.get(page).text
         for section in SECTIONS:
             assert f'href="{section}' not in html, (page, section)
@@ -80,3 +78,16 @@ def test_logout_clears_cookie(client):
     assert r.headers["location"] == "/login"
     assert "access_token=" in r.headers["set-cookie"]
     assert "Max-Age=0" in r.headers["set-cookie"] or "expires=" in r.headers["set-cookie"].lower()
+
+
+def test_landing_for_guests(client, make_user):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Campus Hub" in response.text
+    assert 'href="/login"' in response.text
+    assert 'href="/register"' in response.text
+
+    log_in(client, make_user())
+    response = client.get("/")
+    assert response.status_code == 303
+    assert response.headers["location"] == "/announcements"

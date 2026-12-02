@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block content %}
+<div class="landing pg">
+  <section class="landing-hero">
+    <div class="landing-hero-copy">
+      <p class="eyebrow">American University Kyiv · Dnipro campus</p>
+      <h1>One place for student life on campus</h1>
+      <p>Clubs, events with limited places, your weekly timetable and campus news, all in one app.</p>
+    </div>
+    <div class="landing-actions">
+      <a class="button" href="/register">Create an account</a>
+      <a class="button-secondary" href="/login">Log in</a>
+    </div>
+  </section>
+
+  <section class="landing-section">
+    <h2>What you can do</h2>
+    <div class="landing-grid">
+      <article class="card">
+        <h3>Clubs</h3>
+        <p class="muted">Browse approved clubs, ask to join, or propose your own club. An admin reviews it.</p>
+      </article>
+      <article class="card">
+        <h3>Events</h3>
+        <p class="muted">Register before the deadline. When an event is full you join the waitlist and move up automatically when someone cancels.</p>
+      </article>
+      <article class="card">
+        <h3>Weekly schedule</h3>
+        <p class="muted">Add your courses, see the events you go to next to your classes, and spot clashes.</p>
+      </article>
+      <article class="card">
+        <h3>Announcements and notifications</h3>
+        <p class="muted">Campus-wide news, club posts for members, and a notification when a decision about you is made.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="landing-section">
+    <h2>Who it is for</h2>
+    <div class="landing-grid">
+      <article class="card">
+        <h3>Student</h3>
+        <p class="muted">Joins clubs, registers for events and plans the week.</p>
+      </article>
+      <article class="card">
+        <h3>Club Leader</h3>
+        <p class="muted">Manages club members and club events.</p>
+      </article>
+      <article class="card">
+        <h3>Staff</h3>
+        <p class="muted">Posts campus news, creates official events and manages courses.</p>
+      </article>
+      <article class="card">
+        <h3>Admin</h3>
+        <p class="muted">Approves clubs, manages roles and hides content.</p>
+      </article>
+    </div>
+  </section>
+
+  <p class="landing-foot muted">Created with love for the best community</p>
+</div>
+{% endblock %}

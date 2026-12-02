@@ -34,7 +34,15 @@
 </div>
 {% include "_errors.html" %}
 
-<div class="schedule-layout{% if not (clash_count or mine) %} no-side{% endif %}">
+{# the week takes the full width; my courses and the full list follow below #}
+<div class="schedule-stack">
+  {% if clash_count %}
+    <section class="card clash-card">
+      <p class="eb">{{ clash_count }} {{ "clash" if clash_count == 1 else "clashes" }} this week</p>
+      <p>Items with a red outline overlap another item.</p>
+    </section>
+  {% endif %}
+
   <section class="card week-card">
     {% if ns.n %}
       <div class="day-strip">
@@ -69,32 +77,22 @@
     {% endif %}
   </section>
 
-  {% if clash_count or mine %}
-  <aside class="schedule-side">
-    {% if clash_count %}
-      <section class="card clash-card">
-        <p class="eb">{{ clash_count }} {{ "clash" if clash_count == 1 else "clashes" }} this week</p>
-        <p>Items with a red outline overlap another item.</p>
-      </section>
-    {% endif %}
-    {% if mine %}
-      <section class="card">
-        <h2>My courses</h2>
-        <ul class="course-list">
-          {% for course in mine %}
-            <li>
-              <b>{{ course.code }}, {{ course.title }}</b>
-              <span>{{ course.instructor }}{% if course.room %} · Room {{ course.room }}{% endif %}</span>
-            </li>
-          {% endfor %}
-        </ul>
-      </section>
-    {% endif %}
-  </aside>
+  {% if mine %}
+    <section class="card my-courses">
+      <h2>My courses</h2>
+      <ul class="course-list">
+        {% for course in mine %}
+          <li>
+            <b>{{ course.code }}, {{ course.title }}</b>
+            <span>{{ course.instructor }}{% if course.room %} · Room {{ course.room }}{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
   {% endif %}
 </div>
 
-<section class="card" style="margin-top: 24px;">
+<section class="card all-courses">
   <h2 class="section-title">All courses</h2>
   {% for course in courses %}
     <article class="row compact">

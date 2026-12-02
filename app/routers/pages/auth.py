@@ -29,8 +29,10 @@ def logged_in_redirect(user: User, to: str = "/announcements") -> RedirectRespon
 
 
 @router.get("/")
-def home(user: User | None = Depends(get_optional_user)):
-    return RedirectResponse("/announcements" if user else "/login", status.HTTP_303_SEE_OTHER)
+def home(request: Request, user: User | None = Depends(get_optional_user)):
+    if user:
+        return RedirectResponse("/announcements", status.HTTP_303_SEE_OTHER)
+    return templates.TemplateResponse(request, "landing.html", {"user": None})
 
 
 @router.get("/register")
