@@ -82,6 +82,7 @@ def add_club(
     notify(session, user.id, NotificationKind.club_requested,
                     f'Your club "{club.name}" was submitted and is waiting for approval.',
                     f"/clubs/{club.id}")
+    session.commit()
         
     return templates.TemplateResponse(request, "clubs/club_created.html", {
         "club": club, "user": user, "status": club.status,
