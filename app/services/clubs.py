@@ -206,3 +206,20 @@ def remove_member(session: Session, user: User, club_id: int, member_id: int) ->
     notify(session, member_id, NotificationKind.removed_from_club,
            f"You have been removed from {club.name}.", f"/clubs/{club.id}")
     session.commit()
+
+
+def list_led_clubs(session: Session, user: User) -> list[Club]:
+    member_count = (
+        select(func.count())
+        .where(ClubMembership.club_id == Club.id, ClubMembership.status == MembershipStatus.approved)
+        .correlate(Club)
+        .scalar_subquery()
+    )
+    member_count = case((Club.leader_id.is_not(None), 1), else_=0) + member_count
+    stmt = (
+        select(Club, member_count)
+        .where(Club.leader_id == user.id)
+        .order_by(Club.name)
+        .options(selectinload(Club.leader))
+    )
+    return _with_counts(session, user, session.execute(stmt).all())

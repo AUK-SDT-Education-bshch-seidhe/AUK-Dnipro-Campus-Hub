@@ -30,8 +30,13 @@ def clubs_page(
 ):
     selected = ClubCategory(category) if category in ClubCategory else None
     clubs = service.list_clubs(session, user, selected, q)
+    led_clubs = service.list_led_clubs(session, user)
     return templates.TemplateResponse(request, "clubs/clubs.html", {
-        "clubs": clubs, "category": selected, "q": q.strip(), "user": user,
+        "clubs": clubs,
+        "led_clubs": led_clubs,
+        "category": selected,
+        "q": q.strip(),
+        "user": user,
     })
 
 

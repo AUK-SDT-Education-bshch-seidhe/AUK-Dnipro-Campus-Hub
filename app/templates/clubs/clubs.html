@@ -14,6 +14,43 @@
     {% endif %}
   </section>
 
+  {% if led_clubs %}
+    <section class="page-heading compact">
+      <div>
+        <p class="eyebrow">Your clubs</p>
+        <h2>Clubs you lead</h2>
+      </div>
+      <span class="count-badge">{{ led_clubs | length }}</span>
+    </section>
+    <section class="card" aria-label="Clubs where you are the leader">
+      <div class="club-grid">
+        {% for club in led_clubs %}
+          <article class="club-card card">
+            <a class="club-card-link" href="/clubs/{{ club.id }}" aria-label="Manage {{ club.name }}">
+              <div class="club-card-top">
+                <span class="club-badge">{{ club.name[:1] | upper }}</span>
+                <span class="club-category">{{ club.category.value | replace('_', ' ') | title }}</span>
+              </div>
+              <h2>{{ club.name }}</h2>
+              <p>{{ club.description }}</p>
+            </a>
+            <div class="club-card-footer">
+              <span>{{ club.member_count }} member{{ '' if club.member_count == 1 else 's' }}</span>
+              <a href="/clubs/{{ club.id }}/manage">Manage club <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="page-heading compact">
+    <div>
+      <p class="eyebrow">Discover</p>
+      <h2>All clubs</h2>
+    </div>
+  </section>
+
   <section class="card club-filter">
     <form method="get" action="/clubs" class="filter-grid">
       <label>Search by name
