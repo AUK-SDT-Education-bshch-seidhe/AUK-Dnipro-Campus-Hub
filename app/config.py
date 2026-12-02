@@ -12,6 +12,15 @@ class Settings(BaseSettings):
     allowed_email_domain: str
     campus_timezone: str = "Europe/Kyiv"
 
+    # password reset emails; with no SMTP_HOST the link is written to the server log instead
+    app_url: str = "http://127.0.0.1:8000"
+    reset_token_minutes: int = 30
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    mail_from: str = "Campus Hub <no-reply@auk.edu.ua>"
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         extra="ignore",

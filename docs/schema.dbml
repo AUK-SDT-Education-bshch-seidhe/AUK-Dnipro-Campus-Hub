@@ -88,6 +88,21 @@ Table user_roles {
   Note: 'Roles are cumulative, so a user can have several rows. Every new user gets "student" (FR-03).'
 }
 
+Table password_reset_tokens {
+  id          integer     [pk, increment]
+  user_id     integer     [not null]
+  token_hash  varchar(64) [not null, unique, note: 'SHA-256 of the token in the email link; the token itself is never stored']
+  expires_at  timestamptz [not null, note: '30 minutes after the request']
+  used_at     timestamptz [note: 'set when the link is used; a used link is refused']
+  created_at  timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id
+  }
+
+  Note: 'Password reset. A new request deletes the older tokens of the user, so only the newest link works.'
+}
+
 // --- Clubs and membership ---
 
 Table clubs {
@@ -260,6 +275,7 @@ Table notifications {
 
 Ref: user_roles.user_id > users.id [delete: cascade]
 Ref: user_roles.granted_by > users.id [delete: set null]
+Ref: password_reset_tokens.user_id > users.id [delete: cascade]
 
 Ref: clubs.requested_by > users.id [delete: restrict]
 Ref: clubs.leader_id > users.id [delete: restrict]

@@ -102,11 +102,11 @@ API clients, Swagger at /docs  ─┘     pages/  api/        401 / 403         
 
 ## 5. Data model
 
-11 tables, created by three Alembic migrations. Full schema: [`schema.dbml`](schema.dbml).
+12 tables, created by four Alembic migrations. Full schema: [`schema.dbml`](schema.dbml).
 
 | Module | Tables |
 |---|---|
-| Accounts | `users`, `user_roles` |
+| Accounts | `users`, `user_roles`, `password_reset_tokens` (new) |
 | Clubs | `clubs`, `club_memberships` |
 | Events | `events`, `event_registrations` |
 | Schedule | `courses`, `course_meetings`, `timetable_entries` |
@@ -126,7 +126,7 @@ API clients, Swagger at /docs  ─┘     pages/  api/        401 / 403         
   - one membership per user and club;
   - one registration per user and event.
 - ON DELETE rules chosen per foreign key:
-  - `CASCADE` where the rows belong only to that user (roles, memberships, registrations, notifications);
+  - `CASCADE` where the rows belong only to that user (roles, memberships, registrations, notifications, reset tokens);
   - `RESTRICT` where other people depend on the rows (the author of an event or an announcement).
 - Composite indexes for the main queries. For example, `(event_id, status, created_at)` for the waitlist order and `(user_id, is_read, created_at)` for the unread count.
 

@@ -47,3 +47,18 @@ class UserRole(Base):
     granted_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
     user: Mapped["User"] = relationship(back_populates="roles", foreign_keys=[user_id])
+
+
+class PasswordResetToken(Base):
+    # one row per "forgot password" request; only the SHA-256 of the token is stored,
+    # so a leaked database can't be used to reset anyone's password
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    user: Mapped["User"] = relationship()

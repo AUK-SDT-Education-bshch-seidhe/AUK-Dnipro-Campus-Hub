@@ -352,6 +352,8 @@ h2 {
 }
 
 .card-footer a { font-weight: 600; }
+.forgot-link { margin: 12px 0 0; text-align: right; font-size: 14px; }
+.forgot-link a { font-weight: 600; }
 
 
 /* ---------- forms ---------- */
@@ -454,6 +456,17 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600; colo
   font-size: 14px;
   font-weight: 600;
 }
+.message-box {
+  margin: 20px 0 0;
+  padding: 14px 16px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
 /* ---------- profile ---------- */
 
 .profile { display: flex; flex-direction: column; gap: 24px; }
