@@ -17,6 +17,7 @@
   <div class="event-main">
     <h2>About</h2>
     <p class="prose">{{ event.description }}</p>
+    {% if can_manage %}{% include "events/_people.html" %}{% endif %}
   </div>
   <aside class="card event-side">
     <dl class="facts">

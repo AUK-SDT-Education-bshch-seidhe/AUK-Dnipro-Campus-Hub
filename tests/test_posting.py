@@ -40,11 +40,11 @@ def test_leader_posts_only_to_own_club(client, session, demo):
 
 def test_post_from_the_page(client, session, demo):
     log_in(client, demo["student"])
-    assert "New post" not in client.get("/announcements/last").text
+    assert "New post" not in client.get("/announcements").text
     assert client.get("/announcements/new").status_code == 403
 
     log_in(client, demo["leader"])
-    assert "New post" in client.get("/announcements/last").text
+    assert "New post" in client.get("/announcements").text
     debate = club_id(session, "Debate Society")
     r = client.post("/announcements", data={"title": "Motion", "body": "This house would...", "club_id": str(debate)})
     new = session.scalar(select(Announcement).where(Announcement.title == "Motion"))

@@ -16,7 +16,7 @@ from app.templating import templates
 router = APIRouter(include_in_schema=False)
 
 
-def logged_in_redirect(user: User, to: str = "/announcements/last") -> RedirectResponse:
+def logged_in_redirect(user: User, to: str = "/announcements") -> RedirectResponse:
     response = RedirectResponse(to, status.HTTP_303_SEE_OTHER)
     response.set_cookie(
         COOKIE_NAME,
@@ -30,7 +30,7 @@ def logged_in_redirect(user: User, to: str = "/announcements/last") -> RedirectR
 
 @router.get("/")
 def home(user: User | None = Depends(get_optional_user)):
-    return RedirectResponse("/announcements/last" if user else "/login", status.HTTP_303_SEE_OTHER)
+    return RedirectResponse("/announcements" if user else "/login", status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/register")

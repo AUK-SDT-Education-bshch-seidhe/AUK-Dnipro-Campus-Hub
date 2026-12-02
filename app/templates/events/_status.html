@@ -17,3 +17,11 @@
   {% set live = event.status.value == "published" and event.registration_deadline > now() and event.places_taken < event.capacity %}
   <div class="water{% if live %} is-live{% endif %}" aria-hidden="true"><span class="water-fill" style="width: {{ pct }}%"></span><span class="water-track"></span></div>
 {%- endmacro %}
+
+{# the event itself, for the organizer: not the viewer's own registration #}
+{% macro event_state(event) -%}
+  {% if event.status.value == "cancelled" %}<span class="tag tag-off">Cancelled</span>
+  {% elif event.registration_deadline < now() %}<span class="tag tag-off">Registration closed</span>
+  {% else %}<span class="tag tag-open">Registration open</span>
+  {% endif %}
+{%- endmacro %}

@@ -33,7 +33,6 @@ def open_clubs(session: Session) -> list[Club]:
 
 
 @router.get("/announcements")
-@router.get("/announcements/all")
 def announcements_page(
     request: Request,
     search: str = "",
@@ -53,20 +52,13 @@ def announcements_page(
     })
 
 
+# the old "latest" and "all" pages became one; old links and bookmarks still work
 @router.get("/announcements/last")
 @router.get("/announcements/latest")
-def last_announcements_page(
-    request: Request,
-    club_id: str = "",
-    session: Session = Depends(get_session),
-    user: User = Depends(get_current_user),
-):
-    stmt = by_source(visible_to(user), club_id)
-    announcements = session.scalars(stmt.order_by(*NEWEST_FIRST).limit(6)).all()
-    return templates.TemplateResponse(request, "last_announcements.html", {
-        "announcements": announcements, "clubs": open_clubs(session), "club_id": club_id, "user": user,
-        "can_post": service.can_post(session, user),
-    })
+@router.get("/announcements/all")
+def old_announcement_pages(request: Request):
+    query = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(f"/announcements{query}", status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/announcements/new")

@@ -173,5 +173,6 @@ def manage_club_page(
         "user": user,
         "members": service.members_with(session, club_id, MembershipStatus.approved),
         "pending_requests": service.members_with(session, club_id, MembershipStatus.pending),
+        "events": event_service.list_events(session, user, club_id=club.id),
         "errors": [],
     })

@@ -263,3 +263,24 @@ def test_cancelled_event_notifies_registered_and_waiting(client, session, make_u
     for user, expected in ((going, 1), (waiting, 1), (gone, 0)):
         kinds = [n.kind for n in notifications.list_for(session, user)]
         assert kinds == [NotificationKind.event_cancelled] * expected, user.full_name
+
+
+def test_organizer_sees_attendees_on_the_event_page(client, session, demo):
+    career = session.scalar(select(Event).where(Event.title == "Career Fair Prep"))
+    log_in(client, demo["staff"])  # the organizer
+    page = client.get(f"/events/{career.id}").text
+    assert "Second Student" in page and "Waitlist" in page
+    assert "You organize" in client.get("/events").text
+
+    log_in(client, demo["student"])  # not the organizer: only the number of places
+    page = client.get(f"/events/{career.id}").text
+    assert "Second Student" not in page and "You organize" not in client.get("/events").text
+
+
+def test_leader_sees_club_events_on_the_manage_page(client, session, demo):
+    robotics = session.scalar(select(Club).where(Club.name == "Robotics & Code Club"))
+    log_in(client, demo["leader"])
+    page = client.get(f"/clubs/{robotics.id}/manage").text
+    assert "Robotics night" in page and f"/events/new?club_id={robotics.id}" in page
+    form = client.get(f"/events/new?club_id={robotics.id}").text
+    assert f'<option value="{robotics.id}" selected' in form

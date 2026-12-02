@@ -4,12 +4,11 @@
 <div class="announcements-page pg">
   <section class="page-heading">
     <div>
-      <p class="eyebrow">News archive</p>
-      <h1>All announcements</h1>
-      <p class="muted">Search campus and club updates.</p>
+      <p class="eyebrow">Campus updates</p>
+      <h1>Announcements</h1>
+      <p class="muted">News from AUK Dnipro and your clubs, pinned posts first.</p>
     </div>
     <div class="row-actions">
-      <a class="button-secondary" href="/announcements/last">Latest announcements</a>
       {% if can_post %}<a class="button" href="/announcements/new">New post</a>{% endif %}
     </div>
   </section>
@@ -33,7 +32,7 @@
   </section>
 
   {% if announcements %}
-    <section class="announcement-feed" aria-label="All announcements">
+    <section class="announcement-feed" aria-label="Announcements">
       {% for announcement in announcements %}
         <article class="announcement-card card">
           <div class="announcement-card-top">

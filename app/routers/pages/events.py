@@ -53,16 +53,20 @@ def _messages(exc: ValidationError) -> list[str]:
 
 @router.get("")
 def events_page(request: Request, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    events = service.list_events(session, user)
     return templates.TemplateResponse(request, "events/list.html", {
         "user": user,
-        "events": service.list_events(session, user),
+        "events": events,
+        "organized": {event.id for event in events if service.can_manage(user, event)},
         "can_create": service.can_create_events(user),
     })
 
 
 @router.get("/new")
-def new_event_page(request: Request, user: User = Depends(creator), session: Session = Depends(get_session)):
-    return _form_page(request, user, session, dict(EMPTY_FORM), [])
+def new_event_page(request: Request, club_id: str = "", user: User = Depends(creator),
+                   session: Session = Depends(get_session)):
+    # ?club_id= preselects the club when the leader comes from the club's manage page
+    return _form_page(request, user, session, {**EMPTY_FORM, "club_id": club_id}, [])
 
 
 @router.post("/new")
@@ -132,10 +136,14 @@ def cancel_event_submit(event_id: int, user: User = Depends(get_current_user),
 def event_page(request: Request, event_id: int, user: User = Depends(get_current_user),
                session: Session = Depends(get_session)):
     event = service.get_event(session, user, event_id)
+    can_manage = service.can_manage(user, event)
+    registered, waitlisted = service.attendees(session, user, event_id) if can_manage else ([], [])
     return templates.TemplateResponse(request, "events/detail.html", {
         "user": user,
         "event": event,
-        "can_manage": service.can_manage(user, event),
+        "can_manage": can_manage,
+        "registered": registered,
+        "waitlisted": waitlisted,
     })
 
 

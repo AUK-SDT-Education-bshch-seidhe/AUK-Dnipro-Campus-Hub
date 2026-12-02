@@ -625,6 +625,9 @@
 
 .pg .management-row:first-child { border-top: 0; }
 
+/* forms get a top margin globally (style.css); not inside a row */
+.pg .management-row form { margin: 0; }
+
 .pg .member-ident {
   display: flex;
   align-items: center;

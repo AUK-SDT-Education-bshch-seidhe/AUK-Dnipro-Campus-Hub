@@ -15,7 +15,7 @@
     <article class="event-card">
       <div class="poster">
         <div class="poster-kicker">
-          <span class="eb">{{ event.club.name if event.club else "AUK official" }}</span>
+          <span class="eb">{{ event.club.name if event.club else "AUK official" }}{% if event.id in organized %} · You organize{% endif %}</span>
           {{ status_tag(event) }}
         </div>
         <h2 class="poster-title{% if event.status.value == 'cancelled' %} is-cancelled{% endif %}"><a href="/events/{{ event.id }}">{{ event.title }}</a></h2>

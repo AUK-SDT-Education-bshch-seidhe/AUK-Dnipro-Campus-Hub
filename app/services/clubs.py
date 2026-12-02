@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -18,6 +18,8 @@ def _visible_clubs():
         .correlate(Club)
         .scalar_subquery()
     )
+    # the leader is a member too, but has no membership row
+    member_count = case((Club.leader_id.is_not(None), 1), else_=0) + member_count
     return (
         select(Club, member_count)
         .where(Club.status == ClubStatus.approved, Club.is_hidden.is_(False))

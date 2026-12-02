@@ -20,7 +20,7 @@ def test_demo(client, session, demo):
 
     # 1. student: feed with the pinned campus post, one unread notification
     login(client, "student")
-    assert "Campus hours change" in client.get("/announcements/last").text
+    assert "Campus hours change" in client.get("/announcements").text
     assert ">1<" in client.get("/notifications/badge").text
     # the admin console is closed to a student
     assert client.get("/admin").status_code == 403
@@ -61,7 +61,7 @@ def test_demo(client, session, demo):
     page = client.get("/notifications").text
     assert "DAO Lab&#34; was approved. You are its leader now" in page
     assert "Your request to join Debate Society has been approved" in page
-    assert "Library open late" in client.get("/announcements/last").text
+    assert "Library open late" in client.get("/announcements").text
     assert "Waitlist #1" in client.get(f"/events/{career.id}").text
     assert client.get(f"/clubs/{blockchain.id}/manage").status_code == 200
 
