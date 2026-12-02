@@ -1,6 +1,7 @@
-<nav class="tabs" aria-label="Admin">
+{# a div, not <nav>: the header styles for nav (red underline, fixed bar on phones) must not apply here #}
+<div class="tabs" role="navigation" aria-label="Admin">
   {% set path = request.url.path %}
   <a href="/admin" {% if path == "/admin" %}class="active" aria-current="page"{% endif %}>Club requests</a>
   <a href="/admin/users" {% if path == "/admin/users" %}class="active" aria-current="page"{% endif %}>Users and roles</a>
-  <a href="/admin/content" {% if path == "/admin/content" %}class="active" aria-current="page"{% endif %}>Hidden content</a>
-</nav>
+  <a href="/admin/content" {% if path == "/admin/content" %}class="active" aria-current="page"{% endif %}>Content</a>
+</div>

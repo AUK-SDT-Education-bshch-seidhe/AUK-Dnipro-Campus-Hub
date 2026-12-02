@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit course" if course else "Add course" }}{% endblock %}
+{% block content %}
+<section class="card form-page">
+  <p class="eb">Timetable</p>
+  <h1>{{ "Edit course" if course else "Add a course" }}</h1>
+  <p class="muted">Courses appear on the weekly schedule for everyone who uses the timetable.</p>
+  {% include "_errors.html" %}
+  <form class="form-grid" method="post" action="{{ action }}">
+    <label>Code
+      <input name="code" value="{{ form.code }}" required>
+    </label>
+    <label>Title
+      <input name="title" value="{{ form.title }}" required>
+    </label>
+    <label>Instructor
+      <input name="instructor" value="{{ form.instructor }}">
+    </label>
+    <label>Room
+      <input name="room" value="{{ form.room }}">
+    </label>
+    <label class="span-all">Description
+      <textarea name="description">{{ form.description }}</textarea>
+    </label>
+    <fieldset class="span-all">
+      <legend>Meetings</legend>
+      {% for m in meetings %}
+        <div class="meeting-row">
+          <label>Day
+            <select name="meeting_weekday">
+              {% for n in range(1, 8) %}<option value="{{ n }}" {% if m.weekday == n|string %}selected{% endif %}>{{ WEEKDAYS[n] }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Start
+            <input name="meeting_start" type="time" value="{{ m.start }}">
+          </label>
+          <label>End
+            <input name="meeting_end" type="time" value="{{ m.end }}">
+          </label>
+        </div>
+      {% endfor %}
+    </fieldset>
+    <div class="form-actions span-all">
+      <a class="button-secondary" href="/schedule">Cancel</a>
+      <button type="submit">Save course</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

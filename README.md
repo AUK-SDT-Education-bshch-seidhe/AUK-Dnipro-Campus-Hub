@@ -1,24 +1,27 @@
 # AUK Dnipro Campus Hub
 
 One place for student life at the AUK Dnipro campus: clubs, events, the class timetable and announcements.
-SDT 208 (Fundamentals of Backend Development) final project.
 
 **Team:** Bohdan Shcherbak, Kateryna Vykhodova, Danylo Mintii
 
 **Stack:** FastAPI, PostgreSQL 18, SQLAlchemy 2, Alembic, Jinja2 + HTMX, pytest
 
-## Status (Beta)
+## What it does
 
-Working now:
+- **Landing page:** guests see a short public page at `/`; logged-in users go straight to the announcements.
+- **Accounts:** register with a university email, log in (JWT, bcrypt), edit your profile. Other pages need a login.
+- **Password reset:** "Forgot password?" on the login page sends a link by email; the link works once and expires after 30 minutes.
+- **Roles:** Student, Club Leader, Staff, Admin; one person can have several. Role checks on every route, ownership checks in `app/permissions.py`.
+- **Clubs:** propose a club, the admin approves it, students ask to join, the leader decides and manages members.
+- **Events:** leaders and staff create events with limited places; students register before the deadline or join the waitlist; when someone cancels, the first person on the waitlist gets the place; the organizer (event creator, club leader, staff for campus events, or an admin) sees attendees and can cancel the event.
+- **Schedule:** staff manage courses; students add them to their week, overlapping courses are refused, and events that clash with a class are flagged.
+- **Announcements:** one page with search and a source filter, pinned first. Staff post to the whole campus (and pin), leaders post to their club; club posts are visible only to members.
+- **Notifications:** decisions about you (club approved, request rejected, moved off the waitlist, event cancelled, role changed) appear in the app. The bell icon in the navigation shows the unread count.
+- **Admin console:** users and roles, club requests, hiding content.
+- **JSON API** for all of the above under `/api`, documented at `/docs`.
 
-- register, log in, log out (JWT, bcrypt); profile
-- every page needs a login; role checks on every route, ownership checks in `app/permissions.py`
-- admin console: users and roles, club requests, hiding content
-- clubs: propose a club, join and leave, the leader manages members
-- browse events, clubs, your weekly schedule and the announcements feed (pages + JSON API)
-- all 10 tables, created by Alembic; demo data from `python -m app.seed`
-
-Details and the requirements status: [`docs/beta.md`](docs/beta.md). Database design: [`docs/schema.dbml`](docs/schema.dbml), diagram [`docs/ER-diagram.png`](docs/ER-diagram.png).
+Requirements status, architecture, API design and contributions: [`docs/final.md`](docs/final.md).
+Database design: [`docs/schema.dbml`](docs/schema.dbml), diagram [`docs/ER-diagram.png`](docs/ER-diagram.png).
 
 ## Requirements
 
@@ -51,6 +54,19 @@ python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
 Demo accounts from the seed: `student@`, `student2@`, `leader@`, `staff@` and `admin@auk.edu.ua`, all with the password `campus123`.
+
+Without the seed (for example, on a real server), register in the app, then make that account the first admin:
+
+```sh
+python -m app.create_admin you@auk.edu.ua
+```
+
+Password reset emails: locally no mail server is needed. The reset link is written to the uvicorn log, so copy it from there. To send real email, set these variables in `.env` (all optional):
+
+- `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_USER`, `SMTP_PASSWORD`: the mail server. With an empty `SMTP_HOST` the link goes to the log.
+- `MAIL_FROM`: the sender, for example `Campus Hub <no-reply@auk.edu.ua>`.
+- `APP_URL`: the public address used in the link (default `http://127.0.0.1:8000`).
+- `RESET_TOKEN_MINUTES`: how long a link works (default 30).
 
 Then open:
 
@@ -89,18 +105,20 @@ app/
   database.py      engine, session, Base (constraint naming convention)
   models/          SQLAlchemy models
   schemas/         Pydantic request and response models
-  services/        logic shared by the API and the pages
+  services/        logic shared by the API and the pages (one commit per user action)
   routers/api/     JSON API under /api (auth, users, admin, clubs, events, courses, announcements)
   routers/pages/   HTML pages, same services as the API
   deps.py          get_current_user, require_role
   permissions.py   ownership checks (may this user change this row)
   errors.py        NotFound, Forbidden, Conflict, ValidationFailed and their handlers
   security.py      bcrypt and JWT
+  mailer.py        sends the reset email (smtplib), or logs the link
   templating.py    Jinja2 setup and filters
   seed.py          demo data: python -m app.seed
+  create_admin.py  first admin: python -m app.create_admin <email>
   templates/       Jinja2 pages, files starting with "_" are fragments
   static/          CSS
 alembic/           migrations
 tests/             pytest, runs against PostgreSQL
-docs/              Alpha and Beta reports, database design and ER diagram
+docs/              Alpha, Beta and Final reports, database design and ER diagram
 ```

@@ -68,11 +68,10 @@ def test_club_posts_only_for_members(client, session, demo):
 
     log_in(client, demo["staff"])  # not a member
     assert post.title not in client.get("/announcements").text
-    assert post.title not in client.get("/announcements/last").text
     assert client.get(f"/announcements/{post.id}").status_code == 404
     assert "Campus hours" in client.get("/announcements?club_id=campus").text
 
 
 def test_announcement_pages_need_login(client):
-    for url in ("/announcements", "/announcements/last", "/clubs/create"):
+    for url in ("/announcements", "/clubs/create"):
         assert client.get(url).headers["location"] == "/login", url

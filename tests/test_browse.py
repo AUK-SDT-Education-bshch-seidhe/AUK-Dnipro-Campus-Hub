@@ -4,7 +4,7 @@ from app.models import Announcement, Club, Event
 from tests.conftest import auth_headers, log_in
 
 READ_URLS = ["/api/clubs", "/api/events", "/api/courses", "/api/timetable/me", "/api/announcements"]
-PAGES = ["/events", "/clubs", "/schedule", "/announcements/last"]
+PAGES = ["/events", "/clubs", "/schedule", "/announcements"]
 
 
 def test_reads_need_login(client):
@@ -18,7 +18,7 @@ def test_clubs_list_only_approved(client, demo):
     clubs = client.get("/api/clubs", headers=auth_headers(demo["student"])).json()
     assert [c["name"] for c in clubs] == ["Debate Society", "Robotics & Code Club"]
     robotics = clubs[1]
-    assert robotics["member_count"] == 1
+    assert robotics["member_count"] == 2  # the leader and Demo Student
     assert robotics["my_membership"] == "approved"
     assert robotics["leader"]["full_name"] == "Demo Leader"
     # a join request still waiting for the leader
@@ -76,7 +76,7 @@ def test_hidden_content_disappears(client, session, demo):
 def test_courses_and_timetable(client, demo):
     h = auth_headers(demo["student"])
     courses = client.get("/api/courses", headers=h).json()
-    assert len(courses) == 5
+    assert len(courses) == 6
     sdt208 = next(c for c in courses if c["code"] == "SDT 208")
     assert [m["weekday"] for m in sdt208["meetings"]] == [1, 3]
     assert client.get(f"/api/courses/{sdt208['id']}", headers=h).json()["code"] == "SDT 208"
@@ -105,7 +105,7 @@ def test_pages_render(client, session, demo):
         "/events": "Career Fair Prep",
         "/clubs": "Robotics &amp; Code Club",
         "/schedule": "SDT 208",
-        "/announcements/last": "Campus hours change",
+        "/announcements": "Campus hours change",
     }
     for url, text in expected.items():
         r = client.get(url)
@@ -116,7 +116,10 @@ def test_pages_render(client, session, demo):
     career = session.scalar(select(Event).where(Event.title == "Career Fair Prep"))
     assert "Full, 1 waiting" in client.get(f"/events/{career.id}").text
     assert client.get("/events/9999").status_code == 404
-    assert client.get("/").headers["location"] == "/announcements/last"
+    assert client.get("/").headers["location"] == "/announcements"
+    # the old latest/all pages point to the one list and keep the filter
+    for old in ("/announcements/last", "/announcements/all"):
+        assert client.get(f"{old}?club_id=campus").headers["location"] == "/announcements?club_id=campus"
 
 
 def test_club_search_by_name(client, demo):

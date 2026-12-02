@@ -9,7 +9,7 @@ def test_seed_runs_twice_without_duplicates(session):
     counts = [session.scalar(select(func.count()).select_from(m)) for m in (User, Club, Event)]
     seed(session)
     assert [session.scalar(select(func.count()).select_from(m)) for m in (User, Club, Event)] == counts
-    assert counts == [5, 3, 4]
+    assert counts == [5, 3, 5]
 
     pending = session.scalars(select(Club).where(Club.status == ClubStatus.pending)).all()
     assert [c.name for c in pending] == ["Blockchain & DAO Lab"]

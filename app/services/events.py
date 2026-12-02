@@ -1,10 +1,16 @@
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.errors import NotFound
-from app.models import Club, Event, EventRegistration, EventStatus, RegistrationStatus, User
+from app.config import settings
+from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
+from app.models import (Club, ClubStatus, Event, EventRegistration, EventStatus, NotificationKind,
+                        RegistrationStatus, Role, User)
+from app.permissions import ensure_can_manage_event, ensure_club_leader, has_role
+from app.schemas.events import EventCreate
+from app.services.notifications import notify
 
 
 def _count(status: RegistrationStatus):
@@ -82,3 +88,186 @@ def get_event(session: Session, user: User, event_id: int) -> Event:
     event = _fill([row])[0]
     event.my_waitlist_position = waitlist_position(session, event.id, user.id)
     return event
+
+
+def _lock_event(session: Session, event_id: int) -> Event:
+    # two sign-ups for the same event wait for each other, so the last place isn't given twice
+    event = session.scalar(select(Event).where(Event.id == event_id).with_for_update())
+    if event is None or event.is_hidden or (event.club is not None and event.club.is_hidden):
+        raise NotFound("Event not found")
+    return event
+
+
+def _my_registration(session: Session, event_id: int, user_id: int) -> EventRegistration | None:
+    return session.scalar(select(EventRegistration).where(
+        EventRegistration.event_id == event_id, EventRegistration.user_id == user_id,
+    ))
+
+
+def _count_registered(session: Session, event_id: int) -> int:
+    return session.scalar(select(func.count()).where(
+        EventRegistration.event_id == event_id, EventRegistration.status == RegistrationStatus.registered,
+    ))
+
+
+def _first_waitlisted(session: Session, event_id: int) -> EventRegistration | None:
+    # id breaks ties when two rows have the same created_at
+    return session.scalar(
+        select(EventRegistration)
+        .where(EventRegistration.event_id == event_id, EventRegistration.status == RegistrationStatus.waitlisted)
+        .order_by(EventRegistration.created_at, EventRegistration.id)
+        .limit(1)
+    )
+
+
+def register(session: Session, user: User, event_id: int) -> EventRegistration:
+    # FR-14: a place if there is one, otherwise the waitlist
+    event = _lock_event(session, event_id)
+
+    if event.status == EventStatus.cancelled:
+        raise Conflict("Event is cancelled")
+    if event.registration_deadline < datetime.now(UTC):
+        raise ValidationFailed("Registration deadline has passed")
+
+    registration = _my_registration(session, event.id, user.id)
+
+    if registration is not None and registration.status != RegistrationStatus.cancelled:
+        raise Conflict("You are already registered for this event")
+
+    status = (RegistrationStatus.registered if _count_registered(session, event.id) < event.capacity
+              else RegistrationStatus.waitlisted)
+
+    if registration is None:
+        registration = EventRegistration(event_id=event.id, user_id=user.id, status=status)
+        session.add(registration)
+    else:
+        # registering again after cancelling: back to the end of the queue
+        registration.status = status
+        registration.created_at = datetime.now(UTC)
+    session.commit()
+    return registration
+
+
+def cancel_registration(session: Session, user: User, event_id: int) -> None:
+    # FR-15: cancelling a place gives it to the first student on the waitlist
+    event = _lock_event(session, event_id)
+    registration = _my_registration(session, event.id, user.id)
+    if registration is None or registration.status == RegistrationStatus.cancelled:
+        raise NotFound("You are not registered for this event")
+    if event.starts_at <= datetime.now(UTC):
+        raise ValidationFailed("The event has already started")
+
+    had_place = registration.status == RegistrationStatus.registered
+    registration.status = RegistrationStatus.cancelled
+
+    if had_place:
+        first_waitlisted = _first_waitlisted(session, event.id)
+        if first_waitlisted is not None:
+            first_waitlisted.status = RegistrationStatus.registered
+            notify(session, first_waitlisted.user_id, NotificationKind.waitlist_promoted,
+                   f'A place opened up: you are now registered for "{event.title}".', f"/events/{event.id}")
+    session.commit()
+
+
+def can_create_events(user: User) -> bool:
+    return has_role(user, Role.club_leader, Role.staff, Role.admin)
+
+
+def can_manage(user: User, event: Event) -> bool:
+    # for the page: show the "Manage event" link or not
+    try:
+        ensure_can_manage_event(user, event)
+    except Forbidden:
+        return False
+    return True
+
+
+def creatable_clubs(session: Session, user: User) -> list[Club]:
+    # clubs this user may create events for: the ones they lead (an admin: any)
+    stmt = select(Club).where(Club.status == ClubStatus.approved, Club.is_hidden.is_(False)).order_by(Club.name)
+    if not has_role(user, Role.admin):
+        stmt = stmt.where(Club.leader_id == user.id)
+    return list(session.scalars(stmt))
+
+
+def _campus(value: datetime) -> datetime:
+    # the form sends a time without a zone; it means campus time
+    if value.tzinfo is None:
+        return value.replace(tzinfo=ZoneInfo(settings.campus_timezone))
+    return value
+
+
+def create_event(session: Session, user: User, data: EventCreate) -> Event:
+    # FR-11: a leader creates an event for their club, staff an official one;
+    # FR-12: it is published straight away
+    if data.club_id is not None:
+        club = session.get(Club, data.club_id)
+        if club is None or club.status != ClubStatus.approved or club.is_hidden:
+            raise NotFound("Club not found")
+        ensure_club_leader(user, club)
+    elif not has_role(user, Role.staff, Role.admin):
+        raise Forbidden("Only staff can create campus-wide events")
+
+    starts_at = _campus(data.starts_at)
+    ends_at = _campus(data.ends_at)
+    deadline = _campus(data.registration_deadline)
+    if starts_at <= datetime.now(UTC):
+        raise ValidationFailed("The event must start in the future")
+    if ends_at <= starts_at:
+        raise ValidationFailed("The event must end after it starts")
+    if deadline > starts_at:
+        raise ValidationFailed("Registration must close before the event starts")
+
+    event = Event(
+        club_id=data.club_id,
+        created_by=user.id,
+        title=data.title,
+        description=data.description,
+        location=data.location,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        registration_deadline=deadline,
+        capacity=data.capacity,
+        status=EventStatus.published,
+    )
+    session.add(event)
+    session.commit()
+    return event
+
+
+def cancel_event(session: Session, user: User, event_id: int) -> Event:
+    # FR-16: the organizer cancels; everyone registered or waiting is told
+    event = _lock_event(session, event_id)
+    ensure_can_manage_event(user, event)
+    if event.status == EventStatus.cancelled:
+        raise Conflict("This event is already cancelled")
+    event.status = EventStatus.cancelled
+    people = session.scalars(select(EventRegistration.user_id).where(
+        EventRegistration.event_id == event.id,
+        EventRegistration.status.in_([RegistrationStatus.registered, RegistrationStatus.waitlisted]),
+    ))
+    for user_id in people:
+        notify(session, user_id, NotificationKind.event_cancelled,
+               f'"{event.title}" was cancelled by the organizer.', f"/events/{event.id}")
+    session.commit()
+    return event
+
+
+def attendees(session: Session, user: User, event_id: int) -> tuple[list[EventRegistration], list[EventRegistration]]:
+    # FR-16: the organizer sees who is going and the waitlist in order
+    event = session.get(Event, event_id)
+    if event is None:
+        raise NotFound("Event not found")
+    ensure_can_manage_event(user, event)
+    rows = session.scalars(
+        select(EventRegistration)
+        .where(
+            EventRegistration.event_id == event_id,
+            EventRegistration.status.in_([RegistrationStatus.registered, RegistrationStatus.waitlisted]),
+        )
+        .options(selectinload(EventRegistration.user))
+        .order_by(EventRegistration.created_at, EventRegistration.id)
+    ).all()
+    registered = [r for r in rows if r.status == RegistrationStatus.registered]
+    waitlisted = [r for r in rows if r.status == RegistrationStatus.waitlisted]
+    return registered, waitlisted

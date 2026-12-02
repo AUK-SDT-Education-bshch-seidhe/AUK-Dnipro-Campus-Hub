@@ -1,19 +1,50 @@
 {% extends "base.html" %}
-{% from "events/_status.html" import status_tag %}
+{% from "events/_status.html" import status_tag, places_bar %}
 {% block title %}{{ event.title }}{% endblock %}
 {% block content %}
-<p><a href="/events">← All events</a></p>
-<section class="card">
-  <p class="muted">{{ event.club.name if event.club else "AUK official event" }}</p>
-  <h1>{{ event.title }}</h1>
-  <p>{{ status_tag(event) }}</p>
-  <dl class="facts">
-    <div><dt>When</dt><dd>{{ event.starts_at|local }}–{{ event.ends_at|local("%H:%M") }}</dd></div>
-    <div><dt>Where</dt><dd>{{ event.location }}</dd></div>
-    <div><dt>Places</dt><dd>{{ event.places_taken }} of {{ event.capacity }} taken{% if event.waitlist_count %}, {{ event.waitlist_count }} waiting{% endif %}</dd></div>
-    <div><dt>Registration closes</dt><dd>{{ event.registration_deadline|local }}</dd></div>
-  </dl>
-  <p class="prose">{{ event.description }}</p>
-  {# FR-14/15: register, join waitlist and cancel buttons go here #}
+<p class="crumb"><a href="/events">← All events</a></p>
+<section class="event-hero">
+  <div class="poster">
+    <p class="eb">{{ event.club.name if event.club else "AUK official event" }}</p>
+    <h1 class="event-hero-title">{{ event.title }}</h1>
+  </div>
+  <div class="event-hero-band">
+    <div><b>{{ event.starts_at|local }}–{{ event.ends_at|local("%H:%M" if event.ends_at|local("%d%m") == event.starts_at|local("%d%m") else "%a %d %b, %H:%M") }}</b></div>
+    <div><b>{{ event.location }}</b></div>
+  </div>
 </section>
+<div class="event-layout">
+  <div class="event-main">
+    <h2>About</h2>
+    <p class="prose">{{ event.description }}</p>
+    {% if can_manage %}{% include "events/_people.html" %}{% endif %}
+  </div>
+  <aside class="card event-side">
+    <dl class="facts">
+      <div><dt>Places</dt><dd>{{ event.places_taken }} of {{ event.capacity }} taken{% if event.waitlist_count %}, {{ event.waitlist_count }} waiting{% endif %}</dd></div>
+      <div><dt>Registration closes</dt><dd>{{ event.registration_deadline|local }}</dd></div>
+    </dl>
+    {{ places_bar(event) }}
+    <div class="action-status">
+      <p class="eb">Status</p>
+      <div>{{ status_tag(event) }}</div>
+    </div>
+    {# FR-14/15 #}
+    {% set open = event.status.value == "published" and event.registration_deadline > now() %}
+    {% if event.my_status and event.my_status.value in ("registered", "waitlisted") %}
+      <form method="post" action="/events/{{ event.id }}/cancel-registration">
+        <button type="submit" class="button-danger">
+          {{ "Cancel my place" if event.my_status.value == "registered" else "Leave the waitlist" }}
+        </button>
+      </form>
+    {% elif open %}
+      <form method="post" action="/events/{{ event.id }}/register">
+        <button type="submit">
+          {{ "Register" if event.places_taken < event.capacity else "Join the waitlist" }}
+        </button>
+      </form>
+    {% endif %}
+    {% if can_manage %}<a class="button-secondary" href="/events/{{ event.id }}/manage">Manage event</a>{% endif %}
+  </aside>
+</div>
 {% endblock %}

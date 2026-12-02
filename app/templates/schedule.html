@@ -1,31 +1,98 @@
 {% extends "base.html" %}
 {% block title %}Schedule{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>My schedule</h1>
-  <p class="muted">Your classes for a regular week.</p>
-  {% if mine %}
-    <div class="week">
-      {% for day, slots in grid.items() %}
-        <div class="day">
-          <h2>{{ WEEKDAYS[day] }}</h2>
-          {% for meeting, course in slots %}
-            <div class="slot">
-              <b>{{ meeting.start_time.strftime("%H:%M") }}–{{ meeting.end_time.strftime("%H:%M") }}</b>
-              <span>{{ course.code }}, {{ course.title }}</span>
-              {% if course.room %}<span class="muted">Room {{ course.room }}</span>{% endif %}
+{% macro slot_block(it, top, height) -%}
+  {% set tagname = "a" if it.href else "div" %}
+  <{{ tagname }} class="slot slot-{{ it.kind }}{% if it.clash %} is-clash{% endif %}" style="top: {{ top }}px; height: {{ height }}px;"{% if it.href %} href="{{ it.href }}"{% endif %}>
+    <b>{{ it.title }}</b>
+    {% if it.subtitle %}<span>{{ it.subtitle }}</span>{% endif %}
+    <span>{{ it.start.strftime("%H:%M") }}–{{ it.end.strftime("%H:%M") }}{% if it.place %} · {{ it.place }}{% endif %}</span>
+    {% if it.clash %}<span class="tag tag-clash">Clash</span>{% endif %}
+  </{{ tagname }}>
+{%- endmacro %}
+{% set PX = 64 %}
+{% set ns = namespace(lo=8, hi=21, n=0) %}
+{% for d, items in week.items() %}
+  {% for it in items %}
+    {% set ns.n = ns.n + 1 %}
+    {% if it.start.hour < ns.lo %}{% set ns.lo = it.start.hour %}{% endif %}
+    {% set end_h = it.end.hour + (1 if it.end.minute else 0) %}
+    {% if end_h > ns.hi %}{% set ns.hi = end_h %}{% endif %}
+  {% endfor %}
+{% endfor %}
+{% set H = (ns.hi - ns.lo) * PX %}
+{% set shown = [1, 2, 3, 4, 5] %}
+{% if week.get(6) or week.get(7) %}{% set shown = shown + [6, 7] %}{% endif %}
+
+<div class="page-heading">
+  <div>
+    <p class="eb">Your week</p>
+    <h1>My schedule</h1>
+    <p class="muted">Your classes for a regular week.</p>
+  </div>
+  {% if can_manage_courses %}<a class="button" href="/courses/new">Add course</a>{% endif %}
+</div>
+{% include "_errors.html" %}
+
+{# the week takes the full width; my courses and the full list follow below #}
+<div class="schedule-stack">
+  {% if clash_count %}
+    <section class="card clash-card">
+      <p class="eb">{{ clash_count }} {{ "clash" if clash_count == 1 else "clashes" }} this week</p>
+      <p>Items with a red outline overlap another item.</p>
+    </section>
+  {% endif %}
+
+  <section class="card week-card">
+    {% if ns.n %}
+      <div class="day-strip">
+        {% for d in shown %}<a href="#day-{{ d }}">{{ WEEKDAYS[d][:3]|upper }}</a>{% endfor %}
+      </div>
+      <div class="week-scroll">
+        <div class="week">
+          <div class="week-gutter" style="height: {{ H }}px;">
+            {% for h in range(ns.lo, ns.hi) %}<span style="top: {{ (h - ns.lo) * PX }}px;">{{ "%02d:00"|format(h) }}</span>{% endfor %}
+          </div>
+          {% for d in shown %}
+            <div class="day" id="day-{{ d }}">
+              <h2 title="{{ WEEKDAYS[d] }}">{{ WEEKDAYS[d][:3] }}</h2>
+              <div class="day-body" style="height: {{ H }}px;">
+                {% for it in week.get(d, []) %}
+                  {% set st = it.start.hour + it.start.minute / 60 %}
+                  {% set en = it.end.hour + it.end.minute / 60 %}
+                  {{ slot_block(it, ((st - ns.lo) * PX)|round(1), ((en - st) * PX - 4)|round(1)) }}
+                {% endfor %}
+              </div>
             </div>
-          {% else %}
-            <p class="empty">No classes</p>
           {% endfor %}
         </div>
-      {% endfor %}
-    </div>
-  {% else %}
-    <p class="empty">Your schedule is empty. Courses you add will show up here.</p>
-  {% endif %}
-  {# FR-18: add / remove course buttons, with the overlap check, go here #}
+      </div>
+      <div class="legend">
+        <span><i class="sw-class"></i>Class</span>
+        <span><i class="sw-event"></i>Event you're going to</span>
+        <span><i class="sw-clash"></i>Clash</span>
+      </div>
+    {% else %}
+      <p class="empty">Your schedule is empty. Courses you add will show up here.</p>
+    {% endif %}
+  </section>
 
+  {% if mine %}
+    <section class="card my-courses">
+      <h2>My courses</h2>
+      <ul class="course-list">
+        {% for course in mine %}
+          <li>
+            <b>{{ course.code }}, {{ course.title }}</b>
+            <span>{{ course.instructor }}{% if course.room %} · Room {{ course.room }}{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</div>
+
+<section class="card all-courses">
   <h2 class="section-title">All courses</h2>
   {% for course in courses %}
     <article class="row compact">
@@ -34,7 +101,24 @@
         <p class="muted">{{ course.instructor }}{% if course.room %} · Room {{ course.room }}{% endif %} ·
           {% for m in course.meetings %}{{ WEEKDAYS[m.weekday][:3] }} {{ m.start_time.strftime("%H:%M") }}–{{ m.end_time.strftime("%H:%M") }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
       </div>
-      {% if course in mine %}<span class="tag tag-ok">In your schedule</span>{% endif %}
+      <div class="course-actions">
+        {% if course in mine %}
+          <span class="tag tag-ok">In your schedule</span>
+          <form method="post" action="/schedule/courses/{{ course.id }}/remove">
+            <button type="submit" class="button-secondary">Remove</button>
+          </form>
+        {% else %}
+          <form method="post" action="/schedule/courses/{{ course.id }}/add">
+            <button type="submit">Add</button>
+          </form>
+        {% endif %}
+        {% if can_manage_courses %}
+          <a class="button-secondary" href="/courses/{{ course.id }}/edit">Edit</a>
+          <form method="post" action="/courses/{{ course.id }}/delete">
+            <button type="submit" class="btn-danger">Delete</button>
+          </form>
+        {% endif %}
+      </div>
     </article>
   {% endfor %}
 </section>

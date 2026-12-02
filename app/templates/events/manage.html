@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "events/_status.html" import event_state, places_bar %}
+{% block title %}Manage {{ event.title }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/events/{{ event.id }}">← Back to event</a></p>
+<section class="card">
+  <p class="eb">{{ event.club.name if event.club else "AUK official event" }}</p>
+  <h1>{{ event.title }}</h1>
+  <p>{{ event_state(event) }}</p>
+  <dl class="facts">
+    <div><dt>When</dt><dd>{{ event.starts_at|local }}–{{ event.ends_at|local("%H:%M") }}</dd></div>
+    <div><dt>Where</dt><dd>{{ event.location }}</dd></div>
+    <div><dt>Places</dt><dd>{{ event.places_taken }} of {{ event.capacity }} taken{% if event.waitlist_count %}, {{ event.waitlist_count }} waiting{% endif %}</dd></div>
+    <div><dt>Registration closes</dt><dd>{{ event.registration_deadline|local }}</dd></div>
+  </dl>
+  {{ places_bar(event) }}
+</section>
+
+{% include "events/_people.html" %}
+
+<section class="card danger-zone" style="margin-top: 24px;">
+  {% if event.status.value == "published" %}
+    <div class="danger-zone-copy">
+      <h2>Cancel event</h2>
+      <p class="muted">The event will be marked as cancelled.</p>
+    </div>
+    <form method="post" action="/events/{{ event.id }}/cancel">
+      <button type="submit" class="button-danger">Cancel event</button>
+    </form>
+  {% else %}
+    <div class="danger-zone-copy">
+      <h2>This event is cancelled</h2>
+      <p class="muted">No further changes can be made.</p>
+    </div>
+    <span class="tag tag-off">Cancelled</span>
+  {% endif %}
+</section>
+{% endblock %}

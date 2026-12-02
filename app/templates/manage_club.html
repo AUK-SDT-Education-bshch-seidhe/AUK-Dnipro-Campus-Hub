@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Manage {{ club.name }}{% endblock %}
 {% block content %}
-<div class="manage-page">
-  <section class="page-heading compact">
+<div class="manage-page pg">
+  <section class="page-heading compact manage-heading">
+    <span class="manage-mark" aria-hidden="true">{{ club.name[:1] | upper }}</span>
     <div>
       <p class="eyebrow">Club administration</p>
       <h1>Manage {{ club.name }}</h1>
@@ -65,10 +66,19 @@
   <section class="card management-section">
     <div class="card-head">
       <h2>Members</h2>
-      <span class="count-badge">{{ members | default([]) | length }}</span>
+      <span class="count-badge">{{ members | length + (1 if club.leader else 0) }}</span>
     </div>
-    {% if members %}
+    {% if members or club.leader %}
       <div class="management-list">
+        {% if club.leader %}
+          <div class="management-row">
+            <div class="member-ident">
+              <span class="member-avatar">{{ club.leader.full_name[:1] | upper }}</span>
+              <div><strong>{{ club.leader.full_name }}</strong><small>{{ club.leader.email }}</small></div>
+            </div>
+            <span class="role-label">Leader</span>
+          </div>
+        {% endif %}
         {% for membership in members %}
           {% if membership.user_id != club.leader_id %}
             <div class="management-row">
@@ -85,6 +95,27 @@
       </div>
     {% else %}
       <p class="muted">No members yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="card management-section">
+    <div class="card-head">
+      <h2>Club events</h2>
+      <a class="button-secondary" href="/events/new?club_id={{ club.id }}">Create event</a>
+    </div>
+    {% if events %}
+      <div class="management-list">
+        {% for event in events %}
+          <div class="management-row">
+            <div class="member-ident">
+              <div><strong>{{ event.title }}</strong><small>{{ event.starts_at|local }} · {{ event.places_taken }} of {{ event.capacity }} places{% if event.waitlist_count %}, {{ event.waitlist_count }} waiting{% endif %}</small></div>
+            </div>
+            <a class="button-secondary" href="/events/{{ event.id }}/manage">Attendees</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No upcoming events.</p>
     {% endif %}
   </section>
 

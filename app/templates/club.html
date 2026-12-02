@@ -2,12 +2,14 @@
 {% from "events/_status.html" import status_tag %}
 {% block title %}{{ club.name }}{% endblock %}
 {% block content %}
-<div class="club-page">
+<div class="club-page pg">
   <section class="club-banner">
     <div class="club-banner-copy">
       <p class="eyebrow">{{ club.category.value | replace('_', ' ') | title }} club</p>
       <h1>{{ club.name }}</h1>
-      <p>{{ club.description }}</p>
+      {# the leader counts as a member but has no membership row #}
+      {% set member_total = members | length + (1 if club.leader else 0) %}
+      <p>{{ member_total }} member{{ "" if member_total == 1 else "s" }}</p>
     </div>
     <div class="club-actions">
       {% if user %}
@@ -50,14 +52,20 @@
     </div>
 
     <aside class="card club-members-card">
-      <div class="card-head"><h2>Members</h2><span class="count-badge">{{ members | length }}</span></div>
-      {% if members %}
+      <div class="card-head"><h2>Members</h2><span class="count-badge">{{ member_total }}</span></div>
+      {% if member_total %}
         <ul class="member-list">
+          {% if club.leader %}
+            <li>
+              <span class="member-avatar">{{ club.leader.full_name[:1] | upper }}</span>
+              <span>{{ club.leader.full_name }}</span>
+              <span class="role-label">Leader</span>
+            </li>
+          {% endif %}
           {% for membership in members %}
             <li>
               <span class="member-avatar">{{ membership.user.full_name[:1] | upper }}</span>
               <span>{{ membership.user.full_name }}</span>
-              {% if club.leader_id == membership.user_id %}<span class="role-label">Leader</span>{% endif %}
             </li>
           {% endfor %}
         </ul>

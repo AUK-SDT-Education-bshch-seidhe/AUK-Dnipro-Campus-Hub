@@ -1,11 +1,14 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Form, Request, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.deps import get_current_user
-from app.errors import NotFound
-from app.models import Announcement, Club, ClubStatus, User
+from app.errors import Forbidden, NotFound, ValidationFailed
+from app.models import Announcement, Club, ClubStatus, Role, User
+from app.permissions import has_role
+from app.services import announcements as service
 from app.services.announcements import visible_to
 from app.templating import templates
 
@@ -30,7 +33,6 @@ def open_clubs(session: Session) -> list[Club]:
 
 
 @router.get("/announcements")
-@router.get("/announcements/all")
 def announcements_page(
     request: Request,
     search: str = "",
@@ -46,23 +48,56 @@ def announcements_page(
     announcements = session.scalars(stmt.order_by(*NEWEST_FIRST)).all()
     return templates.TemplateResponse(request, "announcements.html", {
         "announcements": announcements, "clubs": open_clubs(session), "search": search,
-        "club_id": club_id, "user": user,
+        "club_id": club_id, "user": user, "can_post": service.can_post(session, user),
     })
 
 
+# the old "latest" and "all" pages became one; old links and bookmarks still work
 @router.get("/announcements/last")
 @router.get("/announcements/latest")
-def last_announcements_page(
+@router.get("/announcements/all")
+def old_announcement_pages(request: Request):
+    query = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(f"/announcements{query}", status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/announcements/new")
+def new_announcement_page(request: Request, session: Session = Depends(get_session),
+                          user: User = Depends(get_current_user)):
+    return form_page(request, session, user)
+
+
+@router.post("/announcements")
+def post_announcement(
     request: Request,
-    club_id: str = "",
+    title: str = Form(""),
+    body: str = Form(""),
+    club_id: str = Form(""),
+    is_pinned: bool = Form(False),
     session: Session = Depends(get_session),
     user: User = Depends(get_current_user),
 ):
-    stmt = by_source(visible_to(user), club_id)
-    announcements = session.scalars(stmt.order_by(*NEWEST_FIRST).limit(6)).all()
-    return templates.TemplateResponse(request, "last_announcements.html", {
-        "announcements": announcements, "clubs": open_clubs(session), "club_id": club_id, "user": user,
-    })
+    # club_id from the form: "" = campus-wide, a number = that club
+    target = int(club_id) if club_id.isdigit() else None
+    try:
+        announcement = service.create_announcement(session, user, title, body, target, is_pinned)
+    except ValidationFailed as exc:
+        form = {"title": title, "body": body, "club_id": club_id, "is_pinned": is_pinned}
+        return form_page(request, session, user, form, [exc.detail], exc.status_code)
+    return RedirectResponse(f"/announcements/{announcement.id}", status.HTTP_303_SEE_OTHER)
+
+
+def form_page(request: Request, session: Session, user: User, form: dict | None = None,
+              errors: list[str] | None = None, status_code: int = 200):
+    if not service.can_post(session, user):
+        raise Forbidden("Only staff and club leaders can post announcements")
+    return templates.TemplateResponse(request, "announcement_form.html", {
+        "user": user,
+        "clubs": service.postable_clubs(session, user),
+        "is_staff": has_role(user, Role.staff, Role.admin),
+        "form": form or {"title": "", "body": "", "club_id": "", "is_pinned": False},
+        "errors": errors or [],
+    }, status_code=status_code)
 
 
 @router.get("/announcements/{announcement_id}")

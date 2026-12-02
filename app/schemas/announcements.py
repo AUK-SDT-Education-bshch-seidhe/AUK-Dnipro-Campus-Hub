@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.common import ClubRefOut, PersonOut
 
@@ -16,3 +16,13 @@ class AnnouncementOut(BaseModel):
     author: PersonOut
     # None = campus-wide
     club: ClubRefOut | None
+
+
+class AnnouncementIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=10000)
+    # None = campus-wide (staff only)
+    club_id: int | None = None
+    is_pinned: bool = False

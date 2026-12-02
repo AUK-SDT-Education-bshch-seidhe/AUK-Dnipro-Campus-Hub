@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import SessionLocal
 from app.models import (Announcement, Club, ClubCategory, ClubMembership, ClubStatus, Course,
-                        CourseMeeting, Event, EventRegistration, MembershipStatus,
-                        RegistrationStatus, Role, TimetableEntry, User, UserRole)
+                        CourseMeeting, Event, EventRegistration, MembershipStatus, Notification,
+                        NotificationKind, RegistrationStatus, Role, TimetableEntry, User, UserRole)
 from app.security import hash_password
 
 SEED_PASSWORD = "campus123"
@@ -56,19 +56,31 @@ def at(days: int, hour: int, minute: int = 0) -> datetime:
     return datetime.combine(day, time(hour, minute), tzinfo=CAMPUS_TZ)
 
 
+def days_until_saturday() -> int:
+    # 0 when today is Saturday
+    return (5 - datetime.now(CAMPUS_TZ).weekday()) % 7
+
+
 def event(session: Session, title: str, creator: User, club: Club | None, location: str,
           days: int, hour: int, hours_long: int, capacity: int) -> Event:
     starts = at(days, hour)
-    return get_or_create(session, Event, title=title, defaults={
+    times = {
+        "starts_at": starts,
+        "ends_at": starts + timedelta(hours=hours_long),
+        "registration_deadline": starts - timedelta(hours=1),
+    }
+    e = get_or_create(session, Event, title=title, defaults={
         "club_id": club.id if club else None,
         "created_by": creator.id,
         "description": f"{title}. Demo event created by the seed script.",
         "location": location,
-        "starts_at": starts,
-        "ends_at": starts + timedelta(hours=hours_long),
-        "registration_deadline": starts - timedelta(hours=1),
         "capacity": capacity,
+        **times,
     })
+    # dates are counted from today, so running the seed again keeps the demo events upcoming
+    for name, value in times.items():
+        setattr(e, name, value)
+    return e
 
 
 def seed(session: Session) -> None:
@@ -85,6 +97,8 @@ def seed(session: Session) -> None:
     course(session, "SDT 250", "Discrete Mathematical Structures", "Andrii Selivanov", "802", [5], time(9), time(10, 15))
     for c in (sdt202, sdt208):
         get_or_create(session, TimetableEntry, user_id=student.id, course_id=c.id)
+    # overlaps SDT 208 on Monday, to show the timetable check in the demo (FR-18)
+    course(session, "SDT 230", "Databases", "Guest Lecturer", "305", [1], time(15), time(16, 15))
 
     approved = {"status": ClubStatus.approved, "leader_id": leader.id, "reviewed_at": datetime.now(UTC)}
     robotics = get_or_create(session, Club, name="Robotics & Code Club", defaults={
@@ -114,6 +128,11 @@ def seed(session: Session) -> None:
     event(session, "Robotics night: line follower", leader, robotics, "Lab 2", 2, 18, 2, capacity=24)
     event(session, "Debate open meetup", leader, debate, "Room 105", 6, 15, 2, capacity=30)
     event(session, "Campus volunteering day", staff, None, "Main entrance", 3, 10, 4, capacity=40)
+    # a weekend event the demo student goes to, so Saturday shows up in the week view
+    party = event(session, "End of semester party", staff, None, "Student lounge",
+                  days_until_saturday(), 19, 3, capacity=80)
+    get_or_create(session, EventRegistration, event_id=party.id, user_id=student.id,
+                  defaults={"status": RegistrationStatus.registered})
 
     get_or_create(session, Announcement, title="Campus hours change from 15 December", defaults={
         "author_id": staff.id, "is_pinned": True,
@@ -123,6 +142,18 @@ def seed(session: Session) -> None:
         "author_id": leader.id, "club_id": robotics.id,
         "body": "Install Arduino IDE before the session. Kits are provided.",
     })
+
+    # a short history, so the notifications page isn't empty in the demo (FR-26)
+    for u, kind, message, link, read in (
+        (leader, NotificationKind.club_approved,
+         'Your club "Robotics & Code Club" was approved. You are its leader now.', f"/clubs/{robotics.id}", True),
+        (leader, NotificationKind.role_granted, "You have been granted the club leader role", "/profile", True),
+        (staff, NotificationKind.role_granted, "You have been granted the staff role", "/profile", True),
+        (student, NotificationKind.membership_approved,
+         "Your request to join Robotics & Code Club has been approved.", f"/clubs/{robotics.id}", False),
+    ):
+        get_or_create(session, Notification, user_id=u.id, kind=kind,
+                      defaults={"message": message, "link": link, "is_read": read})
     session.commit()
 
 

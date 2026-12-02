@@ -1,14 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Announcements{% endblock %}
 {% block content %}
-<div class="announcements-page">
+<div class="announcements-page pg">
   <section class="page-heading">
     <div>
-      <p class="eyebrow">News archive</p>
-      <h1>All announcements</h1>
-      <p class="muted">Search campus and club updates.</p>
+      <p class="eyebrow">Campus updates</p>
+      <h1>Announcements</h1>
+      <p class="muted">News from AUK Dnipro and your clubs, pinned posts first.</p>
     </div>
-    <a class="button-secondary" href="/announcements/last">Latest announcements</a>
+    <div class="row-actions">
+      {% if can_post %}<a class="button" href="/announcements/new">New post</a>{% endif %}
+    </div>
   </section>
 
   <section class="club-filter card announcement-filter">
@@ -30,7 +32,7 @@
   </section>
 
   {% if announcements %}
-    <section class="announcement-feed" aria-label="All announcements">
+    <section class="announcement-feed" aria-label="Announcements">
       {% for announcement in announcements %}
         <article class="announcement-card card">
           <div class="announcement-card-top">
@@ -44,7 +46,7 @@
           <h2><a href="/announcements/{{ announcement.id }}">{{ announcement.title }}</a></h2>
           <p class="announcement-excerpt">{{ announcement.body }}</p>
           <div class="announcement-card-footer">
-            <span>{{ announcement.published_at.strftime('%d %b %Y') if announcement.published_at else '' }}</span>
+            <span>{{ announcement.published_at|local("%d %b %Y") }}</span>
             <a href="/announcements/{{ announcement.id }}">Read announcement <span aria-hidden="true">→</span></a>
           </div>
         </article>

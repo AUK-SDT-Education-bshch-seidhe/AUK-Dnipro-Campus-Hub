@@ -1,4 +1,4 @@
-<article class="row" id="user-{{ row.id }}">
+<article class="row admin-item" id="user-{{ row.id }}">
   <div class="row-main">
     <h2>{{ row.full_name }}</h2>
     <p class="muted">{{ row.email }}</p>
@@ -7,7 +7,7 @@
         <span class="tag">{{ r.role.value|replace("_", " ")|capitalize }}
           {% if r.role.value != "student" %}
             <button class="link" hx-delete="/admin/users/{{ row.id }}/roles/{{ r.role.value }}"
-                    hx-target="#user-{{ row.id }}" hx-swap="outerHTML"
+                    hx-target="#user-{{ row.id }}" hx-swap="outerHTML swap:150ms"
                     aria-label="Remove the {{ r.role.value|replace('_', ' ') }} role">×</button>
           {% endif %}
         </span>
@@ -18,7 +18,7 @@
   {% set has = row.roles|map(attribute="role")|list %}
   {% set missing = roles|reject("in", has)|list %}
   {% if missing %}
-  <form class="inline row-actions" hx-post="/admin/users/{{ row.id }}/roles" hx-target="#user-{{ row.id }}" hx-swap="outerHTML">
+  <form class="inline row-actions" hx-post="/admin/users/{{ row.id }}/roles" hx-target="#user-{{ row.id }}" hx-swap="outerHTML swap:150ms">
     <label class="sr-only" for="role-{{ row.id }}">Role to give</label>
     <select id="role-{{ row.id }}" name="role" required>
       <option value="" disabled selected>Select role</option>

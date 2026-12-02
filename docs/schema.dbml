@@ -44,6 +44,18 @@ Enum registration_status {
   cancelled
 }
 
+Enum notification_kind {
+  club_approved
+  club_rejected
+  membership_approved
+  membership_rejected
+  removed_from_club
+  role_granted
+  role_revoked
+  waitlist_promoted
+  event_cancelled
+}
+
 // --- Accounts and access ---
 
 Table users {
@@ -74,6 +86,21 @@ Table user_roles {
   }
 
   Note: 'Roles are cumulative, so a user can have several rows. Every new user gets "student" (FR-03).'
+}
+
+Table password_reset_tokens {
+  id          integer     [pk, increment]
+  user_id     integer     [not null]
+  token_hash  varchar(64) [not null, unique, note: 'SHA-256 of the token in the email link; the token itself is never stored']
+  expires_at  timestamptz [not null, note: '30 minutes after the request']
+  used_at     timestamptz [note: 'set when the link is used; a used link is refused']
+  created_at  timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id
+  }
+
+  Note: 'Password reset. A new request deletes the older tokens of the user, so only the newest link works.'
 }
 
 // --- Clubs and membership ---
@@ -225,11 +252,30 @@ Table announcements {
   }
 }
 
+// --- Notifications ---
+
+Table notifications {
+  id          integer           [pk, increment]
+  user_id     integer           [not null, note: 'who gets it']
+  kind        notification_kind [not null]
+  message     text              [not null, note: 'written when the decision is made']
+  link        varchar(200)      [note: 'page to open, e.g. /clubs/5']
+  is_read     boolean           [not null, default: false]
+  created_at  timestamptz       [not null, default: `now()`]
+
+  indexes {
+    (user_id, is_read, created_at)
+  }
+
+  Note: 'FR-26. Created in the same transaction as the decision it reports.'
+}
+
 // --- Relationships ---
 // >  many-to-one (left side has many rows per one row on the right)
 
 Ref: user_roles.user_id > users.id [delete: cascade]
 Ref: user_roles.granted_by > users.id [delete: set null]
+Ref: password_reset_tokens.user_id > users.id [delete: cascade]
 
 Ref: clubs.requested_by > users.id [delete: restrict]
 Ref: clubs.leader_id > users.id [delete: restrict]
@@ -251,3 +297,5 @@ Ref: timetable_entries.course_id > courses.id [delete: cascade]
 
 Ref: announcements.author_id > users.id [delete: restrict]
 Ref: announcements.club_id > clubs.id [delete: cascade]
+
+Ref: notifications.user_id > users.id [delete: cascade]

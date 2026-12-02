@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ announcement.title }}{% endblock %}
 {% block content %}
-<div class="announcement-detail-page">
+<div class="announcement-detail-page pg">
   <section class="page-heading compact">
-    <a class="back-link" href="/announcements/last">← Latest announcements</a>
+    <a class="back-link" href="/announcements">← Announcements</a>
   </section>
 
   <article class="announcement-detail card">
@@ -21,7 +21,7 @@
         <span class="member-avatar">{{ announcement.author.full_name[:1] | upper }}</span>
         <div>
           <strong>{{ announcement.author.full_name }}</strong>
-          <span>{{ announcement.published_at.strftime('%d %B %Y at %H:%M') if announcement.published_at else '' }}</span>
+          <span>{{ announcement.published_at|local("%d %B %Y at %H:%M") }}</span>
         </div>
       </div>
     </header>

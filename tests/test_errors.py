@@ -42,3 +42,28 @@ def test_fixtures_give_roles_and_login(client, make_user):
 
     log_in(client, admin)
     assert client.get("/profile").status_code == 200
+
+
+def test_framework_errors_are_pages(client, make_user):
+    log_in(client, make_user("student"))
+    for url in ["/no-such-page", "/events/abc", "/clubs/abc"]:
+        r = client.get(url)
+        assert r.status_code == 404 and "Page not found" in r.text, url
+        # still logged in on the error page
+        assert "Log out" in r.text
+    # the API keeps JSON
+    assert client.get("/api/no-such-thing").json() == {"detail": "Not Found"}
+
+
+def test_cancel_after_start_is_refused(client, session, demo):
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import select
+
+    from app.models import Event
+
+    career = session.scalar(select(Event).where(Event.title == "Career Fair Prep"))
+    career.registration_deadline = career.starts_at = datetime.now(UTC) - timedelta(minutes=5)
+    session.commit()
+    r = client.delete(f"/api/events/{career.id}/registration", headers=auth_headers(demo["leader"]))
+    assert r.status_code == 422 and r.json()["detail"] == "The event has already started"
