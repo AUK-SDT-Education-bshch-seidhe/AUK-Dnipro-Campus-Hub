@@ -5,11 +5,14 @@
   height: 24px;
   margin: 2px 6px 0 0;
   padding: 0 8px;
-  font-size: 11px;
-  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+.tag:where(:not(.pg *)) {
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .tag-hidden {
@@ -22,7 +25,7 @@
   color: var(--muted);
 }
 
-.tag-open {
+.tag-open:where(:not(.pg *)) {
   background: #e6ecf9;
   color: var(--navy);
 }
@@ -32,7 +35,7 @@
   color: var(--ok);
 }
 
-.tag-wait {
+.tag-wait:where(:not(.pg *)) {
   background: #fff1d6;
   color: #7a4a00;
 }
@@ -57,16 +60,9 @@
 }
 
 .pg .tag {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 8px;
   background: var(--hub-tint);
   color: var(--hub-navy);
   font: 700 11px/1 Inter, system-ui, sans-serif;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .pg .tag-ok {

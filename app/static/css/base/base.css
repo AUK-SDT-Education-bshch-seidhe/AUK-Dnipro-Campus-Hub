@@ -11,30 +11,33 @@ body {
   font-feature-settings: "tnum";
 }
 
-h1,
-h2,
-.brand {
+h1:where(:not(.pg *)),
+h2:where(:not(.pg *)),
+.brand:where(:not(.pg *)) {
   font-family: "Onest", "Manrope", "Inter", system-ui, sans-serif;
 }
 
-a {
+a:where(:not(.pg *)) {
   color: var(--navy);
 }
 
-a:hover {
+a:hover:where(:not(.pg *)) {
   color: var(--red);
 }
 
-h1 {
+h1:where(:not(.pg *)) {
   margin: 0 0 6px;
   color: var(--navy);
 }
 
 h2 {
   margin: 0;
+  font-size: 24px;
+}
+
+h2:where(:not(.pg *)) {
   font-family: "Onest", "Inter", sans-serif;
   font-weight: 800;
-  font-size: 24px;
   line-height: 1.2;
   letter-spacing: -0.01em;
   color: var(--navy);
@@ -60,11 +63,6 @@ h2 {
 
 .pg a {
   color: var(--hub-navy);
-}
-
-.pg h2 {
-  font-size: 24px;
-  margin: 0;
 }
 
 .pg h3 {

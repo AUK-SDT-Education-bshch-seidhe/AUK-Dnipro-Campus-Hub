@@ -6,11 +6,14 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+}
+
+.row:where(:not(.pg *)) {
   gap: 16px;
   border-top: 1px solid var(--line-soft);
 }
 
-.row.compact {
+.row.compact:where(:not(.pg *)) {
   align-items: center;
   padding: 12px 0;
 }
@@ -35,9 +38,6 @@ form.inline.row-actions select {
 }
 
 .pg .row {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
   gap: 12px 20px;
 }
 
@@ -50,13 +50,7 @@ form.inline.row-actions select {
   padding: 14px 0;
 }
 
-.pg .row-main {
-  flex: 1 1 320px;
-  min-width: 0;
-}
-
 .pg .row-main p {
-  margin: 4px 0 0;
   font-size: 14px;
 }
 
@@ -83,11 +77,11 @@ form.inline.row-actions select {
   align-self: flex-end;
 }
 
-.row.compact h2 {
+.row.compact h2:where(:not(.pg *)) {
   margin: 0;
 }
 
-.row-main h2 {
+.row-main h2:where(:not(.pg *)) {
   font-size: 18px;
 }
 

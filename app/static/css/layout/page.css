@@ -4,21 +4,24 @@ main {
   padding: 48px 24px 64px;
 }
 
-.card {
+.card:where(:not(.pg *)) {
   background: var(--white);
   border: 1px solid var(--line);
   padding: 36px 40px 40px;
 }
 
-.muted {
+.muted:where(:not(.pg *)) {
   margin: 0;
   color: var(--muted);
 }
 
 .eyebrow {
   margin: 0;
-  font-weight: 700;
   text-transform: uppercase;
+}
+
+.eyebrow:where(:not(.pg *)) {
+  font-weight: 700;
 }
 
 .eb {
@@ -50,7 +53,7 @@ main {
   font-weight: 600;
 }
 
-.span-all {
+.span-all:where(:not(.pg *)) {
   grid-column: 1 / -1;
 }
 
@@ -62,13 +65,16 @@ main {
 .page-heading {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  margin-bottom: 28px;
   flex-wrap: wrap;
 }
 
-.page-heading.compact {
+.page-heading:where(:not(.pg *)) {
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.page-heading.compact:where(:not(.pg *)) {
   margin-bottom: 24px;
 }
 
@@ -100,13 +106,16 @@ main {
 
   .page-heading {
     flex-direction: column;
+  }
+
+  .page-heading:where(:not(.pg *)) {
     align-items: flex-start;
   }
 }
 
-.page-heading .eyebrow,
-.club-banner .eyebrow,
-.success-state .eyebrow {
+.page-heading .eyebrow:where(:not(.pg *)),
+.club-banner .eyebrow:where(:not(.pg *)),
+.success-state .eyebrow:where(:not(.pg *)) {
   margin-bottom: 8px;
 }
 
@@ -130,9 +139,7 @@ main {
 }
 
 .pg .eyebrow {
-  margin: 0;
   font: 700 12px/1.2 Inter, system-ui, sans-serif;
-  text-transform: uppercase;
 }
 
 .pg .card {
@@ -268,9 +275,6 @@ main {
 }
 
 .pg .page-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
   align-items: flex-end;
   gap: 16px;
   margin: 0;

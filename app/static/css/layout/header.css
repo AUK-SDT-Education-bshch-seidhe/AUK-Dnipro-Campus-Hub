@@ -58,10 +58,14 @@ nav {
 nav a,
 button.link {
   position: relative;
-  display: flex;
-  align-items: center;
   height: auto;
   margin: 0;
+}
+
+nav a:where(:not(.pg *)),
+button.link:where(:not(.pg *)) {
+  display: flex;
+  align-items: center;
   padding: 0 14px;
   color: var(--muted);
   font-size: 14px;
@@ -73,8 +77,8 @@ button.link {
   cursor: pointer;
 }
 
-nav a:hover,
-button.link:hover {
+nav a:hover:where(:not(.pg *)),
+button.link:hover:where(:not(.pg *)) {
   color: var(--navy);
 }
 
@@ -195,15 +199,6 @@ nav .nav-bell::after {
    On its own page the bell turns red and rings instead of the underline. */
 .nav-bell {
   position: relative;
-}
-
-.pg .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 /* phone tab bar: short labels so seven tabs fit */

@@ -21,26 +21,32 @@ button.link {
   width: auto;
   height: auto;
   margin: 0;
+}
+
+button.link:where(:not(.pg *)) {
   padding: 0 14px;
   font-weight: 600;
   background: none;
 }
 
-button.link:hover {
+button.link:hover:where(:not(.pg *)) {
   background: none;
 }
 
-button:focus-visible,
-a:focus-visible {
+button:focus-visible:where(:not(.pg *)),
+a:focus-visible:where(:not(.pg *)) {
   outline: 2px solid var(--river);
   outline-offset: 2px;
 }
 
 button {
+  height: 44px;
+}
+
+button:where(:not(.pg *)) {
   font: inherit;
   font-size: 14px;
   font-weight: 700;
-  height: 44px;
   padding: 0 18px;
   border: 0;
   background: var(--red);
@@ -48,7 +54,7 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+button:hover:where(:not(.pg *)) {
   background: var(--red-dark);
 }
 
@@ -58,9 +64,9 @@ button:disabled {
   cursor: not-allowed;
 }
 
-.button,
-.button-secondary,
-.button-danger {
+.button:where(:not(.pg *)),
+.button-secondary:where(:not(.pg *)),
+.button-danger:where(:not(.pg *)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -72,34 +78,34 @@ button:disabled {
   font-weight: 700;
 }
 
-.button {
+.button:where(:not(.pg *)) {
   background: var(--red);
   color: var(--white);
 }
 
-.button:hover {
+.button:hover:where(:not(.pg *)) {
   background: var(--red-dark);
   color: var(--white);
 }
 
-.button-secondary {
+.button-secondary:where(:not(.pg *)) {
   background: var(--white);
   color: var(--navy);
   border: 1px solid var(--field-line);
 }
 
-.button-secondary:hover {
+.button-secondary:hover:where(:not(.pg *)) {
   border-color: var(--navy);
   color: var(--navy);
 }
 
-.button-danger {
+.button-danger:where(:not(.pg *)) {
   background: var(--error-bg);
   color: var(--red-dark);
   border: 1px solid #f1bec2;
 }
 
-.button-danger:hover {
+.button-danger:hover:where(:not(.pg *)) {
   background: #f8dadd;
   color: var(--red-dark);
 }
@@ -122,10 +128,10 @@ button:disabled {
     transition: transform 240ms ease;
   }
 
-  button:active,
-  .button:active,
-  .button-secondary:active,
-  .btn-danger:active {
+  button:active:where(:not(.pg *)),
+  .button:active:where(:not(.pg *)),
+  .button-secondary:active:where(:not(.pg *)),
+  .btn-danger:active:where(:not(.pg *)) {
     transform: translateY(1px) scale(0.985);
   }
 }

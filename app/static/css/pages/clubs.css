@@ -62,6 +62,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.danger-zone:where(:not(.pg *)) {
   gap: 24px;
   border-color: #efc4c7;
 }
@@ -106,8 +109,12 @@
 @media (max-width: 600px) {
   .management-row,
   .danger-zone {
-    align-items: flex-start;
     flex-direction: column;
+  }
+
+  .management-row:where(:not(.pg *)),
+  .danger-zone:where(:not(.pg *)) {
+    align-items: flex-start;
   }
 }
 
@@ -390,9 +397,6 @@
 }
 
 .pg .danger-zone {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   flex-wrap: wrap;
   gap: 16px;
   border-color: #f3b9bc;
