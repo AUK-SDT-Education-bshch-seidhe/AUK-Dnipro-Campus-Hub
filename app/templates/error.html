@@ -1,9 +1,21 @@
 {% extends "base.html" %}
 {% block title %}Error {{ status_code }}{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <p class="eb">Error {{ status_code }}</p>
-  <h1>{{ detail }}</h1>
-  <p><a href="/">Back to the start page</a></p>
+<section class="card error-state">
+  <span class="error-mark" aria-hidden="true">{{ "?" if status_code == 404 else "!" }}</span>
+  <div>
+    <p class="eb">Error {{ status_code }}</p>
+    <h1>{{ detail }}</h1>
+    <p class="muted">
+      {% if status_code == 404 %}The page may have moved, or the link is out of date.
+      {% elif status_code == 403 %}Your account does not have access to this page.
+      {% elif status_code >= 500 %}This is a problem on our side. Try again in a minute.
+      {% else %}Go back, change what you entered and try again.{% endif %}
+    </p>
+    <div class="error-actions">
+      <a class="button" href="javascript:history.back()">Go back</a>
+      <a class="button-secondary" href="/">Start page</a>
+    </div>
+  </div>
 </section>
 {% endblock %}

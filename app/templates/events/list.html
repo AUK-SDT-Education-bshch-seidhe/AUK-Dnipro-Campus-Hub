@@ -22,12 +22,13 @@
         <p class="poster-desc">{{ event.description }}</p>
       </div>
       <div class="event-band">
-        <span><b>{{ event.starts_at|local("%a %d %b") }}</b> · {{ event.starts_at|local("%H:%M") }}–{{ event.ends_at|local("%H:%M" if event.ends_at|local("%d%m") == event.starts_at|local("%d%m") else "%a %d %b, %H:%M") }}</span>
-        <span>{{ event.location }}</span>
+        <span class="event-date"><span class="dow">{{ event.starts_at|local("%a") }}</span> <b>{{ event.starts_at|local("%d") }}</b> <span class="mon">{{ event.starts_at|local("%b") }}</span></span>
+        <span class="event-time">{{ event.starts_at|local("%H:%M") }}–{{ event.ends_at|local("%H:%M" if event.ends_at|local("%d%m") == event.starts_at|local("%d%m") else "%a %d %b, %H:%M") }}</span>
+        <span class="event-place">{{ event.location }}</span>
       </div>
       <div class="event-foot">
         <div class="event-foot-row">
-          <span>{{ event.places_taken }} of {{ event.capacity }} places</span>
+          <span><b class="num">{{ event.places_taken }}</b> of {{ event.capacity }} places</span>
           {% if event.waitlist_count %}<span class="muted">{{ event.waitlist_count }} waiting</span>{% endif %}
         </div>
         {{ places_bar(event) }}
