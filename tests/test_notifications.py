@@ -158,3 +158,18 @@ def test_proposing_club_notifies_requester(client, session, student):
     assert notification.kind == NotificationKind.club_requested
     assert club is not None
     assert notification.link == f"/clubs/{club.id}"
+
+
+def test_proposing_club_by_api_notifies_requester(client, session, student):
+    # the API path must notify too, not only the page form
+    body = {"name": "Chess Club", "description": "Weekly games.", "category": "social"}
+    assert client.post("/api/clubs", json=body, headers=auth_headers(student)).status_code == 201
+    [notification] = notifications.list_for(session, student)
+    assert notification.kind == NotificationKind.club_requested
+
+
+def test_taken_club_name_sends_no_notification(client, session, student):
+    body = {"name": "Chess Club", "description": "Weekly games.", "category": "social"}
+    client.post("/api/clubs", json=body, headers=auth_headers(student))
+    assert client.post("/api/clubs", json=body, headers=auth_headers(student)).status_code == 409
+    assert len(notifications.list_for(session, student)) == 1

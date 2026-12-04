@@ -1,0 +1,17 @@
+{# where a club request is: submitted, admin review, approved (or rejected at the review) #}
+{% macro request_steps(club, compact=false) -%}
+  {% set state = club.status.value %}
+  <ol class="steps{% if compact %} compact{% endif %}" aria-label="Request progress">
+    <li class="done"><b>Submitted</b>{% if not compact %}<span>Your request is saved.</span>{% endif %}</li>
+    {% if state == "pending" %}
+      <li class="current" aria-current="step"><b>Admin review</b>{% if not compact %}<span>An admin approves it or rejects it with a reason.</span>{% endif %}</li>
+      <li><b>Approved</b>{% if not compact %}<span>You become the club leader and get a notification.</span>{% endif %}</li>
+    {% elif state == "rejected" %}
+      <li class="rejected" aria-current="step"><b>Rejected</b>{% if club.rejection_reason %}<span>{{ club.rejection_reason }}</span>{% endif %}</li>
+      <li class="skipped"><b>Approved</b></li>
+    {% else %}
+      <li class="done"><b>Admin review</b></li>
+      <li class="done"><b>Approved</b>{% if not compact %}<span>You lead this club.</span>{% endif %}</li>
+    {% endif %}
+  </ol>
+{%- endmacro %}

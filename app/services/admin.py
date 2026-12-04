@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.errors import Conflict, NotFound
 from app.models import Announcement, Club, ClubStatus, Event, NotificationKind, Role, User, UserRole
@@ -63,6 +63,17 @@ def list_club_requests(session: Session) -> list[Club]:
     return list(session.scalars(stmt))
 
 
+def list_club_history(session: Session) -> list[Club]:
+    # decided requests, latest decision first; withdrawn ones are kept here too
+    stmt = (
+        select(Club)
+        .where(Club.status != ClubStatus.pending)
+        .order_by(Club.reviewed_at.desc().nulls_last(), Club.created_at.desc())
+        .options(selectinload(Club.requester), selectinload(Club.reviewer))
+    )
+    return list(session.scalars(stmt))
+
+
 def _pending_club_for_update(session: Session, club_id: int) -> Club:
     # FOR UPDATE: two admins deciding the same club at once wait for each other,
     # and the second one sees the new status and gets 409
@@ -80,6 +91,7 @@ def approve_club(session: Session, admin: User, club_id: int) -> Club:
     club.leader_id = club.requested_by  # FR-07
     club.reviewed_by = admin.id
     club.reviewed_at = datetime.now(UTC)
+    club.approval_unseen = True
 
     leader = club.requester
     if not has_role(leader, Role.club_leader):

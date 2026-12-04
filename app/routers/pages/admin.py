@@ -34,7 +34,10 @@ def user_row(request: Request, row: User, error: str | None = None, status_code:
 @router.get("")
 def club_requests(request: Request, admin: User = Depends(admin_only), session: Session = Depends(get_session)):
     clubs = service.list_club_requests(session)
-    return templates.TemplateResponse(request, "admin/requests.html", {"user": admin, "clubs": clubs})
+    history = service.list_club_history(session)
+    return templates.TemplateResponse(request, "admin/requests.html", {
+        "user": admin, "clubs": clubs, "history": history,
+    })
 
 
 @router.post("/clubs/{club_id}/approve")

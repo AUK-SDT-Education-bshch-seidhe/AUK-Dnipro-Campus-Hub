@@ -50,6 +50,12 @@ def join_club(club_id: int, user: User = Depends(get_current_user), session: Ses
     return service.join_club(session, user, club_id)
 
 
+@router.delete("/{club_id}/request", status_code=status.HTTP_204_NO_CONTENT)
+def withdraw_request(club_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    """Withdraw your rejected club proposal; the name becomes free again."""
+    service.withdraw_request(session, user, club_id)
+
+
 @router.delete("/{club_id}/membership", status_code=status.HTTP_204_NO_CONTENT)
 def leave_club(club_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
     """Leave the club or withdraw a join request (FR-10)."""

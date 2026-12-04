@@ -4,13 +4,12 @@ from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.deps import get_current_user
-from app.errors import NotFound
+from app.errors import Conflict, NotFound, ValidationFailed
 from app.models import ClubCategory, ClubStatus, MembershipStatus, Role, User
 from app.permissions import ensure_club_leader, has_role
 from app.services import clubs as service
 from app.services import events as event_service
 from app.templating import templates
-from app.services.notifications import notify, NotificationKind
 
 router = APIRouter(prefix="/clubs", include_in_schema=False)
 
@@ -31,9 +30,11 @@ def clubs_page(
     selected = ClubCategory(category) if category in ClubCategory else None
     clubs = service.list_clubs(session, user, selected, q)
     led_clubs = service.list_led_clubs(session, user)
+    my_requests = service.list_my_requests(session, user)
     return templates.TemplateResponse(request, "clubs/clubs.html", {
         "clubs": clubs,
         "led_clubs": led_clubs,
+        "my_requests": my_requests,
         "category": selected,
         "q": q.strip(),
         "user": user,
@@ -59,6 +60,12 @@ def club_page(
     # the person who proposed it can still see a pending or rejected club
     if not is_open and user.id not in (club.requested_by, club.leader_id) and not has_role(user, Role.admin):
         raise NotFound("Club not found")
+    if club.withdrawn_at and not has_role(user, Role.admin):
+        raise NotFound("Club not found")
+
+    # read the flag before mark_approval_seen clears it
+    show_approval = club.approval_unseen and club.requested_by == user.id
+    service.mark_approval_seen(session, user, club)
 
     membership = service.my_membership(session, user, club_id)
     can_manage = club.leader_id == user.id or has_role(user, Role.admin)
@@ -71,6 +78,7 @@ def club_page(
         "pending_requests": service.members_with(session, club_id, MembershipStatus.pending) if can_manage else [],
         "can_manage": can_manage,
         "events": events,
+        "show_approval": show_approval,
     })
 
 
@@ -83,12 +91,13 @@ def add_club(
     session: Session = Depends(get_session),
     user: User = Depends(get_current_user),
 ):
-    club = service.create_club(session, user, name, description, category)
-    notify(session, user.id, NotificationKind.club_requested,
-                    f'Your club "{club.name}" was submitted and is waiting for approval.',
-                    f"/clubs/{club.id}")
-    session.commit()
-        
+    try:
+        club = service.create_club(session, user, name, description, category)
+    except (Conflict, ValidationFailed) as exc:
+        form = {"name": name, "description": description, "category": category.value}
+        return templates.TemplateResponse(request, "clubs/create_club.html", {
+            "user": user, "form": form, "errors": [exc.detail],
+        }, status_code=exc.status_code)
     return templates.TemplateResponse(request, "clubs/club_created.html", {
         "club": club, "user": user, "status": club.status,
     })
@@ -114,6 +123,16 @@ def remove_club(
     user: User = Depends(get_current_user),
 ):
     service.delete_club(session, user, club_id)
+    return back_to("/clubs")
+
+
+@router.post("/{club_id}/withdraw")
+def withdraw_club_request(
+    club_id: int,
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
+    service.withdraw_request(session, user, club_id)
     return back_to("/clubs")
 
 

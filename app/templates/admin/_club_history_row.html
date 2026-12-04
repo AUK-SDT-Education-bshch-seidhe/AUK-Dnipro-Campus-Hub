@@ -1,0 +1,19 @@
+{% set state = "withdrawn" if club.withdrawn_at else club.status.value %}
+<article class="row admin-item history-item">
+  <div class="row-main">
+    <h2>
+      {% if state == "approved" %}<a href="/clubs/{{ club.id }}">{{ club.name }}</a>{% else %}{{ club.name }}{% endif %}
+      <span class="tag">{{ club.category.value|capitalize }}</span>
+    </h2>
+    <p class="muted">
+      Requested by {{ club.requester.full_name }} ({{ club.requester.email }}), {{ club.created_at|local("%d %b %Y") }}.
+      {% if club.reviewed_at %}
+        {{ "Approved" if club.status.value == "approved" else "Rejected" }}
+        by {{ club.reviewer.full_name if club.reviewer else "a removed admin" }}, {{ club.reviewed_at|local("%d %b %Y, %H:%M") }}.
+      {% endif %}
+      {% if club.withdrawn_at %}Withdrawn by the student, {{ club.withdrawn_at|local("%d %b %Y") }}.{% endif %}
+    </p>
+    {% if club.rejection_reason %}<p><strong>Reason:</strong> {{ club.rejection_reason }}</p>{% endif %}
+  </div>
+  <span class="tag {{ {'approved': 'tag-open', 'rejected': 'tag-hidden', 'withdrawn': 'tag-wait'}[state] }}">{{ state|capitalize }}</span>
+</article>

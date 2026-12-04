@@ -1,10 +1,10 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from app.errors import Conflict, NotFound, ValidationFailed
+from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.models import Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, User
 from app.permissions import ensure_club_leader
 from app.services.notifications import notify
@@ -103,12 +103,18 @@ def _clean(name: str, description: str) -> tuple[str, str]:
     return name, description
 
 
-def _commit_unique_name(session: Session) -> None:
+def _flush_unique_name(session: Session) -> None:
+    # the unique name is checked on flush, so a taken name fails here, before any commit
     try:
-        session.commit()
+        session.flush()
     except IntegrityError:
         session.rollback()
         raise Conflict("A club with this name already exists")
+
+
+def _commit_unique_name(session: Session) -> None:
+    _flush_unique_name(session)
+    session.commit()
 
 
 def create_club(session: Session, user: User, name: str, description: str, category: ClubCategory) -> Club:
@@ -117,7 +123,11 @@ def create_club(session: Session, user: User, name: str, description: str, categ
     club = Club(name=name, description=description, category=category,
                 status=ClubStatus.pending, requested_by=user.id)
     session.add(club)
-    _commit_unique_name(session)
+    _flush_unique_name(session)
+    # in the service so every route that proposes a club sends it; saved in one commit with the club
+    notify(session, user.id, NotificationKind.club_requested,
+           f'Your club "{club.name}" was submitted and is waiting for approval.', f"/clubs/{club.id}")
+    session.commit()
     return club
 
 
@@ -223,3 +233,40 @@ def list_led_clubs(session: Session, user: User) -> list[Club]:
         .options(selectinload(Club.leader))
     )
     return _with_counts(session, user, session.execute(stmt).all())
+
+
+def list_my_requests(session: Session, user: User) -> list[Club]:
+    """Clubs this user proposed that are pending or rejected, newest first.
+    An approved one stays until the requester opens its page once."""
+    # filtering by requested_by is also the access check
+    stmt = (
+        select(Club)
+        .where(
+            Club.requested_by == user.id,
+            Club.withdrawn_at.is_(None),
+            or_(Club.status != ClubStatus.approved, Club.approval_unseen),
+        )
+        .order_by(Club.created_at.desc())
+    )
+    return list(session.scalars(stmt).all())
+
+
+def mark_approval_seen(session: Session, user: User, club: Club) -> None:
+    # first visit by the requester after approval; the club then drops out of list_my_requests
+    if club.approval_unseen and club.requested_by == user.id:
+        club.approval_unseen = False
+        session.commit()
+
+
+def withdraw_request(session: Session, user: User, club_id: int) -> None:
+    """The requester withdraws a rejected proposal, so its name can be used again.
+    The row stays for the admin's request history."""
+    club = get_club_or_404(session, club_id)
+    if club.requested_by != user.id:
+        raise Forbidden("You are not the requester of this club")
+    if club.status != ClubStatus.rejected:
+        raise Conflict("Only a rejected club can be withdrawn")
+    if club.withdrawn_at is not None:
+        raise Conflict("This club has already been withdrawn")
+    club.withdrawn_at = datetime.now(UTC)
+    session.commit()

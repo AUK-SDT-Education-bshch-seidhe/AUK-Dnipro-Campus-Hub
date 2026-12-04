@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "clubs/_request_steps.html" import request_steps %}
 {% block title %}Clubs{% endblock %}
 
 {% block content %}
@@ -13,6 +14,41 @@
       <a class="button" href="/clubs/create">Create a club</a>
     {% endif %}
   </section>
+
+  {# the user's own requests: pending, rejected, or approved but not opened yet #}
+  {% if my_requests %}
+    <section class="page-heading compact">
+      <div>
+        <p class="eyebrow">Your requests</p>
+        <h2>Clubs you proposed</h2>
+      </div>
+      <span class="count-badge">{{ my_requests | length }}</span>
+    </section>
+    <section class="request-list" aria-label="Your club requests">
+      {% for club in my_requests %}
+        {% set state = club.status.value %}
+        <article class="card request-card">
+          <div class="request-card-head">
+            <div>
+              <span class="club-category">{{ club.category.value | replace('_', ' ') | title }}</span>
+              <h3><a href="/clubs/{{ club.id }}">{{ club.name }}</a></h3>
+              <p class="muted">Submitted {{ club.created_at|local("%d %b %Y") }}</p>
+            </div>
+            <span class="tag {{ {'pending': 'tag-wait', 'rejected': 'tag-hidden', 'approved': 'tag-open'}[state] }}">{{ {'pending': 'Waiting for review', 'rejected': 'Rejected', 'approved': 'Approved'}[state] }}</span>
+          </div>
+          {{ request_steps(club, compact=true) }}
+          <div class="request-actions">
+            <a class="request-link" href="/clubs/{{ club.id }}">{{ "Open your club" if state == "approved" else "View request" }} <span aria-hidden="true">→</span></a>
+            {% if state == "rejected" %}
+              <form method="post" action="/clubs/{{ club.id }}/withdraw" onsubmit="return confirm('Withdraw this request? The name {{ club.name|e }} becomes free again.');">
+                <button type="submit" class="button-secondary">Withdraw request</button>
+              </form>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% endif %}
 
   {% if led_clubs %}
     <section class="page-heading compact">

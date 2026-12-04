@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (Boolean, CheckConstraint, DateTime, Enum, ForeignKey, Identity,
-                        Index, String, Text, UniqueConstraint, func)
+                        Index, String, Text, UniqueConstraint, func, text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -40,10 +40,12 @@ class Club(Base):
         CheckConstraint("status <> 'rejected' OR rejection_reason IS NOT NULL", name="rejected_has_reason"),
         CheckConstraint("status <> 'approved' OR leader_id IS NOT NULL", name="approved_has_leader"),
         Index(None, "status", "category"),
+        # a withdrawn request stays as history but frees its name
+        Index("uq_clubs_name_active", "name", unique=True, postgresql_where=text("withdrawn_at IS NULL")),
     )
 
     id: Mapped[int] = mapped_column(Identity(), primary_key=True)
-    name: Mapped[str] = mapped_column(String(120), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(Text)
     category: Mapped[ClubCategory] = mapped_column(Enum(ClubCategory, name="club_category"))
     status: Mapped[ClubStatus] = mapped_column(Enum(ClubStatus, name="club_status"), server_default="pending")
@@ -54,11 +56,16 @@ class Club(Base):
     reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_hidden: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    # true from the approval until the requester first opens the club page
+    approval_unseen: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    # set when the requester withdraws a rejected request
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     requester: Mapped["User"] = relationship(foreign_keys=[requested_by])
     leader: Mapped["User | None"] = relationship(foreign_keys=[leader_id])
+    reviewer: Mapped["User | None"] = relationship(foreign_keys=[reviewed_by])
     memberships: Mapped[list["ClubMembership"]] = relationship(back_populates="club", passive_deletes=True)
 
 
