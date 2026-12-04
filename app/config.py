@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     mail_from: str = "Campus Hub <no-reply@auk.edu.ua>"
 
+    # production: link one css/bundle.css built by `python -m app.build_css` instead of every module
+    css_bundle: bool = False
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         extra="ignore",

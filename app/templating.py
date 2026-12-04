@@ -54,4 +54,5 @@ def local(value: datetime, fmt: str = "%a %d %b, %H:%M") -> str:
 templates.env.filters["local"] = local
 templates.env.globals["WEEKDAYS"] = WEEKDAYS
 templates.env.globals["CSS_MODULES"] = CSS_MODULES
+templates.env.globals["CSS_BUNDLE"] = settings.css_bundle
 templates.env.globals["now"] = lambda: datetime.now(CAMPUS_TZ)

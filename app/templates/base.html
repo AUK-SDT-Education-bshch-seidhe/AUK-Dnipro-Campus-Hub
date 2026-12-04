@@ -7,10 +7,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Onest:wght@500;700;800&display=swap" rel="stylesheet">
-  {# CSS_MODULES (app/templating.py) keeps the cascade order #}
+  {# CSS_MODULES (app/templating.py) keeps the cascade order; production links the built bundle #}
+  {% if CSS_BUNDLE %}
+  <link rel="stylesheet" href="{{ url_for('static', path='css/bundle.css') }}">
+  {% else %}
   {% for module in CSS_MODULES %}
   <link rel="stylesheet" href="{{ url_for('static', path='css/' ~ module ~ '.css') }}">
   {% endfor %}
+  {% endif %}
   <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
   {# swap 409/422 too, so the error message lands in the row instead of nothing happening #}
   <meta name="htmx-config" content='{"responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "409|422", "swap": true, "error": false}, {"code": "[45]..", "swap": false, "error": true}]}'>
