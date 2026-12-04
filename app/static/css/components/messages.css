@@ -1,98 +1,86 @@
-@layer core {
-
-  .errors {
-    margin: 20px 0 0;
-    padding: 12px 16px 12px 34px;
-    border-radius: 8px;
-    background: var(--error-bg);
-    color: var(--red-dark);
-    font-size: 15px;
-  }
-
-  .notice {
-    margin: 0;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: var(--ok-bg);
-    color: var(--ok);
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  .message-box {
-    margin: 20px 0 0;
-    padding: 14px 16px;
-    border: 1px solid currentColor;
-    border-radius: 8px;
-    background: var(--ok-bg);
-    color: var(--ok);
-    font-size: 15px;
-    line-height: 1.5;
-  }
-
-  .empty-state { text-align: center; }
-
-  .empty { color: var(--muted); padding: 16px 0; }
-
-  .action-status {
-    display: grid;
-    gap: 10px;
-    margin-top: 20px;
-    padding: 16px;
-    border: 1.5px solid var(--field-line);
-    border-radius: 8px;
-    background: var(--page);
-  }
-
+.errors {
+  margin: 20px 0 0;
 }
 
-@layer refine {
-
-  .pg .errors {
-    margin: 0 0 16px;
-    padding: 12px 14px;
-    border-radius: 8px;
-    background: var(--hub-red-bg);
-    color: var(--hub-red-ink);
-    font-size: 14px;
-  }
-
-  .pg .notice {
-    display: inline-flex;
-    align-items: center;
-    min-height: 32px;
-    padding: 0 10px;
-    border-radius: 4px;
-    background: var(--hub-tint);
-    color: var(--hub-navy);
-    font: 600 13px/1.2 Inter, system-ui, sans-serif;
-  }
-
-  .pg .notice.warning { background: var(--hub-wait-bg); color: var(--hub-wait); }
-
-  .pg .empty-state {
-    text-align: center;
-    padding: 40px 24px;
-  }
-
-  .pg .empty-state h2 { font-size: 22px; margin-bottom: 8px; }
-
-  .pg .empty { color: var(--hub-muted); margin: 8px 0 16px; }
-
+.notice {
+  margin: 0;
 }
 
-@layer theme {
+.message-box {
+  margin: 20px 0 0;
+  padding: 14px 16px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 15px;
+  line-height: 1.5;
+}
 
-  /* error summary at the top of a form */
-  :is(.errors, .pg .errors) {
-    padding: 16px 20px 16px 40px;
-    border: 3px solid var(--red);
-    background: var(--white);
-    color: var(--red-dark);
-    font-size: 15px;
-    font-weight: 600;
-  }
+.empty-state {
+  text-align: center;
+}
 
-  .errors li + li { margin-top: 6px; }
+.empty {
+  color: var(--muted);
+  padding: 16px 0;
+}
 
+.action-status {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 16px;
+  border: 1.5px solid var(--field-line);
+  background: var(--page);
+}
+
+.pg .errors {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--hub-red-bg);
+  color: var(--hub-red-ink);
+  font-size: 14px;
+}
+
+.pg .notice {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 4px;
+  background: var(--hub-tint);
+  color: var(--hub-navy);
+  font: 600 13px/1.2 Inter, system-ui, sans-serif;
+}
+
+.pg .notice.warning {
+  background: var(--hub-wait-bg);
+  color: var(--hub-wait);
+}
+
+.pg .empty-state {
+  text-align: center;
+  padding: 40px 24px;
+}
+
+.pg .empty {
+  color: var(--hub-muted);
+  margin: 8px 0 16px;
+}
+
+/* error summary at the top of a form */
+:is(.errors, .pg .errors) {
+  padding: 16px 20px;
+  list-style: none;
+  border: 3px solid var(--red);
+  background: var(--white);
+  color: var(--red-dark);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.errors li + li {
+  margin-top: 6px;
 }

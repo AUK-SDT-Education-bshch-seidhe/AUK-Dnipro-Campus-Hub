@@ -1,41 +1,81 @@
-@layer core {
-
-  @keyframes page-in {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: none; }
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
 
-  @keyframes flow {
-    from { background-position: 0 0; }
-    to { background-position: 48px 0; }
+  to {
+    opacity: 1;
+    transform: none;
   }
-
-  @keyframes tag-in {
-    from { opacity: 0; transform: scale(0.96); }
-    to { opacity: 1; transform: none; }
-  }
-
-  @keyframes bell-ring {
-    0% { transform: rotate(0); }
-    20% { transform: rotate(14deg); }
-    40% { transform: rotate(-12deg); }
-    60% { transform: rotate(8deg); }
-    80% { transform: rotate(-4deg); }
-    100% { transform: rotate(0); }
-  }
-
 }
 
-@layer refine {
-
-  @keyframes pg-rise {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: none; }
+@keyframes flow {
+  from {
+    background-position: 0 0;
   }
 
-  @keyframes pg-wave {
-    from { background-position: 0 0, 0 100%; }
-    to { background-position: 24px 0, 0 100%; }
+  to {
+    background-position: 48px 0;
+  }
+}
+
+@keyframes tag-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
 
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bell-ring {
+  0% {
+    transform: rotate(0);
+  }
+
+  20% {
+    transform: rotate(14deg);
+  }
+
+  40% {
+    transform: rotate(-12deg);
+  }
+
+  60% {
+    transform: rotate(8deg);
+  }
+
+  80% {
+    transform: rotate(-4deg);
+  }
+
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes pg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pg-wave {
+  from {
+    background-position: 0 0, 0 100%;
+  }
+
+  to {
+    background-position: 24px 0, 0 100%;
+  }
 }

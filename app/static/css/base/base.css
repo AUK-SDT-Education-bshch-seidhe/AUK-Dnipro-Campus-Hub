@@ -1,99 +1,97 @@
-@layer core {
-
-  * { box-sizing: border-box; }
-
-  body {
-    margin: 0;
-    background: var(--page);
-    color: var(--ink);
-    font: 16px/1.6 "Inter", system-ui, -apple-system, sans-serif;
-  }
-
-  h1, h2, .brand { font-family: "Onest", "Manrope", "Inter", system-ui, sans-serif; }
-
-  a { color: var(--navy); }
-
-  a:hover { color: var(--red); }
-
-  h1 {
-    margin: 0 0 6px;
-    font-family: "Onest", "Inter", sans-serif;
-    font-weight: 800;
-    font-size: 52px;
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-    color: var(--navy);
-  }
-
-  h2 {
-    margin: 0;
-    font-family: "Onest", "Inter", sans-serif;
-    font-weight: 800;
-    font-size: 24px;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
-    color: var(--navy);
-  }
-
-  @media (max-width: 600px) {
-    h1 { font-size: 30px; }
-  }
-
-  @media (max-width: 760px) {
-    h1 { font-size: 36px; }
-  }
-
+* {
+  box-sizing: border-box;
 }
 
-@layer refine {
-
-  .pg h1, .pg h2, .pg h3 {
-    font-family: Onest, Inter, sans-serif;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-    color: var(--hub-navy);
-  }
-
-  .pg h1 { font-size: clamp(34px, 4.6vw, 52px); margin: 0; }
-
-  .pg p { margin: 0; }
-
-  .pg a { color: var(--hub-navy); }
-
-  @media (max-width: 600px) {
-    .pg h1 { font-size: 34px; }
-  }
-
+/* even-width digits where numbers line up (dates, places, times); titles keep normal digits */
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.6 "Inter", system-ui, -apple-system, sans-serif;
+  font-feature-settings: "tnum";
 }
 
-@layer theme {
+h1,
+h2,
+.brand {
+  font-family: "Onest", "Manrope", "Inter", system-ui, sans-serif;
+}
 
-  .pg h2 { font-size: 24px; margin: 0; }
+a {
+  color: var(--navy);
+}
 
-  .pg h3 { font-size: 20px; margin: 0; }
+a:hover {
+  color: var(--red);
+}
 
-  .pg a:hover { color: var(--hub-red); }
+h1 {
+  margin: 0 0 6px;
+  color: var(--navy);
+}
 
-  /* even-width digits where numbers line up (dates, places, times); titles keep normal digits */
-  body { font-feature-settings: "tnum"; }
+h2 {
+  margin: 0;
+  font-family: "Onest", "Inter", sans-serif;
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+}
 
-  :is(h1, h2, h3) { font-feature-settings: normal; }
+.pg h1,
+.pg h2,
+.pg h3 {
+  font-family: Onest, Inter, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--hub-navy);
+}
 
-  /* Onest for titles, Inter for body text */
-  :is(h1, .pg h1) {
-    font-family: "Onest", "Inter", sans-serif;
-    font-size: clamp(40px, 5vw, 60px);
-    font-weight: 800;
-    line-height: 1.02;
-    letter-spacing: -0.03em;
-  }
+.pg h1 {
+  margin: 0;
+}
 
-  .num {
-    margin-right: 2px;
-    font: 800 30px/1 "Onest", "Inter", sans-serif;
-    letter-spacing: -0.02em;
-    color: var(--navy);
-  }
+.pg p {
+  margin: 0;
+}
 
+.pg a {
+  color: var(--hub-navy);
+}
+
+.pg h2 {
+  font-size: 24px;
+  margin: 0;
+}
+
+.pg h3 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.pg a:hover {
+  color: var(--hub-red);
+}
+
+:is(h1, h2, h3) {
+  font-feature-settings: normal;
+}
+
+/* Onest for titles, Inter for body text */
+:is(h1, .pg h1) {
+  font-family: "Onest", "Inter", sans-serif;
+  font-size: clamp(40px, 5vw, 60px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.num {
+  margin-right: 2px;
+  font: 800 30px/1 "Onest", "Inter", sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--navy);
 }

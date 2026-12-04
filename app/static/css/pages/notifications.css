@@ -1,34 +1,55 @@
-@layer core {
-
-  .notification.unread { background: #edf1fb; margin: 0 -16px; padding-left: 16px; padding-right: 16px; border-radius: 8px; }
-
-  .notification.unread .row-main p:first-child { font-weight: 600; }
-
+.notification.unread {
+  border-radius: 8px;
+  background: none;
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 
-@layer refine {
+.notification {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hub-line-soft);
+}
 
-  /* notifications list */
-  .notification-list { padding: 8px 24px; }
+.notification:first-child {
+  border-top: 0;
+}
 
-  .notification { display: flex; align-items: center; gap: 14px; padding: 16px 0; border-top: 1px solid var(--hub-line-soft); }
+.notification form,
+.notification form > button {
+  margin: 0;
+}
 
-  .notification:first-child { border-top: 0; }
+.notification .row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
-  .notification form, .notification form > button { margin: 0; }
+.notification .row-main p {
+  margin: 0;
+}
 
-  .notification .row-main { flex: 1 1 auto; min-width: 0; }
+.notification .row-main .muted {
+  margin-top: 4px;
+  font-size: 14px;
+}
 
-  .notification .row-main p { margin: 0; }
+.notification-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: transparent;
+}
 
-  .notification .row-main .muted { margin-top: 4px; font-size: 14px; }
+.notification.unread .notification-dot {
+  background: var(--hub-red);
+}
 
-  .notification-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: transparent; }
-
-  .notification.unread { background: none; margin: 0; padding-left: 0; padding-right: 0; }
-
-  .notification.unread .notification-dot { background: var(--hub-red); }
-
-  .notification.unread .row-main p:first-child { font-weight: 700; color: var(--hub-ink); }
-
+.notification.unread .row-main p:first-child {
+  font-weight: 700;
+  color: var(--hub-ink);
 }

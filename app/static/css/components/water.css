@@ -1,76 +1,47 @@
-@layer core {
-
-  .river {
-    height: 10px;
-    margin: 20px 0 6px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M0 5 Q12 -1 24 5 T48 5' fill='none' stroke='%232457E0' stroke-width='3'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 10px;
-  }
-
-  .river::after {
-    content: "";
-    display: block;
-    height: 3px;
-    background: var(--river);
-  }
-
-  .river-light {
-    margin: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M0 5 Q12 -1 24 5 T48 5' fill='none' stroke='%23FFFFFF' stroke-width='3'/%3E%3C/svg%3E");
-  }
-
-  .river-light::after { background: var(--white); }
-
-  .water {
-    display: flex;
-    align-items: center;
-    height: 10px;
-    margin-top: 8px;
-  }
-
-  .water-fill {
-    flex: none;
-    height: 10px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M0 5 Q12 -1 24 5 T48 5' fill='none' stroke='%232457E0' stroke-width='3'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 10px;
-  }
-
-  .water-track { flex: 1; height: 3px; background: var(--line); }
-
-  .water-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 700; }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .water.is-live .water-fill { animation: flow 2.4s linear infinite; }
-  }
-
+.water {
+  display: flex;
+  align-items: center;
+  height: 10px;
+  margin-top: 8px;
 }
 
-@layer refine {
-
-  /* the places bar: a calm line, the moving wave only while you can still sign up */
-  .water-fill { height: 3px; background: var(--hub-river); }
-
-  .water.is-live .water-fill {
-    height: 10px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M0 5 Q12 -1 24 5 T48 5' fill='none' stroke='%232457E0' stroke-width='3'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 10px;
-  }
-
+/* the places bar: a calm line, the moving wave only while you can still sign up */
+.water-fill {
+  flex: none;
+  height: 3px;
+  background: var(--hub-river);
 }
 
-@layer theme {
+.water-track {
+  flex: 1;
+  height: 3px;
+  background: var(--line);
+}
 
-  /* live places wave; the path runs past the tile edges, so there are no anti-aliasing gaps at the seams */
+@media (prefers-reduced-motion: no-preference) {
   .water.is-live .water-fill {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M-24 5 Q-12 11 0 5 T24 5 T48 5 T72 5' fill='none' stroke='%232457E0' stroke-width='3'/%3E%3C/svg%3E");
+    animation: flow 2.4s linear infinite;
   }
+}
 
-  /* the track is the same wave in a lighter colour and the same phase, so the fill has no visible end seam */
+/* live places wave; the path runs past the tile edges, so there are no anti-aliasing gaps at the seams */
+.water.is-live .water-fill {
+  height: 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M0 5 Q12 -1 24 5 T48 5' fill='none' stroke='%232457E0' stroke-width='3'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M-24 5 Q-12 11 0 5 T24 5 T48 5 T72 5' fill='none' stroke='%232457E0' stroke-width='3'/%3E%3C/svg%3E");
+}
+
+/* the track is the same wave in a lighter colour and the same phase, so the fill has no visible end seam */
+.water.is-live {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M-24 5 Q-12 11 0 5 T24 5 T48 5 T72 5' fill='none' stroke='%23C9D8F8' stroke-width='3'/%3E%3C/svg%3E") repeat-x 0 50% / 48px 10px;
+}
+
+.water.is-live .water-track {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
   .water.is-live {
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' viewBox='0 0 48 10'%3E%3Cpath d='M-24 5 Q-12 11 0 5 T24 5 T48 5 T72 5' fill='none' stroke='%23C9D8F8' stroke-width='3'/%3E%3C/svg%3E") repeat-x 0 50% / 48px 10px;
+    animation: flow 2.4s linear infinite;
   }
-
-  .water.is-live .water-track { visibility: hidden; }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .water.is-live { animation: flow 2.4s linear infinite; }
-  }
-
 }

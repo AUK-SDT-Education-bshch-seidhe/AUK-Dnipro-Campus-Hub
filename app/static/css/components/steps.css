@@ -1,53 +1,82 @@
-@layer theme {
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0 4px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
 
+.steps li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding-top: 12px;
+  border-top: 3px solid var(--hub-line);
+  color: var(--hub-muted);
+  font-size: 14px;
+}
+
+.steps li b {
+  color: var(--hub-ink);
+  font-size: 15px;
+}
+
+.steps li b::before {
+  counter-increment: step;
+  content: counter(step) ". ";
+}
+
+.steps li.done {
+  border-top-color: var(--navy);
+}
+
+.steps li.done b::before {
+  content: "✓ ";
+  color: var(--ok);
+}
+
+.steps li.current {
+  border-top-color: var(--red);
+}
+
+.steps li.current b {
+  color: var(--red-dark);
+}
+
+@media (max-width: 600px) {
   .steps {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    margin: 20px 0 4px;
-    padding: 0;
-    list-style: none;
-    counter-reset: step;
+    grid-template-columns: 1fr;
   }
+}
 
-  .steps li {
-    display: grid;
-    align-content: start; /* keep short steps from stretching to the row height */
-    gap: 2px;
-    padding-top: 12px;
-    border-top: 3px solid var(--hub-line);
-    color: var(--hub-muted);
-    font-size: 14px;
-  }
+.steps.compact {
+  gap: 10px;
+  margin: 14px 0 10px;
+}
 
-  .steps li b { color: var(--hub-ink); font-size: 15px; }
+.steps.compact li {
+  padding-top: 8px;
+  font-size: 13px;
+}
 
-  .steps li b::before { counter-increment: step; content: counter(step) ". "; }
+.steps.compact li b {
+  font-size: 13px;
+}
 
-  .steps li.done { border-top-color: var(--navy); }
+.steps li.rejected {
+  border-top-color: var(--red-dark);
+}
 
-  .steps li.done b::before { content: "✓ "; color: var(--ok); }
+.steps li.rejected b {
+  color: var(--red-dark);
+}
 
-  .steps li.current { border-top-color: var(--red); }
+.steps li.rejected b::before {
+  content: "✕ ";
+}
 
-  .steps li.current b { color: var(--red-dark); }
-
-  @media (max-width: 600px) {
-    .steps { grid-template-columns: 1fr; }
-  }
-
-  .steps.compact { gap: 10px; margin: 14px 0 10px; }
-
-  .steps.compact li { padding-top: 8px; font-size: 13px; }
-
-  .steps.compact li b { font-size: 13px; }
-
-  .steps li.rejected { border-top-color: var(--red-dark); }
-
-  .steps li.rejected b { color: var(--red-dark); }
-
-  .steps li.rejected b::before { content: "✕ "; }
-
-  .steps li.skipped { opacity: 0.45; }
-
+.steps li.skipped {
+  opacity: 0.45;
 }

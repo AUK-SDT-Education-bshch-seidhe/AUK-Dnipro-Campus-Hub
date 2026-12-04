@@ -1,141 +1,121 @@
-@layer core {
+.banner-head {
+  padding: 40px 40px 32px;
+}
 
-  .profile { display: flex; flex-direction: column; gap: 24px; }
+.banner-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 
-  .banner {
-    overflow: hidden;
-    border-radius: var(--radius);
-    border-top: 6px solid var(--red);
-    background: var(--navy);
-    color: var(--white);
-  }
+.banner h1 {
+  overflow-wrap: anywhere;
+}
 
+.avatar {
+  border-radius: 50%;
+}
+
+@media (max-width: 600px) {
   .banner-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 28px;
-    padding: 40px 40px 32px;
+    padding: 28px 24px 24px;
   }
-
-  .banner-title { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-
-  .banner h1 {
-    margin: 0;
-    font-size: 44px;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-    color: var(--white);
-    overflow-wrap: anywhere;
-  }
-
-  .avatar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    width: 88px;
-    height: 88px;
-    border-radius: 50%;
-    background: var(--white);
-    color: var(--navy);
-    font-family: "Manrope", sans-serif;
-    font-weight: 800;
-    font-size: 32px;
-  }
-
-  .role-label { margin-left: auto; color: var(--muted); font-size: 13px; }
-
-  @media (max-width: 600px) {
-    .banner-head { padding: 28px 24px 24px; gap: 20px; }
-
-    .banner h1 { font-size: 30px; }
-
-    .avatar { width: 64px; height: 64px; font-size: 24px; }
-  }
-
-  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin: 24px 0; }
-
-  .facts dt { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-
-  .facts dd { margin: 2px 0 0; font-weight: 600; }
-
 }
 
-@layer refine {
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
 
-  .pg .role-label {
-    margin-left: auto;
-    color: var(--hub-navy);
-    font: 700 11px/1 Inter, system-ui, sans-serif;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
+.facts dt {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 
-  .pg .profile-page { gap: 16px; }
+.facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
 
-  .pg .profile {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
+.pg .role-label {
+  margin-left: auto;
+  color: var(--hub-navy);
+  font: 700 11px/1 Inter, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
 
+.pg .profile {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* profile: light banner needs dark text and no navy grid behind the fact cards */
+.pg .profile .banner {
+  position: relative;
+  overflow: hidden;
+  padding: 28px;
+  border: 1px solid var(--hub-line);
+  background: var(--hub-tint);
+  color: var(--hub-ink);
+  border-top: 1px solid var(--hub-line);
+}
+
+.pg .profile .banner::before {
+  content: "";
+  position: absolute;
+  right: -30px;
+  top: -6px;
+  width: 200px;
+  height: 194px;
+  background: var(--hub-logo-art) center / contain no-repeat;
+  pointer-events: none;
+}
+
+.pg .profile .banner > * {
+  position: relative;
+}
+
+.pg .banner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.pg .banner-title {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.pg .banner-title .eyebrow {
+  margin-bottom: 10px;
+}
+
+@media (max-width: 760px) {
   .pg .profile .banner {
-    position: relative;
-    overflow: hidden;
-    padding: 28px;
-    border: 1px solid var(--hub-line);
-    border-radius: 14px;
-    background: var(--hub-tint);
+    padding: 22px;
   }
-
-  .pg .profile .banner::before {
-    content: "";
-    position: absolute;
-    right: -30px;
-    top: -6px;
-    width: 200px;
-    height: 194px;
-    background: var(--hub-logo-art) center / contain no-repeat;
-    pointer-events: none;
-  }
-
-  .pg .profile .banner > * { position: relative; }
-
-  .pg .banner-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 18px;
-  }
-
-  .pg .banner-title { min-width: 0; flex: 1 1 240px; }
-
-  .pg .banner-title .eyebrow { margin-bottom: 10px; }
-
-  @media (max-width: 760px) {
-    .pg .profile .banner { padding: 22px; }
-  }
-
-  /* profile: light banner needs dark text and no navy grid behind the fact cards */
-  .pg .profile .banner { color: var(--hub-ink); border-top: 1px solid var(--hub-line); }
-
 }
 
-@layer theme {
+.pg .avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  background: var(--hub-navy);
+  color: #fff;
+  font: 800 32px/1 Onest, Inter, sans-serif;
+}
 
-  .pg .avatar {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 76px;
-    height: 76px;
-    background: var(--hub-navy);
-    color: #fff;
-    font: 800 32px/1 Onest, Inter, sans-serif;
-  }
-
-  .pg .banner h1 { font-size: clamp(30px, 4vw, 42px); }
-
+.pg .banner h1 {
+  font-size: clamp(30px, 4vw, 42px);
 }

@@ -1,16 +1,18 @@
-@layer theme {
+/* radius scale */
+:is(.card, .pg .card, .event-card, .event-hero, .pg .club-banner, .pg .profile .banner, .pg .landing-hero, .banner) {
+  border-radius: var(--c-card);
+}
 
-  /* radius scale */
-  :is(.card, .pg .card, .event-card, .event-hero, .pg .club-banner, .pg .profile .banner,
-      .pg .landing-hero, .banner) { border-radius: var(--c-card); }
+:is(button, .pg button, .button, .button-secondary, .button-danger, .btn-danger, .pg .button, .pg .button-secondary, .pg .button-danger, input, select, textarea, .pg input, .pg select, .pg textarea, .errors, .pg .errors, .message-box, .action-status, .pg .details > div) {
+  border-radius: var(--c-control);
+}
 
-  :is(button, .pg button, .button, .button-secondary, .button-danger, .btn-danger,
-      .pg .button, .pg .button-secondary, .pg .button-danger,
-      input, select, textarea, .pg input, .pg select, .pg textarea,
-      .errors, .pg .errors, .message-box, .action-status, .pg .details > div) { border-radius: var(--c-control); }
+:is(.tag, .pg .tag, .badge, .pg .badge, .pinned-label, .pg .pinned-label) {
+  border-radius: var(--c-chip);
+}
 
-  :is(.tag, .pg .tag, .badge, .pg .badge, .pinned-label, .pg .pinned-label) { border-radius: var(--c-chip); }
-
-  button.link, nav button.link, .pg button.link { border-radius: 0; }
-
+button.link,
+nav button.link,
+.pg button.link {
+  border-radius: 0;
 }

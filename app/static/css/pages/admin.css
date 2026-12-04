@@ -1,228 +1,230 @@
-@layer core {
-
-  .manage-page, .pending-page { display: grid; gap: 24px; }
-
-  .manage-page > .card, .pending-club { padding: 28px 32px; }
-
-  .pending-list { display: grid; gap: 20px; }
-
-  .pending-club { display: grid; gap: 16px; }
-
-  .pending-club-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-
-  .pending-club h2 { margin-top: 6px; }
-
-  .pending-meta { display: flex; flex-wrap: wrap; gap: 24px; color: var(--muted); font-size: 14px; }
-
-  .moderation-actions { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: end; padding-top: 16px; border-top: 1px solid var(--line-soft); }
-
-  .moderation-actions form { margin: 0; }
-
-  .reject-form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; }
-
-  .reject-form textarea { min-height: 48px; height: 48px; }
-
-  .reject-form button { height: 48px; }
-
-  @media (max-width: 600px) {
-    .moderation-actions { grid-template-columns: 1fr; }
-
-    .reject-form { grid-template-columns: 1fr; }
-  }
-
-  /* admin console */
-  .tabs { display: flex; gap: 24px; margin-bottom: 24px; border-bottom: 1px solid var(--line); overflow-x: auto; white-space: nowrap; }
-
-  .tabs a { padding: 10px 0; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; }
-
-  .tabs a.active { color: var(--navy); font-weight: 600; border-bottom-color: var(--red); }
-
+/* admin tabs: text with an underline, no animation */
+.pg .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  white-space: normal;
+  gap: 28px;
+  border-bottom: 1px solid var(--hub-line);
 }
 
-@layer refine {
+.pg .tabs a {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
 
-  .pg .admin-page { gap: 16px; }
+.pg .admin-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 18px 0;
+  border-top: 1px solid var(--hub-line-soft);
+}
+
+.pg .admin-item:first-of-type {
+  border-top: 0;
+}
+
+.pg .admin-item .row-actions button {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+  min-width: 96px;
+}
+
+.pg .admin-item .visibility-tag {
+  min-width: 72px;
+  justify-content: center;
+}
+
+/* admin: the first visit animates like every other page; switching tabs inside the
+   admin (admin-inner, set in base.html) is static. After a row action only the state
+   label and the buttons fade (htmx adds htmx-swapping / htmx-added during the swap);
+   the text of the row stays put. */
+body.admin-inner main,
+body.admin-inner .pg,
+body.admin .tag {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.admin .admin-item .tag,
+  body.admin .admin-item button {
+    transition: opacity 150ms ease;
+  }
+
+  body.admin .admin-item.htmx-swapping .tag,
+  body.admin .admin-item.htmx-swapping button,
+  body.admin .admin-item.htmx-added .tag,
+  body.admin .admin-item.htmx-added button {
+    opacity: 0.3;
+  }
+}
+
+.pg .admin-item .row-actions {
+  flex-wrap: wrap;
+}
+
+.pg .admin-item form.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.pg .admin-item form.inline input {
+  width: 260px;
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.pg .admin-item form.inline select {
+  width: auto;
+  min-width: 180px;
+  min-height: 44px;
+}
+
+.pg .admin-item .tag {
+  margin: 0 6px 6px 0;
+}
+
+.pg .admin-item .tag button.link {
+  min-height: 0;
+}
+
+.pg .admin-item .row-main > p:last-child {
+  margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pg .club-grid > :nth-child(2),
+  .pg .announcement-feed > :nth-child(2),
+  .pg .admin-item:nth-child(2),
+  .pg .management-row:nth-child(2),
+  .pg .member-list li:nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  .pg .club-grid > :nth-child(3),
+  .pg .announcement-feed > :nth-child(3),
+  .pg .admin-item:nth-child(3),
+  .pg .management-row:nth-child(3),
+  .pg .member-list li:nth-child(3) {
+    animation-delay: 120ms;
+  }
+
+  .pg .club-grid > :nth-child(4),
+  .pg .announcement-feed > :nth-child(4),
+  .pg .admin-item:nth-child(4),
+  .pg .management-row:nth-child(4),
+  .pg .member-list li:nth-child(4) {
+    animation-delay: 180ms;
+  }
+
+  .pg .club-grid > :nth-child(5),
+  .pg .announcement-feed > :nth-child(5),
+  .pg .admin-item:nth-child(5),
+  .pg .management-row:nth-child(5),
+  .pg .member-list li:nth-child(5) {
+    animation-delay: 240ms;
+  }
+
+  .pg .club-grid > :nth-child(6),
+  .pg .announcement-feed > :nth-child(6),
+  .pg .admin-item:nth-child(6),
+  .pg .management-row:nth-child(6),
+  .pg .member-list li:nth-child(6) {
+    animation-delay: 300ms;
+  }
+
+  .pg .club-grid > :nth-child(n + 7),
+  .pg .announcement-feed > :nth-child(n + 7),
+  .pg .admin-item:nth-child(n + 7),
+  .pg .management-row:nth-child(n + 7),
+  .pg .member-list li:nth-child(n + 7) {
+    animation-delay: 360ms;
+  }
+}
+
+@media (max-width: 760px) {
+  .pg .admin-item {
+    align-items: stretch;
+  }
+
+  .pg .admin-item .row-actions,
+  .pg .admin-item form.inline {
+    width: 100%;
+  }
+
+  .pg .admin-item form.inline input,
+  .pg .admin-item form.inline select,
+  .pg form.inline.search input {
+    width: 100%;
+  }
+
+  .pg .admin-item .row-actions > button,
+  .pg .admin-item .row-actions > form {
+    flex: 1 1 100%;
+  }
+
+  .pg .admin-item .row-actions > button {
+    width: 100%;
+  }
 
   .pg .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    overflow: visible;
-    white-space: normal;
+    flex-wrap: nowrap;
+    overflow-x: auto;
   }
 
   .pg .tabs a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 16px;
-    border: 1.5px solid var(--hub-line-strong);
-    border-radius: 8px;
-    background: #fff;
-    color: var(--hub-navy);
-    font-weight: 600;
-    font-size: 14px;
-    text-decoration: none;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    flex: 0 0 auto;
   }
-
-  .pg .tabs a:hover { background: var(--hub-tint); border-color: var(--hub-river); color: var(--hub-navy); }
-
-  .pg .admin-item {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px 20px;
-    padding: 18px 0;
-    border-top: 1px solid var(--hub-line-soft);
-  }
-
-  .pg .admin-item:first-of-type { border-top: 0; }
-
-  .pg .admin-item .row-actions button { min-height: 38px; padding: 0 14px; font-size: 14px; }
-
-  .pg .admin-page .card + .card { margin-top: 16px; }
-
-  .pg .admin-item .row-actions button { min-width: 96px; }
-
-  .pg .admin-item .visibility-tag { min-width: 72px; justify-content: center; margin: 0; }
-
-  /* admin: the first visit animates like every other page; switching tabs inside the
-     admin (admin-inner, set in base.html) is static. After a row action only the state
-     label and the buttons fade (htmx adds htmx-swapping / htmx-added during the swap);
-     the text of the row stays put. */
-  body.admin-inner main,
-  body.admin-inner .pg,
-  body.admin .tag { animation: none; }
-
-  @media (prefers-reduced-motion: no-preference) {
-    body.admin .admin-item .tag,
-      body.admin .admin-item button { transition: opacity 150ms ease; }
-
-    body.admin .admin-item.htmx-swapping .tag,
-      body.admin .admin-item.htmx-swapping button,
-      body.admin .admin-item.htmx-added .tag,
-      body.admin .admin-item.htmx-added button { opacity: 0.3; }
-  }
-
-  .pg .admin-item .row-actions { flex-wrap: wrap; }
-
-  .pg .admin-item form.inline {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-  }
-
-  .pg .admin-item form.inline input { width: 260px; max-width: 100%; min-height: 44px; }
-
-  .pg .admin-item form.inline select { width: auto; min-width: 180px; min-height: 44px; }
-
-  .pg .admin-item .tag { margin: 0 6px 6px 0; }
-
-  .pg .admin-item .tag button.link { min-height: 0; }
-
-  .pg .admin-item .row-main > p:last-child { margin-bottom: 0; }
-
-  .pg .admin-item .row-main .muted { word-break: break-all; }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .pg .club-grid > :nth-child(2),
-      .pg .announcement-feed > :nth-child(2),
-      .pg .admin-item:nth-child(2),
-      .pg .management-row:nth-child(2),
-      .pg .member-list li:nth-child(2) { animation-delay: 60ms; }
-
-    .pg .club-grid > :nth-child(3),
-      .pg .announcement-feed > :nth-child(3),
-      .pg .admin-item:nth-child(3),
-      .pg .management-row:nth-child(3),
-      .pg .member-list li:nth-child(3) { animation-delay: 120ms; }
-
-    .pg .club-grid > :nth-child(4),
-      .pg .announcement-feed > :nth-child(4),
-      .pg .admin-item:nth-child(4),
-      .pg .management-row:nth-child(4),
-      .pg .member-list li:nth-child(4) { animation-delay: 180ms; }
-
-    .pg .club-grid > :nth-child(5),
-      .pg .announcement-feed > :nth-child(5),
-      .pg .admin-item:nth-child(5),
-      .pg .management-row:nth-child(5),
-      .pg .member-list li:nth-child(5) { animation-delay: 240ms; }
-
-    .pg .club-grid > :nth-child(6),
-      .pg .announcement-feed > :nth-child(6),
-      .pg .admin-item:nth-child(6),
-      .pg .management-row:nth-child(6),
-      .pg .member-list li:nth-child(6) { animation-delay: 300ms; }
-
-    .pg .club-grid > :nth-child(n + 7),
-      .pg .announcement-feed > :nth-child(n + 7),
-      .pg .admin-item:nth-child(n + 7),
-      .pg .management-row:nth-child(n + 7),
-      .pg .member-list li:nth-child(n + 7) { animation-delay: 360ms; }
-  }
-
-  @media (max-width: 760px) {
-    .pg .admin-item { align-items: stretch; }
-
-    .pg .admin-item .row-actions,
-      .pg .admin-item form.inline { width: 100%; }
-
-    .pg .admin-item form.inline input,
-      .pg .admin-item form.inline select,
-      .pg form.inline.search input { width: 100%; }
-
-    .pg .admin-item .row-actions > button,
-      .pg .admin-item .row-actions > form { flex: 1 1 100%; }
-
-    .pg .admin-item .row-actions > button { width: 100%; }
-
-    .pg .tabs { flex-wrap: nowrap; overflow-x: auto; }
-
-    .pg .tabs a { flex: 0 0 auto; }
-  }
-
-  /* admin rows: break long lines between words, not inside them */
-  .pg .admin-item .row-main .muted { word-break: normal; overflow-wrap: anywhere; }
-
 }
 
-@layer theme {
+/* admin rows: break long lines between words, not inside them */
+.pg .admin-item .row-main .muted {
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
 
-  .pg .tabs a.active {
-    background: var(--hub-navy);
-    border-color: var(--hub-navy);
-    color: #fff;
-    font-weight: 700;
-  }
+.pg .tabs a.active {
+  border-color: var(--hub-navy);
+}
 
-  /* row titles stay smaller than the card title, so the sections read as groups */
-  .pg .admin-item h2 { font-size: 17px; }
+/* row titles stay smaller than the card title, so the sections read as groups */
+.pg .admin-item h2 {
+  font-size: 17px;
+}
 
-  /* admin tabs: text with an underline, no animation */
-  .pg .tabs { gap: 28px; border-bottom: 1px solid var(--hub-line); }
+.pg .tabs a,
+.pg .tabs a:hover {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--hub-muted);
+  font-weight: 600;
+}
 
-  .pg .tabs a,
-  .pg .tabs a:hover {
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    border-radius: 0;
-    background: transparent;
-    color: var(--hub-muted);
-    font-weight: 600;
-  }
+.pg .tabs a:hover {
+  color: var(--navy);
+}
 
-  .pg .tabs a:hover { color: var(--navy); }
-
-  .pg .tabs a.active { background: transparent; color: var(--navy); border-bottom-color: var(--red); }
-
+/* comes after .pg .tabs a:hover, so the active tab stays bold on hover */
+.pg .tabs a.active {
+  background: transparent;
+  color: var(--navy);
+  border-bottom-color: var(--red);
+  font-weight: 700;
 }

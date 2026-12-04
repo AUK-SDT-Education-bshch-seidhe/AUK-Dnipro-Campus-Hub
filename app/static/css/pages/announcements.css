@@ -1,376 +1,385 @@
-@layer core {
-
-  .announcement-filter form { margin: 0; }
-
-  .announcement-filter-grid { grid-template-columns: 1fr auto; }
-
-  .announcement-feed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-
-  .announcement-card { display: flex; flex-direction: column; min-height: 260px; padding: 26px; }
-
-  .announcement-card h2, .announcement-card h3 { margin: 18px 0 8px; }
-
-  .announcement-card h2 { font-size: 22px; }
-
-  .announcement-card h3 { font-size: 18px; }
-
-  .announcement-card h2 a, .announcement-card h3 a { color: var(--navy); text-decoration: none; }
-
-  .announcement-card h2 a:hover, .announcement-card h3 a:hover { color: var(--red); }
-
-  .announcement-card-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-
-  .announcement-card-top .club-category { text-decoration: none; }
-
-  .pinned-label { padding: 4px 10px; border-radius: 999px; background: #edf1fb; color: var(--navy); font-size: 12px; font-weight: 700; }
-
-  .announcement-excerpt { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; color: var(--muted); }
-
-  .announcement-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 14px; }
-
-  .announcement-card-footer a { font-weight: 600; text-decoration: none; }
-
-  .announcement-detail { padding: 44px 48px; }
-
-  .announcement-detail-head { padding-bottom: 28px; border-bottom: 1px solid var(--line-soft); }
-
-  .announcement-meta { display: flex; align-items: center; gap: 12px; }
-
-  .announcement-meta .club-category { text-decoration: none; }
-
-  .announcement-detail h1 { margin: 18px 0 24px; }
-
-  .announcement-byline { display: flex; align-items: center; gap: 12px; }
-
-  .announcement-byline div { display: grid; }
-
-  .announcement-byline div span { color: var(--muted); font-size: 14px; }
-
-  .announcement-body { margin: 32px 0; white-space: pre-line; font-size: 17px; line-height: 1.75; }
-
-  .announcement-club-link { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-top: 24px; border-top: 1px solid var(--line-soft); }
-
-  .announcement-club-link .eyebrow { color: var(--brand-muted); margin-bottom: 4px; }
-
-  .announcement-club-link h2 { font-size: 20px; }
-
-  .related-announcements { margin-top: 36px; }
-
-  .compact-feed { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-
-  .compact-feed .announcement-card { min-height: 220px; }
-
-  @media (max-width: 860px) {
-    .announcement-feed, .compact-feed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
+.announcement-card-footer {
+  border-top: 1px solid var(--line-soft);
 }
 
-@layer refine {
+.announcement-detail-head {
+  border-bottom: 1px solid var(--line-soft);
+}
 
-  .pg .pinned-label {
-    display: inline-flex;
-    align-items: center;
-    height: 24px;
-    padding: 0 8px;
-    border-radius: 4px;
-    background: var(--hub-red);
-    color: #fff;
-    font: 700 11px/1 Inter, system-ui, sans-serif;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
+.announcement-byline div {
+  display: grid;
+}
 
-  .pg .club-grid,
-  .pg .announcement-feed {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 16px;
-  }
+.announcement-body {
+  margin: 32px 0;
+}
 
-  .pg .compact-feed { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.announcement-club-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line-soft);
+}
 
-  .pg .announcements-page { gap: 16px; }
+.announcement-club-link .eyebrow {
+  color: var(--brand-muted);
+  margin-bottom: 4px;
+}
 
-  .pg .announcement-filter form { margin: 0; }
+.related-announcements {
+  margin-top: 36px;
+}
 
+.compact-feed {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.compact-feed .announcement-card {
+  min-height: 220px;
+}
+
+.pg .pinned-label {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  background: var(--hub-red);
+  color: #fff;
+  font: 700 11px/1 Inter, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pg .club-grid,
+.pg .announcement-feed {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.pg .announcement-filter form {
+  margin: 0;
+}
+
+.pg .announcement-card {
+  position: relative;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pg .announcement-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.pg .announcement-card h2,
+.pg .announcement-card h3 {
+  line-height: 1.2;
+}
+
+.pg .announcement-card h2 a,
+.pg .announcement-card h3 a {
+  color: var(--hub-navy);
+  text-decoration: none;
+}
+
+.pg .announcement-excerpt {
+  margin: 0;
+  flex: 1;
+  color: var(--hub-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pg .announcement-card-footer {
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: auto -22px -22px;
+  padding: 12px 22px;
+  background: var(--hub-navy);
+  color: #fff;
+  font-size: 13px;
+}
+
+.pg .announcement-detail {
+  padding: 0;
+  overflow: hidden;
+}
+
+.pg .announcement-detail-head {
+  position: relative;
+  overflow: hidden;
+  padding: 32px;
+  background: var(--hub-tint);
+}
+
+.pg .announcement-detail-head::before {
+  content: "";
+  position: absolute;
+  right: -30px;
+  top: 10px;
+  width: 230px;
+  height: 218px;
+  background: var(--hub-logo-art) center / contain no-repeat;
+  pointer-events: none;
+}
+
+.pg .announcement-detail-head > * {
+  position: relative;
+}
+
+.pg .announcement-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pg .announcement-byline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.pg .announcement-byline div {
+  min-width: 0;
+}
+
+.pg .announcement-byline strong {
+  display: block;
+}
+
+.pg .announcement-byline div span {
+  display: block;
+  color: var(--hub-muted);
+  font-size: 13px;
+}
+
+.pg .announcement-body {
+  max-width: 72ch;
+  padding: 28px 32px;
+  font-size: 16px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.pg .announcement-club-link {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 32px;
+  background: var(--hub-navy);
+  color: #fff;
+}
+
+.pg .announcement-club-link .eyebrow {
+  margin-bottom: 6px;
+}
+
+.pg .announcement-club-link h2 {
+  color: #fff;
+}
+
+.pg .announcement-club-link .button-secondary {
+  background: transparent;
+  color: #fff;
+  border-color: #fff;
+}
+
+.pg .announcement-club-link .button-secondary:hover {
+  background: var(--hub-tint);
+  border-color: var(--hub-river);
+  color: var(--hub-navy);
+}
+
+.pg .related-announcements {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pg .club-card,
   .pg .announcement-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 22px;
-    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   }
 
-  .pg .announcement-card-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+  .pg .club-card:hover,
+  .pg .announcement-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px rgba(0, 37, 136, 0.1);
+    border-color: var(--hub-line-strong);
   }
 
-  .pg .announcement-card h2,
-  .pg .announcement-card h3 { font-size: 20px; line-height: 1.2; }
-
-  .pg .announcement-card h2 a,
-  .pg .announcement-card h3 a {
-    color: var(--hub-navy);
-    text-decoration: none;
+  /* not on admin rows or the profile facts: htmx swaps those in place, and a row
+     rising from below after every Hide/Show click looks like a glitch */
+  .pg .club-grid > *,
+  .pg .announcement-feed > *,
+  .pg .management-row,
+  .pg .member-list li {
+    animation: pg-rise 0.45s ease-out both;
   }
-
-  .pg .announcement-excerpt {
-    margin: 0;
-    flex: 1;
-    color: var(--hub-muted);
-    font-size: 14px;
-    line-height: 1.55;
-    display: -webkit-box;
-    -webkit-line-clamp: 4; line-clamp: 4;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .pg .announcement-card-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin: auto -22px -22px;
-    padding: 12px 22px;
-    background: var(--hub-navy);
-    color: #fff;
-    font-size: 13px;
-  }
-
-  .pg .announcement-card-footer a {
-    color: #fff;
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .pg .announcement-card-footer a:hover { color: var(--hub-event); }
-
-  .pg .announcement-detail-page { gap: 16px; }
-
-  .pg .announcement-detail {
-    padding: 0;
-    overflow: hidden;
-  }
-
-  .pg .announcement-detail-head {
-    position: relative;
-    overflow: hidden;
-    padding: 32px;
-    background: var(--hub-tint);
-  }
-
-  .pg .announcement-detail-head::before {
-    content: "";
-    position: absolute;
-    right: -30px;
-    top: 10px;
-    width: 230px;
-    height: 218px;
-    background: var(--hub-logo-art) center / contain no-repeat;
-    pointer-events: none;
-  }
-
-  .pg .announcement-detail-head > * { position: relative; }
-
-  .pg .announcement-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .pg .announcement-byline {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 20px;
-  }
-
-  .pg .announcement-byline div { min-width: 0; }
-
-  .pg .announcement-byline strong { display: block; }
-
-  .pg .announcement-byline div span {
-    display: block;
-    color: var(--hub-muted);
-    font-size: 13px;
-  }
-
-  .pg .announcement-body {
-    max-width: 72ch;
-    padding: 28px 32px;
-    font-size: 16px;
-    line-height: 1.7;
-    white-space: pre-line;
-  }
-
-  .pg .announcement-club-link {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    padding: 20px 32px;
-    background: var(--hub-navy);
-    color: #fff;
-  }
-
-  .pg .announcement-club-link .eyebrow { color: var(--hub-event); margin-bottom: 6px; }
-
-  .pg .announcement-club-link h2 { color: #fff; font-size: 22px; }
-
-  .pg .announcement-club-link .button-secondary {
-    background: transparent;
-    color: #fff;
-    border-color: #fff;
-  }
-
-  .pg .announcement-club-link .button-secondary:hover {
-    background: #fff;
-    color: var(--hub-navy);
-  }
-
-  .pg .related-announcements {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .pg .related-announcements .page-heading.compact h2 { font-size: 22px; }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .pg .club-card,
-      .pg .announcement-card {
-        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-      }
-
-    .pg .club-card:hover,
-      .pg .announcement-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 12px 26px rgba(0, 37, 136, 0.1);
-        border-color: var(--hub-line-strong);
-      }
-
-    /* not on admin rows or the profile facts: htmx swaps those in place, and a row
-         rising from below after every Hide/Show click looks like a glitch */
-    .pg .club-grid > *,
-      .pg .announcement-feed > *,
-      .pg .management-row,
-      .pg .member-list li {
-        animation: pg-rise 0.45s ease-out both;
-      }
-  }
-
-  @media (max-width: 760px) {
-    .pg .club-grid,
-      .pg .announcement-feed,
-      .pg .compact-feed { grid-template-columns: 1fr; }
-
-    .pg .announcement-detail-head,
-      .pg .announcement-body,
-      .pg .announcement-club-link { padding-left: 22px; padding-right: 22px; }
-  }
-
-  @media (max-width: 600px) {
-    .pg .announcement-club-link .button-secondary { width: 100%; }
-  }
-
 }
 
-@layer theme {
-
-  .pg .announcement-card h2 a:hover,
-  .pg .announcement-card h3 a:hover { color: var(--hub-red); }
-
-  .pg .announcement-detail h1 {
-    margin-top: 16px;
-    max-width: 24ch;
-    font-size: clamp(30px, 4.4vw, 46px);
+@media (max-width: 760px) {
+  .pg .club-grid,
+  .pg .announcement-feed,
+  .pg .compact-feed {
+    grid-template-columns: 1fr;
   }
 
-  /* announcements list: one row per post, date column first */
-  .pg .announcement-feed { grid-template-columns: 1fr; gap: 12px; }
+  .pg .announcement-detail-head,
+  .pg .announcement-body,
+  .pg .announcement-club-link {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+}
 
+@media (max-width: 600px) {
+  .pg .announcement-club-link .button-secondary {
+    width: 100%;
+  }
+}
+
+.pg .announcement-card h2 a:hover,
+.pg .announcement-card h3 a:hover {
+  color: var(--hub-red);
+}
+
+.pg .announcement-detail h1 {
+  margin-top: 16px;
+  max-width: 24ch;
+  font-size: clamp(30px, 4.4vw, 46px);
+}
+
+/* announcements list: one row per post, date column first */
+.pg .announcement-feed {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.pg .announcement-feed .announcement-card {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-areas: "date top" "date title" "date text" "date link";
+  gap: 6px 28px;
+  align-content: start;
+  min-height: 0;
+  padding: 22px 28px 22px 0;
+}
+
+/* display: contents puts the footer's children into the card grid */
+.pg .announcement-feed .announcement-card-footer {
+  display: contents;
+}
+
+.pg .announcement-feed .date {
+  grid-area: date;
+  align-self: stretch;
+  margin: -22px 0;
+  padding: 22px 0 22px 24px;
+  border-right: 1px solid var(--hub-line);
+  color: var(--hub-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pg .announcement-feed .date b {
+  display: block;
+  font: 800 40px/1 "Onest", "Inter", sans-serif;
+  letter-spacing: -0.03em;
+  color: var(--navy);
+}
+
+.pg .announcement-feed .announcement-card-top {
+  grid-area: top;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.pg .announcement-feed .announcement-card h2 {
+  grid-area: title;
+  margin: 0;
+  font-size: 22px;
+  max-width: 40ch;
+}
+
+.pg .announcement-feed .announcement-excerpt {
+  grid-area: text;
+  max-width: 72ch;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.pg .announcement-feed .announcement-card-footer a {
+  grid-area: link;
+  justify-self: start;
+  margin-top: 4px;
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pg .announcement-feed .announcement-card-footer a:hover {
+  color: var(--red-dark);
+}
+
+/* red left edge on pinned posts */
+.pg .announcement-feed .announcement-card:has(.pinned-label) {
+  box-shadow: inset 4px 0 0 var(--red);
+}
+
+/* the "more posts" strip keeps the card layout */
+.pg .compact-feed {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.pg .compact-feed .announcement-card {
+  display: flex;
+  padding: 22px;
+}
+
+.pg .compact-feed .announcement-card-footer {
+  display: flex;
+}
+
+.pg .compact-feed .date {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+}
+
+.pg .compact-feed .date b {
+  display: inline;
+  font: inherit;
+  color: inherit;
+}
+
+@media (max-width: 860px) {
   .pg .announcement-feed .announcement-card {
-    display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    grid-template-areas:
-      "date top"
-      "date title"
-      "date text"
-      "date link";
-    gap: 6px 28px;
-    align-content: start;
-    min-height: 0;
-    padding: 22px 28px 22px 0;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 6px 16px;
+    padding-right: 18px;
   }
-
-  /* display: contents puts the footer's children into the card grid */
-  .pg .announcement-feed .announcement-card-footer { display: contents; }
 
   .pg .announcement-feed .date {
-    grid-area: date;
-    align-self: stretch;
-    margin: -22px 0;
-    padding: 22px 0 22px 24px;
-    border-right: 1px solid var(--hub-line);
-    color: var(--hub-muted);
-    font-size: 13px;
-    font-weight: 600;
+    padding-left: 16px;
   }
 
   .pg .announcement-feed .date b {
-    display: block;
-    font: 800 40px/1 "Onest", "Inter", sans-serif;
-    letter-spacing: -0.03em;
-    color: var(--navy);
+    font-size: 30px;
   }
-
-  .pg .announcement-feed .announcement-card-top { grid-area: top; justify-content: flex-start; gap: 10px; }
-
-  .pg .announcement-feed .announcement-card h2 { grid-area: title; margin: 0; font-size: 22px; max-width: 40ch; }
-
-  .pg .announcement-feed .announcement-excerpt { grid-area: text; max-width: 72ch; -webkit-line-clamp: 2; line-clamp: 2; }
-
-  .pg .announcement-feed .announcement-card-footer a {
-    grid-area: link;
-    justify-self: start;
-    margin-top: 4px;
-    color: var(--red);
-    font-size: 14px;
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .pg .announcement-feed .announcement-card-footer a:hover { color: var(--red-dark); }
-
-  /* red left edge on pinned posts */
-  .pg .announcement-feed .announcement-card:has(.pinned-label) { box-shadow: inset 4px 0 0 var(--red); }
-
-  /* the "more posts" strip keeps the card layout */
-  .pg .compact-feed { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-
-  .pg .compact-feed .announcement-card { display: flex; padding: 22px; }
-
-  .pg .compact-feed .announcement-card-footer { display: flex; }
-
-  .pg .compact-feed .date { margin: 0; padding: 0; border: 0; color: inherit; }
-
-  .pg .compact-feed .date b { display: inline; font: inherit; color: inherit; }
-
-  @media (max-width: 860px) {
-    .pg .announcement-feed .announcement-card { grid-template-columns: 76px minmax(0, 1fr); gap: 6px 16px; padding-right: 18px; }
-
-    .pg .announcement-feed .date { padding-left: 16px; }
-
-    .pg .announcement-feed .date b { font-size: 30px; }
-  }
-
 }
