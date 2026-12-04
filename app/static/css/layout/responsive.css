@@ -1,0 +1,26 @@
+@layer core {
+
+  @media (max-width: 600px) {
+    .card, .card.narrow { padding: 24px; }
+  }
+
+}
+
+@layer refine {
+
+  @media (max-width: 600px) {
+    .pg .card { padding: 18px; }
+  }
+
+}
+
+@layer theme {
+
+  @media (max-width: 760px) {
+    .pg .page-heading {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+  }
+
+}

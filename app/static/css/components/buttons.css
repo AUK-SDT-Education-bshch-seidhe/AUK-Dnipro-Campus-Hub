@@ -1,0 +1,226 @@
+@layer core {
+
+  nav a::after,
+  button.link::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 0;
+    height: 3px;
+    background: var(--red);
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+
+  nav a:hover::after, nav a.active::after, button.link:hover::after { transform: scaleX(1); }
+
+  button.link {
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0 14px;
+    font-weight: 600;
+    background: none;
+    border-radius: 0;
+  }
+
+  button.link:hover { background: none; }
+
+  button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--river);
+    outline-offset: 2px;
+  }
+
+  button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--red);
+    color: var(--white);
+    cursor: pointer;
+  }
+
+  button:hover { background: var(--red-dark); }
+
+  button:disabled { background: #eceff5; color: var(--muted); cursor: not-allowed; }
+
+  .button, .button-secondary, .button-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .button { background: var(--red); color: var(--white); }
+
+  .button:hover { background: var(--red-dark); color: var(--white); }
+
+  .button-secondary { background: var(--white); color: var(--navy); border: 1px solid var(--field-line); }
+
+  .button-secondary:hover { border-color: var(--navy); color: var(--navy); }
+
+  .button-danger { background: var(--error-bg); color: var(--red-dark); border: 1px solid #f1bec2; }
+
+  .button-danger:hover { background: #f8dadd; color: var(--red-dark); }
+
+  button.secondary { background: var(--white); color: var(--navy); border: 1px solid var(--field-line); }
+
+  button.secondary:hover { background: var(--page); }
+
+  .btn-danger {
+    height: 44px;
+    padding: 0 18px;
+    border: 1px solid #f1bec2;
+    border-radius: 8px;
+    background: var(--error-bg);
+    color: var(--red-dark);
+    font-weight: 700;
+  }
+
+  .btn-danger:hover { background: #f8dadd; color: var(--red-dark); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    nav a::after,
+      button.link::after { transition: transform 240ms ease; }
+
+    button:active,
+      .button:active,
+      .button-secondary:active,
+      .btn-danger:active { transform: translateY(1px) scale(0.985); }
+  }
+
+  @media (max-width: 760px) {
+    nav a,
+      nav button.link {
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        width: 100%;
+        min-width: 0;
+        padding: 8px 2px 0;
+        font-size: 10px;
+        line-height: 1.2;
+        text-align: center;
+        white-space: nowrap;
+        letter-spacing: -0.02em;
+      }
+
+    nav a::after,
+      nav button.link::after { top: 0; bottom: auto; left: 0; right: 0; }
+  }
+
+}
+
+@layer refine {
+
+  .pg a:focus-visible, .pg button:focus-visible {
+    outline: 3px solid var(--hub-river);
+    outline-offset: 2px;
+  }
+
+  .pg .page-heading .button, .pg .page-heading .button-secondary { align-self: center; }
+
+  .pg button,
+  .pg .button,
+  .pg .button-secondary,
+  .pg .button-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1.5px solid transparent;
+    background: var(--hub-navy);
+    color: #fff;
+    font: 700 14px/1 Inter, system-ui, sans-serif;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+  }
+
+  .pg button:hover { background: var(--hub-navy-deep); color: #fff; }
+
+  .pg .button { background: var(--hub-red); color: #fff; }
+
+  .pg .button-secondary,
+  .pg button.secondary {
+    background: #fff;
+    color: var(--hub-navy);
+    border-color: var(--hub-line-strong);
+  }
+
+  .pg .button-danger {
+    background: #fff;
+    color: var(--hub-red-ink);
+    border-color: #f3b9bc;
+  }
+
+  .pg .button-danger:hover {
+    background: var(--hub-red-bg);
+    border-color: var(--hub-red);
+    color: var(--hub-red-ink);
+  }
+
+  .pg button.link {
+    min-height: 0;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--hub-navy);
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .pg button.link:hover { background: transparent; color: var(--hub-red); }
+
+  .pg button:disabled,
+  .pg button:disabled:hover {
+    background: var(--hub-off-bg);
+    color: var(--hub-off);
+    border-color: var(--hub-off-bg);
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pg button:active,
+      .pg .button:active,
+      .pg .button-secondary:active,
+      .pg .button-danger:active {
+        transform: translateY(1px);
+      }
+  }
+
+  @media (max-width: 760px) {
+    .pg .page-heading .button,
+      .pg .page-heading .button-secondary { align-self: stretch; }
+  }
+
+}
+
+@layer theme {
+
+  .pg .button:hover { background: var(--hub-red-deep); color: #fff; }
+
+  .pg .button-secondary:hover,
+  .pg button.secondary:hover {
+    background: var(--hub-tint);
+    border-color: var(--hub-river);
+    color: var(--hub-navy);
+  }
+
+}

@@ -1,0 +1,89 @@
+@layer core {
+
+  .row-actions { display: flex; gap: 8px; }
+
+  .row-actions form { margin: 0; }
+
+  .row-actions button { height: 40px; padding: 0 16px; }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .row.compact { align-items: center; padding: 12px 0; }
+
+  .row-main { flex: 1 1 320px; min-width: 0; }
+
+  .row-main p { margin: 4px 0 0; }
+
+  .row-actions { display: flex; flex: 0 0 auto; align-items: flex-start; gap: 8px; }
+
+  form.inline.row-actions { flex-wrap: nowrap; }
+
+}
+
+@layer refine {
+
+  form.inline.row-actions select { flex: 0 0 160px; }
+
+  /* browsing pages */
+  .row-main h2 a { color: var(--navy); text-decoration: none; }
+
+  .pg .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    padding: 16px 0;
+    border-top: 1px solid var(--hub-line-soft);
+  }
+
+  .pg .row:first-of-type { border-top: 0; }
+
+  .pg .row.compact { align-items: center; padding: 14px 0; }
+
+  .pg .row-main { flex: 1 1 320px; min-width: 0; }
+
+  .pg .row-main p { margin: 4px 0 0; font-size: 14px; }
+
+  .pg .row-main .muted { font-size: 13px; }
+
+  .pg .row-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pg .row-actions form { margin: 0; }
+
+  .pg .row-actions button { min-width: 0; }
+
+  /* page headings: a button group stays on the right instead of taking half the row */
+  .pg .page-heading > .row-actions,
+  .pg .page-heading > form { flex: 0 0 auto; align-self: flex-end; }
+
+}
+
+@layer theme {
+
+  .row.compact h2 { margin: 0; }
+
+  .row-main h2 { margin: 0 0 4px; font-size: 18px; }
+
+  .row-main h2 a:hover { color: var(--red); text-decoration: underline; }
+
+  .pg .row-main h2 { font-size: 17px; margin: 0 0 4px; }
+
+  .pg .row-main h3 { font-size: 17px; margin: 0; }
+
+  .pg .row-main h3 a { color: var(--hub-navy); text-decoration: none; }
+
+}

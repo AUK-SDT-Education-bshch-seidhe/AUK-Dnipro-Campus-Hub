@@ -1,0 +1,44 @@
+@layer core {
+
+  .form-page { max-width: 760px; margin: 0 auto; }
+
+}
+
+@layer refine {
+
+  .pg .form-page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* form pages: a flex item with auto margins shrinks to its content, so give it the full 760px */
+  .pg > .form-page { width: 100%; }
+
+  .form-page .form-actions { flex-wrap: nowrap; }
+
+  .form-page .form-actions > a { flex: none; }
+
+  .form-page .form-actions button { flex: 1 1 auto; width: auto; }
+
+  /* every form page looks the same: same padding, red main button, buttons of one height */
+  .pg > .form-page { padding: 40px; }
+
+  .form-page .form-actions > a,
+  .form-page .form-actions button { height: 48px; }
+
+  .form-page .form-actions button[type="submit"] { background: var(--hub-red); border-color: var(--hub-red); color: #fff; }
+
+  .form-page .form-actions button[type="submit"]:hover { background: var(--hub-red-deep); }
+
+  @media (max-width: 600px) {
+    .pg > .form-page { padding: 24px; }
+  }
+
+}
+
+@layer theme {
+
+  .pg .form-page .page-heading { margin: 0; }
+
+}
