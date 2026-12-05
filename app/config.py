@@ -4,6 +4,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# shown in the README, so app.seed refuses it for a database that isn't local
+DEFAULT_SEED_PASSWORD = "campus123"
+
 
 class Settings(BaseSettings):
     database_url: str
@@ -20,6 +23,9 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     mail_from: str = "Campus Hub <no-reply@auk.edu.ua>"
+
+    # demo accounts from app.seed
+    seed_password: str = DEFAULT_SEED_PASSWORD
 
     # production: link one css/bundle.css built by `python -m app.build_css` instead of every module
     css_bundle: bool = False

@@ -1,22 +1,23 @@
 """Demo data for local testing and the review: python -m app.seed
 
 Safe to run again: rows that already exist are left alone.
-All demo accounts use the password in SEED_PASSWORD.
+All demo accounts use the password in SEED_PASSWORD (pass your own when seeding a public server).
 """
+import sys
 from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.config import DEFAULT_SEED_PASSWORD, settings
 from app.database import SessionLocal
 from app.models import (Announcement, Club, ClubCategory, ClubMembership, ClubStatus, Course,
                         CourseMeeting, Event, EventRegistration, MembershipStatus, Notification,
                         NotificationKind, RegistrationStatus, Role, TimetableEntry, User, UserRole)
 from app.security import hash_password
 
-SEED_PASSWORD = "campus123"
+SEED_PASSWORD = settings.seed_password
 # event times are written as campus wall-clock time
 CAMPUS_TZ = ZoneInfo(settings.campus_timezone)
 
@@ -157,7 +158,16 @@ def seed(session: Session) -> None:
     session.commit()
 
 
+def refuse_public_default_password() -> None:
+    url = settings.database_url.lower()
+    is_local = "localhost" in url or "127.0.0.1" in url
+    if not is_local and SEED_PASSWORD == DEFAULT_SEED_PASSWORD:
+        sys.exit("This database isn't local and SEED_PASSWORD is the public default. "
+                 "Run: env SEED_PASSWORD=<password> python -m app.seed")
+
+
 if __name__ == "__main__":
+    refuse_public_default_password()
     with SessionLocal() as session:
         seed(session)
     print(f"Seeded. Log in as student@, leader@, staff@ or admin@{settings.allowed_email_domain}, "

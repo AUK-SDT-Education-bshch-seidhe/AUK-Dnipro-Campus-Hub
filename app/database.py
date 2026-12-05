@@ -12,7 +12,8 @@ NAMING_CONVENTION = {
     "pk": "pk_%(table_name)s",
 }
 
-engine = create_engine(settings.database_url)
+# pre_ping: a hosted database (Neon) closes idle connections, so check one before using it
+engine = create_engine(settings.database_url, pool_pre_ping=True)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
