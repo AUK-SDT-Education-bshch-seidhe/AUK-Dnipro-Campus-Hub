@@ -58,8 +58,8 @@ def at(days: int, hour: int, minute: int = 0) -> datetime:
 
 
 def days_until_saturday() -> int:
-    # 0 when today is Saturday
-    return (5 - datetime.now(CAMPUS_TZ).weekday()) % 7
+    # 1..7: never today, so the party can't come before "Career Fair Prep" (tomorrow) in the tests
+    return (4 - datetime.now(CAMPUS_TZ).weekday()) % 7 + 1
 
 
 def event(session: Session, title: str, creator: User, club: Club | None, location: str,
