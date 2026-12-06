@@ -15,14 +15,16 @@ class Settings(BaseSettings):
     allowed_email_domain: str
     campus_timezone: str = "Europe/Kyiv"
 
-    # password reset emails; with no SMTP_HOST the link is written to the server log instead
+    # emails go through Brevo's API if BREVO_API_KEY is set, else SMTP if SMTP_HOST is set,
+    # else they are written to the server log
     app_url: str = "http://127.0.0.1:8000"
     reset_token_minutes: int = 30
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
-    mail_from: str = "Campus Hub <no-reply@auk.edu.ua>"
+    mail_from: str = "Dnipro Campus Hub <no-reply@auk.edu.ua>"
+    brevo_api_key: str = ""
 
     # demo accounts from app.seed
     seed_password: str = DEFAULT_SEED_PASSWORD
