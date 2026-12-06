@@ -1,3 +1,4 @@
+import html
 import json
 import logging
 import smtplib
@@ -12,18 +13,19 @@ log = logging.getLogger("uvicorn.error")
 BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 
 
-def send_mail(to: str, subject: str, text: str) -> None:
+def send_mail(to: str, subject: str, text: str, html_body: str | None = None) -> None:
     # the first way that is configured wins: Brevo's HTTP API (Render free blocks SMTP ports),
-    # an SMTP server (our own server later), or the log (local development)
+    # an SMTP server (our own server later), or the log (local development).
+    # text is always sent too: mail apps that don't show HTML fall back to it
     if settings.brevo_api_key:
-        send_with_brevo(to, subject, text)
+        send_with_brevo(to, subject, text, html_body)
     elif settings.smtp_host:
-        send_with_smtp(to, subject, text)
+        send_with_smtp(to, subject, text, html_body)
     else:
         log.info("Email to %s: %s\n%s", to, subject, text)
 
 
-def send_with_brevo(to: str, subject: str, text: str) -> None:
+def send_with_brevo(to: str, subject: str, text: str, html_body: str | None = None) -> None:
     sender_name, sender_email = parseaddr(settings.mail_from)
     data = {
         "sender": {"name": sender_name, "email": sender_email},
@@ -31,6 +33,8 @@ def send_with_brevo(to: str, subject: str, text: str) -> None:
         "subject": subject,
         "textContent": text,
     }
+    if html_body:
+        data["htmlContent"] = html_body
     headers = {
         "api-key": settings.brevo_api_key,
         "Content-Type": "application/json",
@@ -42,12 +46,14 @@ def send_with_brevo(to: str, subject: str, text: str) -> None:
             raise RuntimeError(f"Brevo API returned status {response.status}: {response.read().decode('utf-8')}")
 
 
-def send_with_smtp(to: str, subject: str, text: str) -> None:
+def send_with_smtp(to: str, subject: str, text: str, html_body: str | None = None) -> None:
     message = EmailMessage()
     message["Subject"] = subject
     message["From"] = settings.mail_from
     message["To"] = to
     message.set_content(text)
+    if html_body:
+        message.add_alternative(html_body, subtype="html")
     with smtplib.SMTP(settings.smtp_host, settings.smtp_port) as smtp:
         smtp.starttls()
         if settings.smtp_user:
@@ -56,15 +62,24 @@ def send_with_smtp(to: str, subject: str, text: str) -> None:
 
 
 def send_reset_link(email: str, url: str) -> None:
-    send_mail(
-        email,
-        "Reset your Dnipro Campus Hub password",
+    minutes = settings.reset_token_minutes
+    text = (
         "Hi,\n\n"
         "We got a request to reset the password for your Dnipro Campus Hub account.\n\n"
         "To choose a new password, open this link:\n"
         f"{url}\n\n"
-        f"The link works for {settings.reset_token_minutes} minutes and only once.\n\n"
+        f"The link works for {minutes} minutes and only once.\n\n"
         "Didn't ask for this? You can safely ignore this email. Your password won't change.\n\n"
         "Best,\n"
-        "The Dnipro Campus Hub team",
+        "The Dnipro Campus Hub team"
     )
+    link = html.escape(url)
+    html_body = (
+        "<p>Hi,</p>"
+        "<p>We got a request to reset the password for your Dnipro Campus Hub account.</p>"
+        f'<p>To choose a new password, open this <a href="{link}">link</a>.</p>'
+        f"<p>The link works for {minutes} minutes and only once.</p>"
+        "<p>Didn't ask for this? You can safely ignore this email. Your password won't change.</p>"
+        "<p>Best,<br>The Dnipro Campus Hub team</p>"
+    )
+    send_mail(email, "Reset your Dnipro Campus Hub password", text, html_body)

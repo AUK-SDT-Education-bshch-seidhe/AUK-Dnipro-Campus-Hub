@@ -59,3 +59,15 @@ def test_brevo_request(monkeypatch):
         "textContent": "Body text",
     }
     assert timeout  # a hung API must not hang the worker forever
+
+
+def test_reset_email_has_a_clickable_link(monkeypatch):
+    monkeypatch.setattr(settings, "brevo_api_key", "test-key")
+    sent = catch_requests(monkeypatch)
+
+    mailer.send_reset_link("student@auk.edu.ua", "https://hub.test/reset-password?token=a&b")
+
+    body = json.loads(sent[0][0].data)
+    # the HTML version hides the URL behind the word "link", the text version keeps it for plain mail apps
+    assert '<a href="https://hub.test/reset-password?token=a&amp;b">link</a>' in body["htmlContent"]
+    assert "https://hub.test/reset-password?token=a&b" in body["textContent"]
