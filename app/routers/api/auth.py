@@ -4,6 +4,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from app.database import get_session
+from app.deps import get_login
 from app.config import settings
 from app.mailer import send_password_changed, send_reset_link, send_verification_link
 from app.schemas.auth import EmailIn, MessageOut, RegisterIn, ResetPasswordIn, TokenIn, TokenOut
@@ -11,6 +12,8 @@ from app.schemas.users import UserOut
 from app.security import create_access_token
 from app.services.email_verification import confirm_email, verification_url
 from app.services.password_reset import request_reset, reset_password
+from app.errors import NotAuthenticated
+from app.services.sessions import Login, end_all_sessions, end_session, refresh
 from app.services.users import authenticate, create_user
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -45,6 +48,32 @@ def login(
         return JSONResponse({"detail": "Confirm your email first. We sent a new link."},
                             status_code=status.HTTP_403_FORBIDDEN)
     return TokenOut(access_token=create_access_token(user.id))
+
+
+@router.post("/refresh", response_model=TokenOut)
+def refresh_token(login: Login | None = Depends(get_login)):
+    """A new token for the same login while the old one still works. The app calls this when
+    the token is older than a day, so an active user isn't logged out. 401 if the token is no good."""
+    if login is None:
+        raise NotAuthenticated
+    return TokenOut(access_token=refresh(login.token))
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(login: Login | None = Depends(get_login), session: Session = Depends(get_session)):
+    """End this login: the token and every refreshed copy of it stop working."""
+    if login is None:
+        raise NotAuthenticated
+    end_session(session, login.token)
+
+
+@router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT)
+def logout_all(login: Login | None = Depends(get_login), session: Session = Depends(get_session)):
+    """Log out on every device, this one too, e.g. after losing a phone."""
+    if login is None:
+        raise NotAuthenticated
+    end_all_sessions(login.user)
+    session.commit()
 
 
 @router.post("/verify-email", status_code=status.HTTP_204_NO_CONTENT)

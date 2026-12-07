@@ -90,16 +90,13 @@ def error_page(request: Request, status_code: int, detail: str):
 
 def _cookie_user(request: Request):
     # so the error page keeps the logged-in menu; imported here because app.deps imports this module
-    from sqlalchemy.orm import selectinload
-
     from app.database import SessionLocal
     from app.deps import COOKIE_NAME
-    from app.models import User
-    from app.security import decode_access_token
+    from app.services.sessions import check_token
 
     token = request.cookies.get(COOKIE_NAME)
-    user_id = decode_access_token(token) if token else None
-    if user_id is None:
+    if not token:
         return None
     with SessionLocal() as session:
-        return session.get(User, user_id, options=[selectinload(User.roles)])
+        login = check_token(session, token)
+        return login.user if login else None

@@ -9,6 +9,13 @@
     <h2 id="danger-title">Danger zone</h2>
     <div class="danger-row">
       <div class="danger-copy">
+        <h3>Log out of all devices</h3>
+        <p class="muted">Ends every login, this one too. Use it if you lost a phone or logged in on a shared computer.</p>
+      </div>
+      <button type="button" class="button-danger" data-dialog-open="logout-everywhere">Log out everywhere</button>
+    </div>
+    <div class="danger-row">
+      <div class="danger-copy">
         <h3>Delete account</h3>
         <p class="muted">Your personal data is permanently erased. Posts you made stay, signed "Deleted user".</p>
         {% for reason in blockers %}<p class="blocked">{{ reason }}</p>{% endfor %}
@@ -18,6 +25,10 @@
       {% endif %}
     </div>
   </section>
+
+  {% call danger_dialog("logout-everywhere", "Log out of all devices?", "/profile/logout-everywhere", "Log out everywhere") %}
+    <p>You will be logged out on every phone and computer, including this one. Log in again with your password.</p>
+  {% endcall %}
 
   {% if not blockers %}
     {% call danger_dialog("delete-account", "Delete your account?", "/profile/delete", "Delete my account",

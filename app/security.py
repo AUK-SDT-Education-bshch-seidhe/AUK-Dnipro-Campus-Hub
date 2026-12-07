@@ -1,3 +1,5 @@
+import secrets
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import bcrypt
@@ -36,9 +38,42 @@ def decode_token(token: str, purpose: str) -> int | None:
     return int(payload["sub"])
 
 
-def create_access_token(user_id: int) -> str:
-    return create_token(user_id, ACCESS, timedelta(minutes=settings.jwt_expire_minutes))
+@dataclass
+class AccessToken:
+    user_id: int
+    session_id: str  # the same for every token of one login, so logout can end all of them
+    issued_at: datetime
+    auth_time: datetime  # when the user typed the password; doesn't change on refresh
 
 
-def decode_access_token(token: str) -> int | None:
-    return decode_token(token, ACCESS)
+def create_access_token(user_id: int, session_id: str | None = None, auth_time: datetime | None = None) -> str:
+    """A new login if session_id is None, otherwise a fresh token for the same login."""
+    now = datetime.now(UTC).replace(microsecond=0)
+    auth_time = auth_time or now
+    # a token lives session_days, but never past the hard limit counted from the login
+    expires = min(now + timedelta(days=settings.session_days), auth_time + timedelta(days=settings.session_max_days))
+    payload = {
+        "sub": str(user_id),
+        "purpose": ACCESS,
+        "sid": session_id or secrets.token_hex(16),
+        "iat": int(now.timestamp()),
+        "auth_time": int(auth_time.timestamp()),
+        "exp": int(expires.timestamp()),
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm=ALGORITHM)
+
+
+def decode_access_token(token: str) -> AccessToken | None:
+    try:
+        payload = jwt.decode(token, settings.jwt_secret, algorithms=[ALGORITHM],
+                             options={"require": ["exp", "sub", "sid", "iat", "auth_time"]})
+    except jwt.InvalidTokenError:
+        return None
+    if payload.get("purpose") != ACCESS:
+        return None
+    return AccessToken(
+        user_id=int(payload["sub"]),
+        session_id=payload["sid"],
+        issued_at=datetime.fromtimestamp(payload["iat"], UTC),
+        auth_time=datetime.fromtimestamp(payload["auth_time"], UTC),
+    )

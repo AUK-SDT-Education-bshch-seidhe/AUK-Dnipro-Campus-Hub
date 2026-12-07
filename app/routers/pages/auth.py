@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_session
-from app.deps import COOKIE_NAME, get_optional_user
+from app.deps import COOKIE_NAME, get_login, get_optional_user, set_login_cookie
 from app.models import User
 from app.routers.pages.common import error_messages
 from app.mailer import send_password_changed, send_reset_link, send_verification_link
@@ -13,6 +13,7 @@ from app.schemas.auth import NewPasswordIn, RegisterIn
 from app.security import create_access_token
 from app.services.email_verification import InvalidVerifyLink, confirm_email, verification_url
 from app.services.password_reset import InvalidResetLink, find_reset_token, request_reset, reset_password
+from app.services.sessions import Login, end_session
 from app.services.users import EmailTakenError, authenticate, create_user
 from app.templating import templates
 
@@ -21,13 +22,7 @@ router = APIRouter(include_in_schema=False)
 
 def logged_in_redirect(user: User, to: str = "/announcements") -> RedirectResponse:
     response = RedirectResponse(to, status.HTTP_303_SEE_OTHER)
-    response.set_cookie(
-        COOKIE_NAME,
-        create_access_token(user.id),
-        max_age=settings.jwt_expire_minutes * 60,
-        httponly=True,
-        samesite="lax",
-    )
+    set_login_cookie(response, create_access_token(user.id))
     return response
 
 
@@ -75,6 +70,7 @@ def register_submit(
 LOGIN_NOTICES = {
     "verified": "Your email is confirmed. You can log in now.",
     "reset": "Your password is changed. Log in with the new one.",
+    "logged_out": "You are logged out on all devices.",
 }
 
 
@@ -184,7 +180,10 @@ def reset_password_submit(
 
 
 @router.post("/logout")
-def logout():
+def logout(login: Login | None = Depends(get_login), session: Session = Depends(get_session)):
+    # deleting the cookie isn't enough: a copied token would still work until it expires
+    if login:
+        end_session(session, login.token)
     response = RedirectResponse("/login", status.HTTP_303_SEE_OTHER)
     response.delete_cookie(COOKIE_NAME)
     return response

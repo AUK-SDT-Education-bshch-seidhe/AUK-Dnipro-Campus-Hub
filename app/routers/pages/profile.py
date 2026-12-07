@@ -4,13 +4,14 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.database import get_session
-from app.deps import COOKIE_NAME, get_optional_user
+from app.deps import COOKIE_NAME, get_current_user, get_optional_user
 from app.mailer import send_account_deleted
 from app.models import User
 from app.routers.pages.common import error_messages
 from app.schemas.users import UserUpdate
 from app.security import verify_password
 from app.services.account_deletion import delete_account, deletion_blockers
+from app.services.sessions import end_all_sessions
 from app.services.users import update_profile
 from app.templating import templates
 
@@ -61,6 +62,15 @@ def profile_submit(
     return templates.TemplateResponse(
         request, "_profile_card.html", {"user": user, "errors": errors, "saved": saved}
     )
+
+
+@router.post("/profile/logout-everywhere")
+def logout_everywhere(user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    end_all_sessions(user)
+    session.commit()
+    response = RedirectResponse("/login?done=logged_out", status.HTTP_303_SEE_OTHER)
+    response.delete_cookie(COOKIE_NAME)
+    return response
 
 
 @router.post("/profile/delete")

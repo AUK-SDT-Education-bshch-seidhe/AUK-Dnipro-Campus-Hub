@@ -11,7 +11,11 @@ DEFAULT_SEED_PASSWORD = "campus123"
 class Settings(BaseSettings):
     database_url: str
     jwt_secret: str
-    jwt_expire_minutes: int = 60
+    # a login lasts session_days without activity; while the user is active the token is renewed
+    # once every session_refresh_hours, but never past session_max_days from the login
+    session_days: int = 7
+    session_refresh_hours: int = 24
+    session_max_days: int = 30
     allowed_email_domain: str
     campus_timezone: str = "Europe/Kyiv"
 

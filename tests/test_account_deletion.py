@@ -6,7 +6,7 @@ from app.models import (Announcement, Club, ClubMembership, ClubStatus, Event, E
                         Role, TimetableEntry, User, UserRole)
 from app.seed import SEED_PASSWORD
 from app.services.admin import search_users
-from tests.conftest import email, log_in
+from tests.conftest import log_in
 
 
 def delete_form(user: User, **changes) -> dict:

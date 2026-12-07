@@ -9,6 +9,7 @@ from app.config import settings
 from app.errors import ValidationFailed
 from app.models import PasswordResetToken, User
 from app.security import hash_password
+from app.services.sessions import end_all_sessions
 
 
 class InvalidResetLink(ValidationFailed):
@@ -52,6 +53,8 @@ def reset_password(session: Session, token: str, new_password: str) -> User:
     reset_token = find_reset_token(session, token)
     user = reset_token.user
     user.password_hash = hash_password(new_password)
+    # whoever knew the old password may still be logged in somewhere
+    end_all_sessions(user)
     # the row stays, marked used, so the same link can't be used twice
     reset_token.used_at = datetime.now(UTC)
     # the link came to this mailbox, so the email is proven too

@@ -1,12 +1,13 @@
-from fastapi import Depends, Request
+from fastapi import Depends, Request, Response
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_session
 from app.errors import Forbidden, NotAuthenticated
 from app.models import Role, User
 from app.permissions import has_role
-from app.security import decode_access_token
+from app.services.sessions import Login, check_token, needs_refresh, refresh
 
 # no header is fine here, the token may come from the cookie
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
@@ -14,19 +15,29 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=Fals
 COOKIE_NAME = "access_token"
 
 
-def get_optional_user(
+def set_login_cookie(response: Response, token: str) -> None:
+    response.set_cookie(COOKIE_NAME, token, max_age=settings.session_days * 24 * 3600,
+                        httponly=True, samesite="lax")
+
+
+def get_login(
     request: Request,
     token: str | None = Depends(oauth2_scheme),
     session: Session = Depends(get_session),
-) -> User | None:
+) -> Login | None:
     # header for API clients, cookie for the HTML pages
+    from_cookie = token is None
     token = token or request.cookies.get(COOKIE_NAME)
-    user_id = decode_access_token(token) if token else None
-    user = session.get(User, user_id) if user_id else None
-    # a deleted account's old sessions on other devices stop working too
-    if user is None or user.deleted_at is not None:
-        return None
-    return user
+    login = check_token(session, token) if token else None
+    # an active user stays logged in: main.py puts this fresh token into the cookie.
+    # API clients call /api/auth/refresh themselves
+    if login and from_cookie and needs_refresh(login.token):
+        request.state.fresh_token = refresh(login.token)
+    return login
+
+
+def get_optional_user(login: Login | None = Depends(get_login)) -> User | None:
+    return login.user if login else None
 
 
 def get_current_user(user: User | None = Depends(get_optional_user)) -> User:

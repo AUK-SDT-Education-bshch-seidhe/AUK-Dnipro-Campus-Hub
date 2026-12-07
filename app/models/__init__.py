@@ -3,4 +3,4 @@ from app.models.clubs import Club, ClubCategory, ClubMembership, ClubStatus, Mem
 from app.models.courses import Course, CourseMeeting, TimetableEntry
 from app.models.events import Event, EventRegistration, EventStatus, RegistrationStatus
 from app.models.notifications import Notification, NotificationKind
-from app.models.users import PasswordResetToken, Role, User, UserRole
+from app.models.users import PasswordResetToken, RevokedSession, Role, User, UserRole

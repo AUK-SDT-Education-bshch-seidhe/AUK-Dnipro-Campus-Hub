@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_session
+from app.deps import COOKIE_NAME, set_login_cookie
 from app.errors import register_error_handlers
 from app.log_filters import HideTokens
 from app.routers.api import admin as api_admin
@@ -38,6 +39,17 @@ async def no_referrer(request: Request, call_next):
     # pages with a token in the URL load fonts and scripts from other sites: don't send them the URL
     response = await call_next(request)
     response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+@app.middleware("http")
+async def keep_session_alive(request: Request, call_next):
+    # app.deps.get_login leaves a fresh token here when the cookie is more than a day old
+    response = await call_next(request)
+    token = getattr(request.state, "fresh_token", None)
+    # skip if the route set or deleted the cookie itself (login, logout, account deletion)
+    sets_cookie = any(h.startswith(f"{COOKIE_NAME}=") for h in response.headers.getlist("set-cookie"))
+    if token and not sets_cookie:
+        set_login_cookie(response, token)
     return response
 
 # JSON API under /api, HTML pages everywhere else
