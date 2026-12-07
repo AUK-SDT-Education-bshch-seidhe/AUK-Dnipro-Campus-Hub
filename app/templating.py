@@ -31,6 +31,7 @@ CSS_MODULES = [
     "components/rows",
     "components/water",
     "components/steps",
+    "components/danger",
     "pages/auth",
     "pages/landing",
     "pages/profile",

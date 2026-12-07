@@ -128,3 +128,23 @@ def send_password_changed(email: str) -> None:
         "<p>Best,<br>The Dnipro Campus Hub team</p>"
     )
     send_mail(email, "Your Dnipro Campus Hub password was changed", text, html_body)
+
+
+def send_account_deleted(email: str) -> None:
+    text = (
+        "Hi,\n\n"
+        "Your Dnipro Campus Hub account was deleted, as you asked. "
+        "Your name, email and memberships are gone. Posts you made are now signed \"Deleted user\".\n\n"
+        "If you want to come back, you can register again with this email. You will start with a new account.\n\n"
+        "Best,\n"
+        "The Dnipro Campus Hub team"
+    )
+    html_body = (
+        "<p>Hi,</p>"
+        "<p>Your Dnipro Campus Hub account was deleted, as you asked. "
+        "Your name, email and memberships are gone. Posts you made are now signed \"Deleted user\".</p>"
+        "<p>If you want to come back, you can register again with this email. "
+        "You will start with a new account.</p>"
+        "<p>Best,<br>The Dnipro Campus Hub team</p>"
+    )
+    send_mail(email, "Your Dnipro Campus Hub account was deleted", text, html_body)

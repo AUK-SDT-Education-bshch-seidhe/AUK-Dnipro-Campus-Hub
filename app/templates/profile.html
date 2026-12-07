@@ -1,7 +1,43 @@
 {% extends "base.html" %}
+{% from "_danger.html" import danger_dialog %}
 {% block title %}Profile{% endblock %}
 {% block content %}
 <div class="profile-page pg">
   {% include "_profile_card.html" %}
+
+  <section class="card danger-box" aria-labelledby="danger-title">
+    <h2 id="danger-title">Danger zone</h2>
+    <div class="danger-row">
+      <div class="danger-copy">
+        <h3>Delete account</h3>
+        <p class="muted">Your personal data is permanently erased. Posts you made stay, signed "Deleted user".</p>
+        {% for reason in blockers %}<p class="blocked">{{ reason }}</p>{% endfor %}
+      </div>
+      {% if not blockers %}
+        <button type="button" class="button-danger" data-dialog-open="delete-account">Delete account</button>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if not blockers %}
+    {% call danger_dialog("delete-account", "Delete your account?", "/profile/delete", "Delete my account",
+                          open=delete_errors|length > 0, errors=delete_errors) %}
+      <p>This can't be undone. Here is what happens:</p>
+      <ul class="danger-list">
+        <li>Your name, email, program and password are erased.</li>
+        <li>You leave all your clubs. Your places at upcoming events go to the waitlist.</li>
+        <li>Your timetable and notifications are deleted.</li>
+        <li>Events and announcements you posted stay, signed "Deleted user".</li>
+        <li>If you register again with the same email, you start with a new, empty account.</li>
+      </ul>
+      <label class="check"><input type="checkbox" name="understood" value="yes" required> I understand that my account will be permanently deleted.</label>
+      <label>To confirm, type your email <b class="confirm-text">{{ user.email }}</b>
+        <input name="email" type="email" autocomplete="off" spellcheck="false" required data-confirm-text="{{ user.email }}">
+      </label>
+      <label>Password
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+    {% endcall %}
+  {% endif %}
 </div>
 {% endblock %}

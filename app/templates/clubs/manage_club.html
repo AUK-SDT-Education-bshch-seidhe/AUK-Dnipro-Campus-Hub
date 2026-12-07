@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_danger.html" import danger_dialog %}
 {% block title %}Manage {{ club.name }}{% endblock %}
 {% block content %}
 <div class="manage-page pg">
@@ -119,14 +120,46 @@
     {% endif %}
   </section>
 
-  <section class="card danger-zone">
-    <div>
-      <h2>Delete club</h2>
-      <p class="muted">This permanently removes the club and all membership records.</p>
+  {% set candidates = members | rejectattr("user_id", "equalto", club.leader_id) | list %}
+  <section class="card danger-box" aria-labelledby="danger-title">
+    <h2 id="danger-title">Danger zone</h2>
+    <div class="danger-row">
+      <div class="danger-copy">
+        <h3>Transfer leadership</h3>
+        <p class="muted">Hand the club to one of its members. You stay in the club as a member.</p>
+      </div>
+      {% if candidates %}
+        <button type="button" class="button-danger" data-dialog-open="transfer-club">Transfer</button>
+      {% else %}
+        <p class="muted">The club needs at least one member first.</p>
+      {% endif %}
     </div>
-    <form method="post" action="/clubs/{{ club.id }}/delete" onsubmit="return confirm('Delete this club permanently?');">
-      <button type="submit" class="button-danger">Delete club</button>
-    </form>
+    <div class="danger-row">
+      <div class="danger-copy">
+        <h3>Delete club</h3>
+        <p class="muted">This permanently removes the club and all membership records.</p>
+      </div>
+      <button type="button" class="button-danger" data-dialog-open="delete-club">Delete club</button>
+    </div>
   </section>
+
+  {% if candidates %}
+    {% call danger_dialog("transfer-club", "Transfer " ~ club.name ~ "?", "/clubs/" ~ club.id ~ "/transfer",
+                          "Transfer leadership", confirm=club.name) %}
+      <p>The new leader manages members, events and announcements. You lose these rights and stay in the club as a member.</p>
+      <label>New leader
+        <select name="member_id" required>
+          {% for membership in candidates %}
+            <option value="{{ membership.user_id }}">{{ membership.user.full_name }} · {{ membership.user.email }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    {% endcall %}
+  {% endif %}
+
+  {% call danger_dialog("delete-club", "Delete " ~ club.name ~ "?", "/clubs/" ~ club.id ~ "/delete",
+                        "Delete this club", confirm=club.name) %}
+    <p>This can't be undone. The club, its members and its join requests are permanently removed.</p>
+  {% endcall %}
 </div>
 {% endblock %}

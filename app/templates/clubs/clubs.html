@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_danger.html" import danger_dialog %}
 {% from "clubs/_request_steps.html" import request_steps %}
 {% block title %}Clubs{% endblock %}
 
@@ -40,9 +41,11 @@
           <div class="request-actions">
             <a class="request-link" href="/clubs/{{ club.id }}">{{ "Open your club" if state == "approved" else "View request" }} <span aria-hidden="true">→</span></a>
             {% if state == "rejected" %}
-              <form method="post" action="/clubs/{{ club.id }}/withdraw" onsubmit="return confirm('Withdraw this request? The name {{ club.name|e }} becomes free again.');">
-                <button type="submit" class="button-secondary">Withdraw request</button>
-              </form>
+              <button type="button" class="button-secondary" data-dialog-open="withdraw-{{ club.id }}">Withdraw request</button>
+              {% call danger_dialog("withdraw-" ~ club.id, "Withdraw " ~ club.name ~ "?", "/clubs/" ~ club.id ~ "/withdraw",
+                                    "Withdraw request") %}
+                <p>The request leaves your list and the name {{ club.name }} becomes free again. You can propose the club again with changes.</p>
+              {% endcall %}
             {% endif %}
           </div>
         </article>

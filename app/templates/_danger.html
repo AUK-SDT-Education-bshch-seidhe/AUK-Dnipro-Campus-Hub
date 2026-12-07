@@ -1,0 +1,20 @@
+{# A Danger zone action: a button that opens a dialog with the final confirmation.
+   confirm: text the user must type (a club name, an event title); the server checks it too. #}
+{% macro danger_dialog(id, title, action, button, confirm=None, confirm_label=None, open=False, errors=()) %}
+<dialog id="{{ id }}" class="danger-dialog" aria-labelledby="{{ id }}-title" {% if open %}data-open-on-load{% endif %}>
+  <form method="post" action="{{ action }}" class="danger-dialog-form">
+    <h2 id="{{ id }}-title">{{ title }}</h2>
+    {% if errors %}<ul class="errors" role="alert">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {{ caller() }}
+    {% if confirm %}
+      <label>{{ confirm_label or "To confirm, type" }} <b class="confirm-text">{{ confirm }}</b>
+        <input name="confirm" autocomplete="off" spellcheck="false" required data-confirm-text="{{ confirm }}">
+      </label>
+    {% endif %}
+    <div class="danger-dialog-actions">
+      <button type="button" class="button-secondary" data-dialog-close>Cancel</button>
+      <button type="submit" class="button-danger">{{ button }}</button>
+    </div>
+  </form>
+</dialog>
+{% endmacro %}

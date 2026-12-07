@@ -116,14 +116,40 @@ def edit_club(
     return back_to(f"/clubs/{club_id}")
 
 
+def check_typed_name(typed: str, name: str) -> None:
+    # the dialog checks this too; the server decides, in case the page was bypassed
+    if typed.strip() != name.strip():
+        raise ValidationFailed(f"To confirm, type the club name exactly: {name}")
+
+
 @router.post("/{club_id}/delete")
 def remove_club(
     club_id: int,
+    confirm: str = Form(""),
     session: Session = Depends(get_session),
     user: User = Depends(get_current_user),
 ):
+    club = service.get_club_or_404(session, club_id)
+    ensure_club_leader(user, club)
+    check_typed_name(confirm, club.name)
     service.delete_club(session, user, club_id)
     return back_to("/clubs")
+
+
+@router.post("/{club_id}/transfer")
+def transfer_club(
+    club_id: int,
+    member_id: int = Form(...),
+    confirm: str = Form(""),
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
+    club = service.get_club_or_404(session, club_id)
+    ensure_club_leader(user, club)
+    check_typed_name(confirm, club.name)
+    service.transfer_leadership(session, user, club_id, member_id)
+    # the old leader no longer manages the club
+    return back_to(f"/clubs/{club_id}")
 
 
 @router.post("/{club_id}/withdraw")

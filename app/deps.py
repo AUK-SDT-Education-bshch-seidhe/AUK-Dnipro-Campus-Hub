@@ -22,7 +22,11 @@ def get_optional_user(
     # header for API clients, cookie for the HTML pages
     token = token or request.cookies.get(COOKIE_NAME)
     user_id = decode_access_token(token) if token else None
-    return session.get(User, user_id) if user_id else None
+    user = session.get(User, user_id) if user_id else None
+    # a deleted account's old sessions on other devices stop working too
+    if user is None or user.deleted_at is not None:
+        return None
+    return user
 
 
 def get_current_user(user: User | None = Depends(get_optional_user)) -> User:

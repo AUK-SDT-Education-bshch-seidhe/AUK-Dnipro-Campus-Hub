@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Account deleted{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  {% include "_auth_intro.html" %}
+  <div class="auth-panel">
+    <section class="card narrow">
+      <p class="eb">Goodbye</p>
+      <h1>Your account is deleted</h1>
+      <p class="message-box" role="status">Your personal data is erased. We sent a confirmation to your email.</p>
+      <p class="muted">Changed your mind? You can register again at any time and start with a new account.</p>
+      <p class="muted card-footer"><a href="/">Home</a> · <a href="/register">Register</a></p>
+    </section>
+  </div>
+</div>
+{% endblock %}

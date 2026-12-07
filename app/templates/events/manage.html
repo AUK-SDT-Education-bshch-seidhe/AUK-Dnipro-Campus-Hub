@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "events/_status.html" import event_state, places_bar %}
+{% from "_danger.html" import danger_dialog %}
 {% block title %}Manage {{ event.title }}{% endblock %}
 {% block content %}
 <p class="crumb"><a href="/events/{{ event.id }}">← Back to event</a></p>
@@ -18,21 +19,29 @@
 
 {% include "events/_people.html" %}
 
-<section class="card danger-zone" style="margin-top: 24px;">
-  {% if event.status.value == "published" %}
-    <div class="danger-zone-copy">
-      <h2>Cancel event</h2>
-      <p class="muted">The event will be marked as cancelled.</p>
-    </div>
-    <form method="post" action="/events/{{ event.id }}/cancel">
-      <button type="submit" class="button-danger">Cancel event</button>
-    </form>
-  {% else %}
-    <div class="danger-zone-copy">
-      <h2>This event is cancelled</h2>
-      <p class="muted">No further changes can be made.</p>
-    </div>
-    <span class="tag tag-off">Cancelled</span>
-  {% endif %}
+<section class="card danger-box" style="margin-top: 24px;" aria-labelledby="danger-title">
+  <h2 id="danger-title">Danger zone</h2>
+  <div class="danger-row">
+    {% if event.status.value == "published" %}
+      <div class="danger-copy">
+        <h3>Cancel event</h3>
+        <p class="muted">The event will be marked as cancelled.</p>
+      </div>
+      <button type="button" class="button-danger" data-dialog-open="cancel-event">Cancel event</button>
+    {% else %}
+      <div class="danger-copy">
+        <h3>This event is cancelled</h3>
+        <p class="muted">No further changes can be made.</p>
+      </div>
+      <span class="tag tag-off">Cancelled</span>
+    {% endif %}
+  </div>
 </section>
+
+{% if event.status.value == "published" %}
+  {% call danger_dialog("cancel-event", "Cancel " ~ event.title ~ "?", "/events/" ~ event.id ~ "/cancel",
+                        "Cancel this event", confirm=event.title) %}
+    <p>This can't be undone. Everyone registered or on the waitlist gets a notification that the event is cancelled.</p>
+  {% endcall %}
+{% endif %}
 {% endblock %}

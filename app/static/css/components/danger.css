@@ -1,0 +1,133 @@
+/* Danger zone: the red box with risky actions, and the final confirmation dialog (templates/_danger.html) */
+
+.danger-dialog {
+  width: min(520px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid #efc4c7;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(11, 20, 55, 0.25);
+}
+
+.danger-dialog::backdrop {
+  background: rgba(11, 20, 55, 0.45);
+}
+
+.danger-dialog-form {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 24px;
+}
+
+.danger-dialog h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.danger-dialog p,
+.danger-dialog ul {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.danger-dialog .errors {
+  margin: 0;
+}
+
+.danger-dialog label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.danger-dialog label.check {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 500;
+}
+
+/* text inputs are full-width and 48px tall everywhere; a checkbox keeps its own size */
+.danger-dialog label.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+}
+
+.danger-dialog .confirm-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+
+.danger-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.danger-list {
+  padding-left: 20px;
+}
+
+.card.danger-box {
+  border-color: #efc4c7;
+}
+
+.danger-box > h2 {
+  margin: 0;
+  color: var(--red-dark);
+}
+
+.danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 0 0;
+  margin-top: 16px;
+  border-top: 1px solid #f3d6d8;
+}
+
+.danger-box > h2 + .danger-row {
+  margin-top: 8px;
+  border-top: 0;
+}
+
+.danger-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.danger-row h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.danger-row p {
+  margin: 0;
+}
+
+.danger-row .blocked {
+  margin-top: 6px;
+  color: var(--red-dark);
+}
+
+.danger-row > button,
+.danger-row > .muted {
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  .danger-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -161,12 +161,17 @@ def cancel_registration(session: Session, user: User, event_id: int) -> None:
     registration.status = RegistrationStatus.cancelled
 
     if had_place:
-        first_waitlisted = _first_waitlisted(session, event.id)
-        if first_waitlisted is not None:
-            first_waitlisted.status = RegistrationStatus.registered
-            notify(session, first_waitlisted.user_id, NotificationKind.waitlist_promoted,
-                   f'A place opened up: you are now registered for "{event.title}".', f"/events/{event.id}")
+        promote_from_waitlist(session, event)
     session.commit()
+
+
+def promote_from_waitlist(session: Session, event: Event) -> None:
+    # a place opened up: the first student on the waitlist gets it (no commit, the caller commits)
+    first_waitlisted = _first_waitlisted(session, event.id)
+    if first_waitlisted is not None:
+        first_waitlisted.status = RegistrationStatus.registered
+        notify(session, first_waitlisted.user_id, NotificationKind.waitlist_promoted,
+               f'A place opened up: you are now registered for "{event.title}".', f"/events/{event.id}")
 
 
 def can_create_events(user: User) -> bool:

@@ -58,21 +58,6 @@
   display: grid;
 }
 
-.danger-zone {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.danger-zone:where(:not(.pg *)) {
-  gap: 24px;
-  border-color: #efc4c7;
-}
-
-.danger-zone form {
-  margin: 0;
-}
-
 .success-state {
   max-width: 620px;
   margin: 0 auto;
@@ -108,12 +93,7 @@
 
 @media (max-width: 600px) {
   .management-row,
-  .danger-zone {
-    flex-direction: column;
-  }
-
-  .management-row:where(:not(.pg *)),
-  .danger-zone:where(:not(.pg *)) {
+  .management-row:where(:not(.pg *)) {
     align-items: flex-start;
   }
 }
@@ -150,11 +130,6 @@
   background: var(--line-soft);
   color: var(--navy);
   font: 800 16px "Onest", "Inter", sans-serif;
-}
-
-.danger-zone-copy {
-  display: grid;
-  gap: 4px;
 }
 
 .pg .club-category {
@@ -396,12 +371,6 @@
   word-break: break-all;
 }
 
-.pg .danger-zone {
-  flex-wrap: wrap;
-  gap: 16px;
-  border-color: #f3b9bc;
-}
-
 .pg .manage-mark {
   display: flex;
   align-items: center;
@@ -523,14 +492,6 @@
     width: 100%;
   }
 
-  .pg .danger-zone {
-    align-items: stretch;
-  }
-
-  .pg .danger-zone button {
-    width: 100%;
-  }
-
   .pg .management-row {
     align-items: stretch;
   }
@@ -596,11 +557,6 @@
 .pg .club-status-card h2 {
   font-size: 22px;
   margin-bottom: 8px;
-}
-
-.pg .danger-zone h2 {
-  font-size: 20px;
-  margin-bottom: 4px;
 }
 
 .pg .manage-heading {

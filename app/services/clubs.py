@@ -5,8 +5,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
-from app.models import Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, User
-from app.permissions import ensure_club_leader
+from app.models import (Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, Role, User,
+                        UserRole)
+from app.permissions import ensure_club_leader, has_role
 from app.services.notifications import notify
 
 
@@ -146,6 +147,50 @@ def delete_club(session: Session, user: User, club_id: int) -> None:
     ensure_club_leader(user, club)
     session.delete(club)
     session.commit()
+
+
+def transfer_leadership(session: Session, user: User, club_id: int, new_leader_id: int) -> Club:
+    """The leader (or an admin) hands the club to one of its members; the old leader stays as a member."""
+    club = session.scalar(select(Club).where(Club.id == club_id).with_for_update())
+    if club is None:
+        raise NotFound("Club not found")
+    ensure_club_leader(user, club)
+    if club.status != ClubStatus.approved:
+        raise Conflict("Only an approved club has a leader to change")
+    if new_leader_id == club.leader_id:
+        raise Conflict("This member already leads the club")
+    membership = session.scalar(select(ClubMembership).where(
+        ClubMembership.club_id == club.id, ClubMembership.user_id == new_leader_id,
+        ClubMembership.status == MembershipStatus.approved,
+    ))
+    if membership is None:
+        raise NotFound("Only a member of this club can become its leader")
+    new_leader, old_leader = membership.user, club.leader
+    now = datetime.now(UTC)
+
+    # the leader has no membership row, so the rows swap
+    session.delete(membership)
+    club.leader_id = new_leader.id
+    session.add(ClubMembership(club_id=club.id, user_id=old_leader.id, status=MembershipStatus.approved,
+                               decided_at=now, decided_by=user.id))
+    if not has_role(new_leader, Role.club_leader):
+        new_leader.roles.append(UserRole(role=Role.club_leader, granted_by=user.id))
+    session.flush()
+    # the old leader keeps the role only while leading another club
+    if not session.scalar(select(Club.id).where(Club.leader_id == old_leader.id).limit(1)):
+        old_role = session.get(UserRole, (old_leader.id, Role.club_leader))
+        if old_role is not None:
+            old_leader.roles.remove(old_role)
+
+    notify(session, new_leader.id, NotificationKind.role_granted,
+           f"You are now the leader of {club.name}.", f"/clubs/{club.id}/manage")
+    if user.id != old_leader.id:
+        # an admin made the change, so the old leader hears about it
+        notify(session, old_leader.id, NotificationKind.role_revoked,
+               f"An admin handed {club.name} to {new_leader.full_name}. You stay in the club as a member.",
+               f"/clubs/{club.id}")
+    session.commit()
+    return club
 
 
 def join_club(session: Session, user: User, club_id: int) -> ClubMembership:

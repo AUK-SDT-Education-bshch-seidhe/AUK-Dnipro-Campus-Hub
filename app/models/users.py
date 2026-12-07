@@ -28,6 +28,8 @@ class User(Base):
     program: Mapped[str | None] = mapped_column(String(120))
     year_of_study: Mapped[int | None] = mapped_column(SmallInteger)
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # set when the owner deletes the account; the row stays as "Deleted user" so their posts keep an author
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

@@ -9,7 +9,7 @@ from app.database import get_session
 from app.deps import get_current_user
 from app.errors import Forbidden, ValidationFailed
 from app.models import Role, User
-from app.permissions import has_role
+from app.permissions import ensure_can_manage_event, has_role
 from app.schemas.events import EventCreate
 from app.services import events as service
 from app.templating import templates
@@ -126,8 +126,13 @@ def manage_event_page(request: Request, event_id: int, user: User = Depends(get_
 
 
 @router.post("/{event_id}/cancel")
-def cancel_event_submit(event_id: int, user: User = Depends(get_current_user),
+def cancel_event_submit(event_id: int, confirm: str = Form(""), user: User = Depends(get_current_user),
                         session: Session = Depends(get_session)):
+    event = service.get_event(session, user, event_id)
+    ensure_can_manage_event(user, event)
+    # the dialog checks this too; the server decides, in case the page was bypassed
+    if confirm.strip() != event.title.strip():
+        raise ValidationFailed(f"To confirm, type the event title exactly: {event.title}")
     service.cancel_event(session, user, event_id)
     return RedirectResponse(f"/events/{event_id}", status_code=303)
 

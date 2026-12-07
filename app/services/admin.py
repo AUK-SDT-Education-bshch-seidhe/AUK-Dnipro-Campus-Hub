@@ -20,7 +20,8 @@ def get_or_404(session: Session, model, obj_id: int):
 
 
 def search_users(session: Session, q: str = "") -> list[User]:
-    stmt = select(User).order_by(User.full_name).limit(50)
+    # deleted accounts hold no personal data anymore, nothing to manage there
+    stmt = select(User).where(User.deleted_at.is_(None)).order_by(User.full_name).limit(50)
     if q.strip():
         pattern = f"%{q.strip()}%"
         stmt = stmt.where(or_(User.full_name.ilike(pattern), User.email.ilike(pattern)))
