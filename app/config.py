@@ -18,7 +18,8 @@ class Settings(BaseSettings):
     # emails go through Brevo's API if BREVO_API_KEY is set, else SMTP if SMTP_HOST is set,
     # else they are written to the server log
     app_url: str = "http://127.0.0.1:8000"
-    reset_token_minutes: int = 30
+    reset_token_minutes: int = 10
+    verify_email_hours: int = 24
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""

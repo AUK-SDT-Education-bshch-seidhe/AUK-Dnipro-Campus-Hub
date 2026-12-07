@@ -8,6 +8,7 @@ The first admin can't be made in the app (only an admin can grant roles),
 so it is made here by someone with access to the database.
 """
 import sys
+from datetime import UTC, datetime
 from getpass import getpass
 
 from pydantic import ValidationError
@@ -43,6 +44,8 @@ def create_admin_account(session: Session, email: str, full_name: str, password:
         full_name=full_name.strip(),
         password_hash=hash_password(password),
         roles=[UserRole(role=Role.admin)],
+        # made by someone with database access, so no email link is needed
+        email_verified_at=datetime.now(UTC),
     )
     session.add(user)
     session.commit()

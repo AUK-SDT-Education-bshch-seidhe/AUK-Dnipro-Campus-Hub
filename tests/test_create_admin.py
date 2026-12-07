@@ -27,6 +27,8 @@ def test_create_admin_account_with_any_domain(session):
     assert verify_password("long-enough-1", user.password_hash)
     # admin only: the admin account is not a student
     assert [r.role for r in user.roles] == [Role.admin]
+    # made from the command line, so no email link is needed
+    assert user.email_verified_at is not None
 
 
 def fake_prompts(monkeypatch, name: str, *passwords: str):

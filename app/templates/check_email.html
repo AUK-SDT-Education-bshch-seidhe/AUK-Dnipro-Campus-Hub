@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Check your email{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  {% include "_auth_intro.html" %}
+  <div class="auth-panel">
+    <section class="card narrow">
+      <p class="eb">Almost there</p>
+      <h1>Check your email</h1>
+      <p class="message-box" role="status">We sent a link to <b>{{ email }}</b>. Open it to confirm your email, then log in. The link works for {{ hours }} hours.</p>
+      <p class="muted">No email? Check the spam folder. If it isn't there, log in and we will send a new link.</p>
+      <p class="muted card-footer"><a href="/login">Log in</a></p>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -9,6 +9,7 @@
       <p class="eb">Welcome back</p>
       <h1>Log in</h1>
       <p class="muted">Use your university email.</p>
+      {% if notice %}<p class="message-box" role="status">{{ notice }}</p>{% endif %}
       {% if error %}<ul class="errors" role="alert"><li>{{ error }}</li></ul>{% endif %}
       <form method="post" action="/login">
         <label>Email

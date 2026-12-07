@@ -8,9 +8,10 @@ from app.database import get_session
 from app.deps import COOKIE_NAME, get_optional_user
 from app.models import User
 from app.routers.pages.common import error_messages
-from app.mailer import send_reset_link
+from app.mailer import send_password_changed, send_reset_link, send_verification_link
 from app.schemas.auth import NewPasswordIn, RegisterIn
 from app.security import create_access_token
+from app.services.email_verification import InvalidVerifyLink, confirm_email, verification_url
 from app.services.password_reset import InvalidResetLink, find_reset_token, request_reset, reset_password
 from app.services.users import EmailTakenError, authenticate, create_user
 from app.templating import templates
@@ -45,6 +46,7 @@ def register_page(request: Request):
 @router.post("/register")
 def register_submit(
     request: Request,
+    background: BackgroundTasks,
     email: str = Form(""),
     password: str = Form(""),
     full_name: str = Form(""),
@@ -59,21 +61,34 @@ def register_submit(
     except EmailTakenError:
         errors, code = ["Email: already registered"], status.HTTP_409_CONFLICT
     else:
-        # new accounts fill in their program and year first
-        return logged_in_redirect(user, to="/profile")
+        # no login yet: the account opens after the email link is followed
+        background.add_task(send_verification_link, user.email, verification_url(user))
+        return templates.TemplateResponse(request, "check_email.html", {
+            "email": user.email, "hours": settings.verify_email_hours,
+        })
     return templates.TemplateResponse(
         request, "register.html", {"form": form, "errors": errors}, status_code=code
     )
 
 
+# short messages for redirects to /login?done=...
+LOGIN_NOTICES = {
+    "verified": "Your email is confirmed. You can log in now.",
+    "reset": "Your password is changed. Log in with the new one.",
+}
+
+
 @router.get("/login")
-def login_page(request: Request):
-    return templates.TemplateResponse(request, "login.html", {"email": "", "error": None})
+def login_page(request: Request, done: str = ""):
+    return templates.TemplateResponse(request, "login.html", {
+        "email": "", "error": None, "notice": LOGIN_NOTICES.get(done),
+    })
 
 
 @router.post("/login")
 def login_submit(
     request: Request,
+    background: BackgroundTasks,
     email: str = Form(""),
     password: str = Form(""),
     session: Session = Depends(get_session),
@@ -86,7 +101,27 @@ def login_submit(
             {"email": email, "error": "Incorrect email or password"},
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
+    if user.email_verified_at is None:
+        # the password is right, so it is safe to say why and to send a fresh link
+        background.add_task(send_verification_link, user.email, verification_url(user))
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {"email": email, "error": f"Confirm your email first. We sent a new link to {user.email}."},
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
     return logged_in_redirect(user)
+
+
+@router.get("/verify-email")
+def verify_email(request: Request, token: str = "", session: Session = Depends(get_session)):
+    try:
+        confirm_email(session, token)
+    except InvalidVerifyLink as exc:
+        return templates.TemplateResponse(request, "verify_email.html", {"error": exc.detail},
+                                          status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
+    # no automatic login: the user signs in with the password, like after a reset
+    return RedirectResponse("/login?done=verified", status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/forgot-password")
@@ -125,6 +160,7 @@ def reset_password_page(request: Request, token: str = "", session: Session = De
 @router.post("/reset-password")
 def reset_password_submit(
     request: Request,
+    background: BackgroundTasks,
     token: str = Form(""),
     password: str = Form(""),
     session: Session = Depends(get_session),
@@ -137,7 +173,9 @@ def reset_password_submit(
     except InvalidResetLink as exc:
         errors, keep_form = [exc.detail], False
     else:
-        return logged_in_redirect(user)
+        background.add_task(send_password_changed, user.email)
+        # OWASP: after a reset the user logs in the usual way, the link doesn't log them in
+        return RedirectResponse("/login?done=reset", status.HTTP_303_SEE_OTHER)
     return templates.TemplateResponse(
         request, "reset_password.html",
         {"token": token if keep_form else "", "errors": errors},

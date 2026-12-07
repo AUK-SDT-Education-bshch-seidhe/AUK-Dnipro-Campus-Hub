@@ -6,7 +6,11 @@ TEST_DATABASE_URL = os.environ.get(
     "postgresql+psycopg://campus:campus@localhost:5433/campus_hub_test",
 )
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+# tests never send real email, even if .env has mail settings
+os.environ["BREVO_API_KEY"] = ""
+os.environ["SMTP_HOST"] = ""
 
+from datetime import UTC, datetime  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import pytest  # noqa: E402
@@ -72,10 +76,13 @@ def email(name: str) -> str:
 
 
 @pytest.fixture
-def registered(client):
-    """A registered user and a bearer header for them."""
+def registered(client, session):
+    """A registered user with a confirmed email and a bearer header for them."""
     data = {"email": email("student"), "password": "secret123", "full_name": "Test Student"}
     client.post("/api/auth/register", json=data)
+    user = session.scalar(select(User).where(User.email == data["email"]))
+    user.email_verified_at = datetime.now(UTC)
+    session.commit()
     token = client.post(
         "/api/auth/login", data={"username": data["email"], "password": data["password"]}
     ).json()["access_token"]
@@ -87,7 +94,8 @@ def make_user(session):
     """Create a user with the given roles: make_user("leader", Role.club_leader)."""
 
     def make(name: str = "student", *roles: Role) -> User:
-        user = User(email=email(name), password_hash=hash_password("secret123"), full_name=name.title())
+        user = User(email=email(name), password_hash=hash_password("secret123"), full_name=name.title(),
+                    email_verified_at=datetime.now(UTC))
         # every account is a student first, like create_user does
         for role in {Role.student, *roles}:
             user.roles.append(UserRole(role=role))

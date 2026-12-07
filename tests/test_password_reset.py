@@ -59,8 +59,10 @@ def test_reset_changes_the_password(monkeypatch, client, make_user):
     user = make_user()
     token = raw_token(monkeypatch, client)
     r = client.post("/reset-password", data={"token": token, "password": "newpass123"})
-    assert r.status_code == 303
-    client.cookies.clear()
+    # no automatic login: back to the login page with a message
+    assert r.headers["location"] == "/login?done=reset"
+    assert "set-cookie" not in r.headers
+    assert "Your password is changed" in client.get(r.headers["location"]).text
     assert client.post("/login", data={"email": user.email, "password": "secret123"}).status_code == 401
     assert client.post("/login", data={"email": user.email, "password": "newpass123"}).status_code == 303
 

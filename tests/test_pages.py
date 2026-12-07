@@ -1,14 +1,18 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 
 from app.models import User
 from tests.conftest import email, log_in
 
 
-def register_in_browser(client, name="browser"):
-    r = client.post(
-        "/register",
-        data={"email": email(name), "password": "secret123", "full_name": "Browser User"},
-    )
+def register_in_browser(client, session, name="browser"):
+    # register, confirm the email (as the link would), then log in through the form
+    client.post("/register", data={"email": email(name), "password": "secret123", "full_name": "Browser User"})
+    user = session.scalar(select(User).where(User.email == email(name)))
+    user.email_verified_at = datetime.now(UTC)
+    session.commit()
+    r = client.post("/login", data={"email": email(name), "password": "secret123"})
     client.cookies.set("access_token", r.cookies["access_token"])
     return r
 
@@ -30,10 +34,16 @@ def test_guest_sees_no_sections(client):
         assert client.get(section).headers["location"] == "/login", section
 
 
-def test_register_form_logs_in_and_shows_profile(client):
-    r = register_in_browser(client)
+def test_register_form_asks_to_confirm_the_email(client):
+    r = client.post("/register", data={"email": email("browser"), "password": "secret123", "full_name": "Browser User"})
+    assert r.status_code == 200
+    assert "Check your email" in r.text
+    assert "set-cookie" not in r.headers
+
+
+def test_login_sets_an_httponly_cookie_and_shows_profile(client, session):
+    r = register_in_browser(client, session)
     assert r.status_code == 303
-    assert r.headers["location"] == "/profile"
     assert "httponly" in r.headers["set-cookie"].lower()
 
     page = client.get("/profile")
@@ -48,8 +58,8 @@ def test_register_form_shows_errors_and_keeps_input(client):
     assert 'value="Kept Name"' in r.text
 
 
-def test_login_form_wrong_password(client):
-    register_in_browser(client)
+def test_login_form_wrong_password(client, session):
+    register_in_browser(client, session)
     client.cookies.clear()
     r = client.post("/login", data={"email": email("browser"), "password": "wrong"})
     assert r.status_code == 401
@@ -57,7 +67,7 @@ def test_login_form_wrong_password(client):
 
 
 def test_profile_save_returns_fragment_and_writes_db(client, session):
-    register_in_browser(client)
+    register_in_browser(client, session)
     r = client.post(
         "/profile",
         data={"full_name": "Browser User", "program": "Software Engineering", "year_of_study": "2"},
@@ -72,8 +82,8 @@ def test_profile_save_returns_fragment_and_writes_db(client, session):
     assert (user.program, user.year_of_study) == ("Software Engineering", 2)
 
 
-def test_logout_clears_cookie(client):
-    register_in_browser(client)
+def test_logout_clears_cookie(client, session):
+    register_in_browser(client, session)
     r = client.post("/logout")
     assert r.headers["location"] == "/login"
     assert "access_token=" in r.headers["set-cookie"]

@@ -83,3 +83,48 @@ def send_reset_link(email: str, url: str) -> None:
         "<p>Best,<br>The Dnipro Campus Hub team</p>"
     )
     send_mail(email, "Reset your Dnipro Campus Hub password", text, html_body)
+
+
+def send_verification_link(email: str, url: str) -> None:
+    hours = settings.verify_email_hours
+    text = (
+        "Hi,\n\n"
+        "Thanks for joining Dnipro Campus Hub! Please confirm that this email is yours:\n"
+        f"{url}\n\n"
+        f"The link works for {hours} hours.\n\n"
+        "Didn't create an account? You can safely ignore this email.\n\n"
+        "Best,\n"
+        "The Dnipro Campus Hub team"
+    )
+    link = html.escape(url)
+    html_body = (
+        "<p>Hi,</p>"
+        f'<p>Thanks for joining Dnipro Campus Hub! Please <a href="{link}">confirm your email</a>.</p>'
+        f"<p>The link works for {hours} hours.</p>"
+        "<p>Didn't create an account? You can safely ignore this email.</p>"
+        "<p>Best,<br>The Dnipro Campus Hub team</p>"
+    )
+    send_mail(email, "Confirm your Dnipro Campus Hub email", text, html_body)
+
+
+def send_password_changed(email: str) -> None:
+    # sent after every reset: if it wasn't the owner, they learn about it right away
+    url = f"{settings.app_url}/forgot-password"
+    text = (
+        "Hi,\n\n"
+        "The password for your Dnipro Campus Hub account was just changed.\n\n"
+        "If it was you, there is nothing else to do.\n\n"
+        "If it wasn't you, reset your password right away:\n"
+        f"{url}\n\n"
+        "Best,\n"
+        "The Dnipro Campus Hub team"
+    )
+    link = html.escape(url)
+    html_body = (
+        "<p>Hi,</p>"
+        "<p>The password for your Dnipro Campus Hub account was just changed.</p>"
+        "<p>If it was you, there is nothing else to do.</p>"
+        f'<p>If it wasn\'t you, <a href="{link}">reset your password</a> right away.</p>'
+        "<p>Best,<br>The Dnipro Campus Hub team</p>"
+    )
+    send_mail(email, "Your Dnipro Campus Hub password was changed", text, html_body)

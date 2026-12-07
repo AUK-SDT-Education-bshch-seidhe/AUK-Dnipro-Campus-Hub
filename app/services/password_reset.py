@@ -54,5 +54,8 @@ def reset_password(session: Session, token: str, new_password: str) -> User:
     user.password_hash = hash_password(new_password)
     # the row stays, marked used, so the same link can't be used twice
     reset_token.used_at = datetime.now(UTC)
+    # the link came to this mailbox, so the email is proven too
+    if user.email_verified_at is None:
+        user.email_verified_at = reset_token.used_at
     session.commit()
     return user

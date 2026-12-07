@@ -1,12 +1,14 @@
+import logging
 from pathlib import Path
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.errors import register_error_handlers
+from app.log_filters import HideTokens
 from app.routers.api import admin as api_admin
 from app.routers.api import announcements as api_announcements
 from app.routers.api import auth as api_auth
@@ -27,6 +29,16 @@ from app.routers.pages import announcements as pages_announcements
 app = FastAPI(title="AUK Dnipro Campus Hub")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 register_error_handlers(app)
+# the access log writes every URL, and reset / verify links carry a token in the URL
+logging.getLogger("uvicorn.access").addFilter(HideTokens())
+
+
+@app.middleware("http")
+async def no_referrer(request: Request, call_next):
+    # pages with a token in the URL load fonts and scripts from other sites: don't send them the URL
+    response = await call_next(request)
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 # JSON API under /api, HTML pages everywhere else
 for module in (api_auth, api_users, api_admin, api_clubs, api_events, api_courses, api_announcements, api_notifications,
