@@ -31,3 +31,8 @@ class UserUpdate(BaseModel):
         if v is None:
             raise ValueError("Name cannot be empty")
         return v
+
+
+class DeleteAccountIn(BaseModel):
+    # the password again: a stolen token alone must not be enough to delete the account
+    password: str

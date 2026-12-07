@@ -37,3 +37,7 @@ class MembershipOut(BaseModel):
     status: MembershipStatus
     requested_at: datetime
     decided_at: datetime | None
+
+
+class NewLeaderIn(BaseModel):
+    member_id: int

@@ -5,7 +5,7 @@ from app.database import get_session
 from app.deps import get_current_user
 from app.models import ClubCategory, MembershipStatus, User
 from app.schemas.admin import ClubReviewOut
-from app.schemas.clubs import ClubIn, ClubOut, MembershipOut
+from app.schemas.clubs import ClubIn, ClubOut, MembershipOut, NewLeaderIn
 from app.services import clubs as service
 
 router = APIRouter(prefix="/api/clubs", tags=["clubs"])
@@ -42,6 +42,13 @@ def update_club(club_id: int, body: ClubIn, user: User = Depends(get_current_use
 @router.delete("/{club_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_club(club_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
     service.delete_club(session, user, club_id)
+
+
+@router.post("/{club_id}/leader", response_model=ClubReviewOut)
+def transfer_leadership(club_id: int, body: NewLeaderIn, user: User = Depends(get_current_user),
+                        session: Session = Depends(get_session)):
+    """Hand the club to one of its members; the old leader stays as a member. 404 if not a member."""
+    return service.transfer_leadership(session, user, club_id, body.member_id)
 
 
 @router.post("/{club_id}/membership", response_model=MembershipOut, status_code=status.HTTP_201_CREATED)

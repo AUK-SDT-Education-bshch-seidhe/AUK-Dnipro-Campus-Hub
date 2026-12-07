@@ -40,6 +40,22 @@ class NewPasswordIn(BaseModel):
         return check_password_length(v)
 
 
+class ResetPasswordIn(NewPasswordIn):
+    token: str
+
+
+class EmailIn(BaseModel):
+    email: str = Field(max_length=255)
+
+
+class TokenIn(BaseModel):
+    token: str
+
+
+class MessageOut(BaseModel):
+    detail: str
+
+
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
