@@ -1,9 +1,16 @@
-"""Make an existing account an admin: python -m app.create_admin you@auk.edu.ua
+"""Make an admin: python -m app.create_admin you@example.com
+
+An existing account gets the admin role. For an email with no account the script asks
+for a name and a password and creates an admin-only account: any email domain works here,
+so the admin doesn't have to use a student address.
 
 The first admin can't be made in the app (only an admin can grant roles),
-so it is made here by someone with access to the server.
+so it is made here by someone with access to the database.
 """
 import sys
+from getpass import getpass
+
+from pydantic import ValidationError
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,10 +18,16 @@ from sqlalchemy.orm import Session
 from app.database import SessionLocal
 from app.models import Role, User, UserRole
 from app.permissions import has_role
+from app.schemas.auth import NewPasswordIn
+from app.security import hash_password
+
+
+def find_user(session: Session, email: str) -> User | None:
+    return session.scalar(select(User).where(User.email == email.strip().lower()))
 
 
 def make_admin(session: Session, email: str) -> str:
-    user = session.scalar(select(User).where(User.email == email.strip().lower()))
+    user = find_user(session, email)
     if user is None:
         return f"No account with the email {email}. Register in the app first."
     if has_role(user, Role.admin):
@@ -24,8 +37,44 @@ def make_admin(session: Session, email: str) -> str:
     return f"{user.email} is now an admin."
 
 
+def create_admin_account(session: Session, email: str, full_name: str, password: str) -> str:
+    user = User(
+        email=email.strip().lower(),
+        full_name=full_name.strip(),
+        password_hash=hash_password(password),
+        roles=[UserRole(role=Role.admin)],
+    )
+    session.add(user)
+    session.commit()
+    return f"Created admin account {user.email}."
+
+
+def ask_for_new_account(email: str) -> tuple[str, str]:
+    # getpass hides the password while typing and keeps it out of the shell history
+    print(f"No account with the email {email} yet. Creating an admin account.")
+    full_name = input("Full name: ").strip()
+    if not full_name or len(full_name) > 120:
+        sys.exit("The name must be 1 to 120 characters.")
+    password = getpass("Password: ")
+    if getpass("Password again: ") != password:
+        sys.exit("The passwords don't match.")
+    try:
+        # the same password rules as at registration
+        NewPasswordIn(password=password)
+    except ValidationError as e:
+        sys.exit(e.errors()[0]["msg"])
+    return full_name, password
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Usage: python -m app.create_admin <email>")
+    email = sys.argv[1].strip().lower()
+    if "@" not in email:
+        sys.exit(f"{email} doesn't look like an email.")
     with SessionLocal() as session:
-        print(make_admin(session, sys.argv[1]))
+        if find_user(session, email):
+            print(make_admin(session, email))
+        else:
+            full_name, password = ask_for_new_account(email)
+            print(create_admin_account(session, email, full_name, password))
