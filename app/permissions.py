@@ -1,5 +1,5 @@
 from app.errors import Forbidden
-from app.models import Club, Event, Role, User
+from app.models import Announcement, Club, Event, Role, User
 
 
 def has_role(user: User, *roles: Role) -> bool:
@@ -31,3 +31,18 @@ def ensure_can_post(user: User, club: Club | None) -> None:
             return
         raise Forbidden("Only staff can post to the whole campus")
     ensure_club_leader(user, club)
+
+
+def ensure_can_manage_announcement(user: User, announcement: Announcement) -> None:
+    # who may edit an announcement: the same people as for an event
+    if has_role(user, Role.admin):
+        return
+    if announcement.author_id == user.id:
+        return
+    # a club post: the club's current leader (the club may have a new leader since)
+    if announcement.club is not None and announcement.club.leader_id == user.id:
+        return
+    # a campus-wide post: any staff member
+    if announcement.club is None and has_role(user, Role.staff):
+        return
+    raise Forbidden("You can't manage this announcement")

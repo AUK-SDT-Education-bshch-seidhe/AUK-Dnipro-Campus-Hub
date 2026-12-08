@@ -13,6 +13,8 @@ class AnnouncementOut(BaseModel):
     body: str
     is_pinned: bool
     published_at: datetime
+    # None = never edited
+    edited_at: datetime | None
     author: PersonOut
     # None = campus-wide
     club: ClubRefOut | None
@@ -26,3 +28,12 @@ class AnnouncementIn(BaseModel):
     # None = campus-wide (staff only)
     club_id: int | None = None
     is_pinned: bool = False
+
+
+class AnnouncementUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=10000)
+    # None = keep as it is; only staff can change it. Where it is posted can't change
+    is_pinned: bool | None = None

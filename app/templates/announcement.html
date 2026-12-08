@@ -21,12 +21,13 @@
         <span class="member-avatar">{{ announcement.author.full_name[:1] | upper }}</span>
         <div>
           <strong>{{ announcement.author.full_name }}</strong>
-          <span>{{ announcement.published_at|local("%d %B %Y at %H:%M") }}</span>
+          <span>{{ announcement.published_at|local("%d %B %Y at %H:%M") }}{% if announcement.edited_at %} · edited{% endif %}</span>
         </div>
       </div>
     </header>
 
     <div class="announcement-body">{{ announcement.body }}</div>
+    {% if can_edit %}<p><a class="button-secondary" href="/announcements/{{ announcement.id }}/edit">Edit post</a></p>{% endif %}
 
     {% if announcement.club %}
       <footer class="announcement-club-link">

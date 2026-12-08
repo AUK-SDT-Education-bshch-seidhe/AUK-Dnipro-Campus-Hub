@@ -1,38 +1,45 @@
 {% extends "base.html" %}
-{% block title %}New announcement{% endblock %}
+{% block title %}{{ "Edit post" if announcement else "New announcement" }}{% endblock %}
 {% block content %}
 <section class="card form-page">
   <div class="page-heading compact">
     <div>
       <p class="eyebrow">Announcements</p>
-      <h1>New post</h1>
-      <p class="muted">{% if is_staff %}Post to the whole campus or to a club.{% else %}Members of your club will see this post.{% endif %}</p>
+      <h1>{{ "Edit post" if announcement else "New post" }}</h1>
+      <p class="muted">
+        {% if announcement %}Posted to {{ announcement.club.name if announcement.club else "the whole campus" }}. The post will show that it was edited.
+        {% elif is_staff %}Post to the whole campus or to a club.
+        {% else %}Members of your club will see this post.{% endif %}
+      </p>
     </div>
   </div>
 
   {% include "_errors.html" %}
 
-  <form class="form-grid" method="post" action="/announcements">
+  <form class="form-grid" method="post" action="{{ '/announcements/%d/edit' % announcement.id if announcement else '/announcements' }}">
     <label class="span-all">Title
       <input name="title" value="{{ form.title }}" maxlength="200" required>
     </label>
     <label class="span-all">Text
       <textarea name="body" maxlength="10000" required>{{ form.body }}</textarea>
     </label>
-    <label>Post to
-      <select name="club_id">
-        {% if is_staff %}<option value="" {% if not form.club_id %}selected{% endif %}>Whole campus</option>{% endif %}
-        {% for club in clubs %}
-          <option value="{{ club.id }}" {% if form.club_id == club.id|string %}selected{% endif %}>{{ club.name }}</option>
-        {% endfor %}
-      </select>
-    </label>
+    {% if not announcement %}
+      {# where a post goes is chosen once; an edit keeps it #}
+      <label>Post to
+        <select name="club_id">
+          {% if is_staff %}<option value="" {% if not form.club_id %}selected{% endif %}>Whole campus</option>{% endif %}
+          {% for club in clubs %}
+            <option value="{{ club.id }}" {% if form.club_id == club.id|string %}selected{% endif %}>{{ club.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    {% endif %}
     {% if is_staff %}
       <label class="checkbox"><input type="checkbox" name="is_pinned" value="true" {% if form.is_pinned %}checked{% endif %}> Pin to the top of the feed</label>
     {% endif %}
     <div class="form-actions span-all">
-      <a class="button-secondary" href="/announcements">Cancel</a>
-      <button type="submit">Publish</button>
+      <a class="button-secondary" href="{{ '/announcements/%d' % announcement.id if announcement else '/announcements' }}">Cancel</a>
+      <button type="submit">{{ "Save changes" if announcement else "Publish" }}</button>
     </div>
   </form>
 </section>

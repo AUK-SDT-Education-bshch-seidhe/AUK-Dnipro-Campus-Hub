@@ -7,7 +7,7 @@ from app.database import get_session
 from app.deps import get_current_user
 from app.errors import Forbidden, NotFound, ValidationFailed
 from app.models import Announcement, Club, ClubStatus, Role, User
-from app.permissions import has_role
+from app.permissions import ensure_can_manage_announcement, has_role
 from app.services import announcements as service
 from app.services.announcements import visible_to
 from app.templating import templates
@@ -88,16 +88,47 @@ def post_announcement(
 
 
 def form_page(request: Request, session: Session, user: User, form: dict | None = None,
-              errors: list[str] | None = None, status_code: int = 200):
-    if not service.can_post(session, user):
+              errors: list[str] | None = None, status_code: int = 200, announcement: Announcement | None = None):
+    # announcement=None: the new post form; an announcement: the edit form for it
+    if announcement is None and not service.can_post(session, user):
         raise Forbidden("Only staff and club leaders can post announcements")
     return templates.TemplateResponse(request, "announcement_form.html", {
         "user": user,
+        "announcement": announcement,
         "clubs": service.postable_clubs(session, user),
         "is_staff": has_role(user, Role.staff, Role.admin),
         "form": form or {"title": "", "body": "", "club_id": "", "is_pinned": False},
         "errors": errors or [],
     }, status_code=status_code)
+
+
+@router.get("/announcements/{announcement_id}/edit")
+def edit_announcement_page(request: Request, announcement_id: int, session: Session = Depends(get_session),
+                           user: User = Depends(get_current_user)):
+    announcement = service.get_for_edit(session, user, announcement_id)
+    form = {"title": announcement.title, "body": announcement.body, "is_pinned": announcement.is_pinned}
+    return form_page(request, session, user, form, announcement=announcement)
+
+
+@router.post("/announcements/{announcement_id}/edit")
+def edit_announcement_submit(
+    request: Request,
+    announcement_id: int,
+    title: str = Form(""),
+    body: str = Form(""),
+    is_pinned: bool = Form(False),
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
+    # only staff see the pin checkbox; for anyone else the pin stays as it is
+    pin = is_pinned if has_role(user, Role.staff, Role.admin) else None
+    try:
+        service.update_announcement(session, user, announcement_id, title, body, pin)
+    except ValidationFailed as exc:
+        announcement = service.get_for_edit(session, user, announcement_id)
+        form = {"title": title, "body": body, "is_pinned": is_pinned}
+        return form_page(request, session, user, form, [exc.detail], exc.status_code, announcement=announcement)
+    return RedirectResponse(f"/announcements/{announcement_id}", status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/announcements/{announcement_id}")
@@ -121,6 +152,12 @@ def announcement_detail_page(
             .limit(3)
         ).all()
 
+    try:
+        ensure_can_manage_announcement(user, announcement)
+        can_edit = True
+    except Forbidden:
+        can_edit = False
+
     return templates.TemplateResponse(request, "announcement.html", {
-        "announcement": announcement, "related": related, "user": user,
+        "announcement": announcement, "related": related, "user": user, "can_edit": can_edit,
     })

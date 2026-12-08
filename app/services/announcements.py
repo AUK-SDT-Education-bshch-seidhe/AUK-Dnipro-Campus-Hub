@@ -1,9 +1,11 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.errors import Forbidden, ValidationFailed
+from app.errors import Forbidden, NotFound, ValidationFailed
 from app.models import Announcement, Club, ClubMembership, ClubStatus, MembershipStatus, Role, User
-from app.permissions import ensure_can_post, has_role
+from app.permissions import ensure_can_manage_announcement, ensure_can_post, has_role
 from app.services.clubs import get_open_club
 
 
@@ -53,5 +55,33 @@ def create_announcement(session: Session, user: User, title: str, body: str,
         raise Forbidden("Only staff can pin announcements")
     announcement = Announcement(author_id=user.id, club_id=club_id, title=title, body=body, is_pinned=is_pinned)
     session.add(announcement)
+    session.commit()
+    return announcement
+
+
+def get_for_edit(session: Session, user: User, announcement_id: int) -> Announcement:
+    # hidden posts, and posts of hidden clubs, can't be opened, so they can't be edited either
+    announcement = session.get(Announcement, announcement_id)
+    if (announcement is None or announcement.is_hidden
+            or (announcement.club is not None and announcement.club.is_hidden)):
+        raise NotFound("Announcement not found")
+    ensure_can_manage_announcement(user, announcement)
+    return announcement
+
+
+def update_announcement(session: Session, user: User, announcement_id: int, title: str, body: str,
+                        is_pinned: bool | None = None) -> Announcement:
+    # the text changes; where it is posted stays the same
+    announcement = get_for_edit(session, user, announcement_id)
+    title, body = title.strip(), body.strip()
+    if not title or not body:
+        raise ValidationFailed("Title and text are required")
+    if is_pinned is not None and is_pinned != announcement.is_pinned:
+        if not has_role(user, Role.staff, Role.admin):
+            raise Forbidden("Only staff can pin announcements")
+        announcement.is_pinned = is_pinned
+    announcement.title = title
+    announcement.body = body
+    announcement.edited_at = datetime.now(UTC)
     session.commit()
     return announcement
