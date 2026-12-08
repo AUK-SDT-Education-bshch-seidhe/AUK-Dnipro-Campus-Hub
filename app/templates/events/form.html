@@ -44,6 +44,11 @@
         </select>
       </label>
     {% endif %}
+    {% if moderating %}
+      <label class="span-all">Reason for the change (only the organizer gets it)
+        <textarea name="reason" maxlength="1000" required>{{ form.reason }}</textarea>
+      </label>
+    {% endif %}
     <div class="form-actions span-all">
       <a class="button-secondary" href="{{ '/events/%d/manage' % event.id if event else '/events' }}">Cancel</a>
       <button type="submit">{{ "Save changes" if event else "Create event" }}</button>

@@ -12,6 +12,7 @@ from app.models import Role, User
 from app.permissions import ensure_can_manage_event, has_role
 from app.schemas.events import EventCreate, EventUpdate
 from app.services import events as service
+from app.services.moderation import is_moderating
 from app.templating import local, templates
 
 router = APIRouter(prefix="/events", include_in_schema=False)
@@ -44,6 +45,8 @@ def _form_page(request: Request, user: User, session: Session, values: dict, err
         "form": values,
         "errors": errors,
         "event": event,
+        # an admin editing someone else's event writes a reason for the author
+        "moderating": event is not None and is_moderating(user, event.created_by),
         "clubs": service.creatable_clubs(session, user),
         "can_post_official": has_role(user, Role.staff, Role.admin),
     }, status_code=status_code)
@@ -59,6 +62,7 @@ def _form_data(values: dict) -> EventUpdate:
         ends_at=_when(values["ends_at"], "End"),
         registration_deadline=_when(values["registration_deadline"], "Registration deadline"),
         capacity=values["capacity"],
+        reason=values.get("reason") or None,
     )
 
 
@@ -116,7 +120,7 @@ def create_event_submit(
         "club_id": club_id,
     }
     try:
-        data = EventCreate(**_form_data(values).model_dump(), club_id=int(club_id) if club_id else None)
+        data = EventCreate(**_form_data(values).model_dump(exclude={"reason"}), club_id=int(club_id) if club_id else None)
     except ValidationError as exc:
         return _form_page(request, user, session, values, _messages(exc), 422)
     except ValueError as exc:
@@ -162,6 +166,7 @@ def edit_event_submit(
     ends_at: str = Form(""),
     registration_deadline: str = Form(""),
     capacity: str = Form(""),
+    reason: str = Form(""),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -170,7 +175,7 @@ def edit_event_submit(
     values = {
         "title": title, "description": description, "location": location, "starts_at": starts_at,
         "ends_at": ends_at, "registration_deadline": registration_deadline, "capacity": capacity,
-        "club_id": str(event.club_id or ""),
+        "club_id": str(event.club_id or ""), "reason": reason,
     }
     try:
         service.update_event(session, user, event_id, _form_data(values))

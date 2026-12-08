@@ -37,3 +37,5 @@ class AnnouncementUpdate(BaseModel):
     body: str = Field(min_length=1, max_length=10000)
     # None = keep as it is; only staff can change it. Where it is posted can't change
     is_pinned: bool | None = None
+    # required when an admin edits someone else's post; sent to the author
+    reason: str | None = Field(None, max_length=1000)

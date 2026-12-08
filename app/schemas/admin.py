@@ -17,6 +17,8 @@ class RejectIn(BaseModel):
 
 class HiddenIn(BaseModel):
     is_hidden: bool
+    # required to hide someone else's item; sent to the author
+    reason: str | None = Field(None, max_length=1000)
 
 
 class HiddenOut(BaseModel):

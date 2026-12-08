@@ -4,26 +4,28 @@ from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.errors import Forbidden, NotFound, ValidationFailed
-from app.models import Announcement, Club, ClubMembership, ClubStatus, MembershipStatus, Role, User
+from app.models import (Announcement, Club, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, Role,
+                        User)
 from app.permissions import ensure_can_manage_announcement, ensure_can_post, has_role
 from app.services.clubs import get_open_club
+from app.services.moderation import moderation_reason
+from app.services.notifications import notify
 
 
 def visible_to(user: User) -> Select:
-    # FR-21: campus-wide posts + posts of clubs I'm a member of or lead
+    # FR-21: campus-wide posts + posts of clubs I'm a member of or lead; an admin sees every club's posts
+    stmt = (
+        select(Announcement)
+        .outerjoin(Club, Announcement.club_id == Club.id)
+        .where(Announcement.is_hidden.is_(False), or_(Club.id.is_(None), Club.is_hidden.is_(False)))
+        .options(selectinload(Announcement.author), selectinload(Announcement.club))
+    )
+    if has_role(user, Role.admin):
+        return stmt
     my_clubs = select(ClubMembership.club_id).where(
         ClubMembership.user_id == user.id, ClubMembership.status == MembershipStatus.approved
     ).union(select(Club.id).where(Club.leader_id == user.id))
-    return (
-        select(Announcement)
-        .outerjoin(Club, Announcement.club_id == Club.id)
-        .where(
-            Announcement.is_hidden.is_(False),
-            or_(Announcement.club_id.is_(None), Announcement.club_id.in_(my_clubs)),
-            or_(Club.id.is_(None), Club.is_hidden.is_(False)),
-        )
-        .options(selectinload(Announcement.author), selectinload(Announcement.club))
-    )
+    return stmt.where(or_(Announcement.club_id.is_(None), Announcement.club_id.in_(my_clubs)))
 
 
 def feed(session: Session, user: User, limit: int = 50) -> list[Announcement]:
@@ -70,12 +72,13 @@ def get_for_edit(session: Session, user: User, announcement_id: int) -> Announce
 
 
 def update_announcement(session: Session, user: User, announcement_id: int, title: str, body: str,
-                        is_pinned: bool | None = None) -> Announcement:
+                        is_pinned: bool | None = None, reason: str | None = None) -> Announcement:
     # the text changes; where it is posted stays the same
     announcement = get_for_edit(session, user, announcement_id)
     title, body = title.strip(), body.strip()
     if not title or not body:
         raise ValidationFailed("Title and text are required")
+    reason = moderation_reason(user, announcement.author_id, reason)
     if is_pinned is not None and is_pinned != announcement.is_pinned:
         if not has_role(user, Role.staff, Role.admin):
             raise Forbidden("Only staff can pin announcements")
@@ -83,5 +86,9 @@ def update_announcement(session: Session, user: User, announcement_id: int, titl
     announcement.title = title
     announcement.body = body
     announcement.edited_at = datetime.now(UTC)
+    if reason:
+        notify(session, announcement.author_id, NotificationKind.content_edited,
+               f'An admin edited your post "{announcement.title}". Reason: {reason}',
+               f"/announcements/{announcement.id}")
     session.commit()
     return announcement

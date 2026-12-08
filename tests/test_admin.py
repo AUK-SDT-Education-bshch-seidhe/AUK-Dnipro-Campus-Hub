@@ -118,7 +118,8 @@ def test_missing_club_is_404(client, admin):
 def test_hide_and_show(client, session, admin, pending_club):
     h = auth_headers(admin)
     url = f"/api/admin/clubs/{pending_club.id}/hidden"
-    assert client.patch(url, json={"is_hidden": True}, headers=h).json() == {"id": pending_club.id, "is_hidden": True}
+    hide = {"is_hidden": True, "reason": "Test"}
+    assert client.patch(url, json=hide, headers=h).json() == {"id": pending_club.id, "is_hidden": True}
     session.refresh(pending_club)
     assert pending_club.is_hidden
     assert client.patch(url, json={"is_hidden": False}, headers=h).json()["is_hidden"] is False
@@ -145,7 +146,7 @@ def test_admin_pages_work(client, admin, student, pending_club):
     assert r.status_code == 409 and "own admin role" in r.text
 
     assert "Chess Club" in client.get("/admin/content").text
-    r = client.patch(f"/admin/clubs/{pending_club.id}/hidden", data={"is_hidden": "true"})
+    r = client.patch(f"/admin/clubs/{pending_club.id}/hidden", data={"is_hidden": "true", "reason": "Test"})
     assert r.status_code == 200 and ">Hidden<" in r.text and ">Show<" in r.text
 
 

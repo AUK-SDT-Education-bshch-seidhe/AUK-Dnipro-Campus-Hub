@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.errors import Conflict, NotFound
 from app.models import Announcement, Club, ClubStatus, Event, NotificationKind, Role, User, UserRole
 from app.permissions import has_role
+from app.services.moderation import author_of, moderation_reason
 from app.services.notifications import notify
 
 # what an admin can hide (FR-24); the URL uses these names
@@ -127,8 +128,21 @@ def list_content(session: Session, kind: str) -> list:
     return list(session.scalars(stmt))
 
 
-def set_hidden(session: Session, kind: str, obj_id: int, hidden: bool):
+# how a notification names each kind
+NOUNS = {"clubs": "club", "events": "event", "announcements": "post"}
+
+
+def set_hidden(session: Session, admin: User, kind: str, obj_id: int, hidden: bool, reason: str | None = None):
+    # hiding someone else's item needs a reason, and its author is told; showing it again needs none
     obj = get_or_404(session, HIDEABLE[kind], obj_id)
+    if hidden and not obj.is_hidden:
+        author_id = author_of(obj)
+        reason = moderation_reason(admin, author_id, reason)
+        if reason and author_id is not None:
+            name = obj.name if kind == "clubs" else obj.title
+            # no link: a hidden item can't be opened
+            notify(session, author_id, NotificationKind.content_hidden,
+                   f'An admin hid your {NOUNS[kind]} "{name}". Reason: {reason}')
     obj.is_hidden = hidden
     session.commit()
     return obj

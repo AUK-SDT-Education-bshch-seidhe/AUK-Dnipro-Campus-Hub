@@ -62,5 +62,7 @@ def reject_club(
 
 
 @router.patch("/{kind}/{obj_id}/hidden", response_model=HiddenOut)
-def set_hidden(kind: Kind, obj_id: int, data: HiddenIn, session: Session = Depends(get_session)):
-    return service.set_hidden(session, kind, obj_id, data.is_hidden)
+def set_hidden(kind: Kind, obj_id: int, data: HiddenIn, admin: User = Depends(admin_only),
+               session: Session = Depends(get_session)):
+    """Hide (reason required for someone else's item; the author is told) or show again."""
+    return service.set_hidden(session, admin, kind, obj_id, data.is_hidden, data.reason)

@@ -50,7 +50,8 @@ def test_admin_edits_any_post(client, session, make_user):
     admin = make_user("admin", Role.admin)
     leader = make_user("leader", Role.club_leader)
     post = make_post(session, leader, make_club(session, leader))
-    assert put(client, admin, post).status_code == 200
+    # someone else's post: the admin writes a reason (tests/test_moderation.py)
+    assert put(client, admin, post, reason="Phone number removed").status_code == 200
 
 
 def test_others_cant_edit(client, session, make_user):

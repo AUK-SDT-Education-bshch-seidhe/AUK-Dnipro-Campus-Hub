@@ -29,7 +29,7 @@ class EventOut(BaseModel):
     my_waitlist_position: int | None = None
 
 
-class EventUpdate(BaseModel):
+class EventFields(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str = Field(min_length=1)
     location: str = Field(min_length=1, max_length=200)
@@ -40,7 +40,12 @@ class EventUpdate(BaseModel):
     capacity: int = Field(gt=0)
 
 
-class EventCreate(EventUpdate):
+class EventUpdate(EventFields):
+    # required when an admin edits someone else's event; sent to the author
+    reason: str | None = Field(None, max_length=1000)
+
+
+class EventCreate(EventFields):
     # None = official campus event (staff only); the organizer can't be changed later
     club_id: int | None = None
 

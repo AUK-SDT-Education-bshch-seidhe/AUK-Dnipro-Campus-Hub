@@ -26,4 +26,5 @@ def post_announcement(body: AnnouncementIn, user: User = Depends(get_current_use
 def edit_announcement(announcement_id: int, body: AnnouncementUpdate, user: User = Depends(get_current_user),
                       session: Session = Depends(get_session)):
     """The author, the club's leader or staff (campus-wide) change the title and text; staff may pin."""
-    return service.update_announcement(session, user, announcement_id, body.title, body.body, body.is_pinned)
+    return service.update_announcement(session, user, announcement_id, body.title, body.body, body.is_pinned,
+                                       body.reason)

@@ -134,7 +134,15 @@ def set_hidden(
     kind: Kind,
     obj_id: int,
     is_hidden: bool = Form(),
+    reason: str = Form(""),
+    admin: User = Depends(admin_only),
     session: Session = Depends(get_session),
 ):
-    obj = service.set_hidden(session, kind, obj_id, is_hidden)
+    try:
+        obj = service.set_hidden(session, admin, kind, obj_id, is_hidden, reason)
+    except AppError as exc:
+        session.rollback()
+        obj = service.get_or_404(session, service.HIDEABLE[kind], obj_id)
+        return templates.TemplateResponse(request, "admin/_content_row.html",
+                                          {"kind": kind, "obj": obj, "error": exc.detail}, status_code=exc.status_code)
     return templates.TemplateResponse(request, "admin/_content_row.html", {"kind": kind, "obj": obj})

@@ -37,6 +37,11 @@
     {% if is_staff %}
       <label class="checkbox"><input type="checkbox" name="is_pinned" value="true" {% if form.is_pinned %}checked{% endif %}> Pin to the top of the feed</label>
     {% endif %}
+    {% if moderating %}
+      <label class="span-all">Reason for the change (only the author gets it)
+        <textarea name="reason" maxlength="1000" required>{{ form.reason }}</textarea>
+      </label>
+    {% endif %}
     <div class="form-actions span-all">
       <a class="button-secondary" href="{{ '/announcements/%d' % announcement.id if announcement else '/announcements' }}">Cancel</a>
       <button type="submit">{{ "Save changes" if announcement else "Publish" }}</button>

@@ -10,6 +10,7 @@ from app.models import (Club, ClubStatus, Event, EventRegistration, EventStatus,
                         RegistrationStatus, Role, User)
 from app.permissions import ensure_can_manage_event, ensure_club_leader, has_role
 from app.schemas.events import EventCreate, EventUpdate
+from app.services.moderation import moderation_reason
 from app.services.notifications import notify
 from app.templating import local
 
@@ -277,6 +278,7 @@ def update_event(session: Session, user: User, event_id: int, data: EventUpdate)
     if event.starts_at <= datetime.now(UTC):
         raise ValidationFailed("The event has already started")
     starts_at, ends_at, deadline = _checked_times(data)
+    reason = moderation_reason(user, event.created_by, data.reason)
     registered = _count_registered(session, event.id)
 
     # people who already have a place keep it
@@ -311,6 +313,9 @@ def update_event(session: Session, user: User, event_id: int, data: EventUpdate)
             notify(session, user_id, NotificationKind.event_changed,
                    f'"{event.title}" changed: now {local(event.starts_at)} at {event.location}.',
                    f"/events/{event.id}")
+    if reason:
+        notify(session, event.created_by, NotificationKind.content_edited,
+               f'An admin edited your event "{event.title}". Reason: {reason}', f"/events/{event.id}")
     session.commit()
     return event
 

@@ -10,6 +10,7 @@ from app.models import Announcement, Club, ClubStatus, Role, User
 from app.permissions import ensure_can_manage_announcement, has_role
 from app.services import announcements as service
 from app.services.announcements import visible_to
+from app.services.moderation import is_moderating
 from app.templating import templates
 
 router = APIRouter(include_in_schema=False)
@@ -95,6 +96,8 @@ def form_page(request: Request, session: Session, user: User, form: dict | None 
     return templates.TemplateResponse(request, "announcement_form.html", {
         "user": user,
         "announcement": announcement,
+        # an admin editing someone else's post writes a reason for the author
+        "moderating": announcement is not None and is_moderating(user, announcement.author_id),
         "clubs": service.postable_clubs(session, user),
         "is_staff": has_role(user, Role.staff, Role.admin),
         "form": form or {"title": "", "body": "", "club_id": "", "is_pinned": False},
@@ -117,16 +120,17 @@ def edit_announcement_submit(
     title: str = Form(""),
     body: str = Form(""),
     is_pinned: bool = Form(False),
+    reason: str = Form(""),
     session: Session = Depends(get_session),
     user: User = Depends(get_current_user),
 ):
     # only staff see the pin checkbox; for anyone else the pin stays as it is
     pin = is_pinned if has_role(user, Role.staff, Role.admin) else None
     try:
-        service.update_announcement(session, user, announcement_id, title, body, pin)
+        service.update_announcement(session, user, announcement_id, title, body, pin, reason)
     except ValidationFailed as exc:
         announcement = service.get_for_edit(session, user, announcement_id)
-        form = {"title": title, "body": body, "is_pinned": is_pinned}
+        form = {"title": title, "body": body, "is_pinned": is_pinned, "reason": reason}
         return form_page(request, session, user, form, [exc.detail], exc.status_code, announcement=announcement)
     return RedirectResponse(f"/announcements/{announcement_id}", status.HTTP_303_SEE_OTHER)
 

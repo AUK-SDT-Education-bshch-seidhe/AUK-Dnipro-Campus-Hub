@@ -3,11 +3,17 @@
     <h2>{{ obj.name if kind == "clubs" else obj.title }}</h2>
     {% if kind == "events" %}<p class="muted">{{ obj.starts_at|local }}</p>
     {% elif kind == "announcements" %}<p class="muted">{{ obj.published_at|local }}</p>{% endif %}
+    {% if error %}<p class="errors" role="alert">{{ error }}</p>{% endif %}
   </div>
   <form class="inline row-actions" hx-patch="/admin/{{ kind }}/{{ obj.id }}/hidden" hx-target="#{{ kind }}-{{ obj.id }}" hx-swap="outerHTML swap:150ms">
     {# the state always takes the same place, so switching doesn't move the row #}
     <span class="tag {{ 'tag-hidden' if obj.is_hidden else 'tag-off' }} visibility-tag">{{ "Hidden" if obj.is_hidden else "Visible" }}</span>
     <input type="hidden" name="is_hidden" value="{{ 'false' if obj.is_hidden else 'true' }}">
+    {% if not obj.is_hidden %}
+      {# only the author gets the reason; the server asks for it only when the item isn't the admin's own #}
+      <label class="sr-only" for="hide-reason-{{ kind }}-{{ obj.id }}">Reason (sent to the author)</label>
+      <input id="hide-reason-{{ kind }}-{{ obj.id }}" name="reason" placeholder="Reason, sent to the author" maxlength="1000">
+    {% endif %}
     <button type="submit" class="secondary">{{ "Show" if obj.is_hidden else "Hide" }}</button>
   </form>
 </article>
