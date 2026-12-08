@@ -5,7 +5,7 @@
     <p>
       {% for r in row.roles %}
         <span class="tag">{{ r.role.value|replace("_", " ")|capitalize }}
-          {% if r.role.value != "student" %}
+          {% if r.role.value != "student" or not student_role_blocker(row) %}
             <button class="link" hx-delete="/admin/users/{{ row.id }}/roles/{{ r.role.value }}"
                     hx-target="#user-{{ row.id }}" hx-swap="outerHTML swap:150ms"
                     aria-label="Remove the {{ r.role.value|replace('_', ' ') }} role">×</button>

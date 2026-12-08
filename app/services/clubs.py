@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session, selectinload
 from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.models import (Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, Role, User,
                         UserRole)
-from app.permissions import ensure_club_leader, has_role
+from app.permissions import ensure_club_leader
 from app.services.notifications import notify
+from app.services.users import give_leader_role
 
 
 def _visible_clubs():
@@ -173,8 +174,7 @@ def transfer_leadership(session: Session, user: User, club_id: int, new_leader_i
     club.leader_id = new_leader.id
     session.add(ClubMembership(club_id=club.id, user_id=old_leader.id, status=MembershipStatus.approved,
                                decided_at=now, decided_by=user.id))
-    if not has_role(new_leader, Role.club_leader):
-        new_leader.roles.append(UserRole(role=Role.club_leader, granted_by=user.id))
+    give_leader_role(new_leader, user.id)
     session.flush()
     # the old leader keeps the role only while leading another club
     if not session.scalar(select(Club.id).where(Club.leader_id == old_leader.id).limit(1)):

@@ -9,6 +9,13 @@ from app.schemas.users import UserUpdate
 from app.security import hash_password, verify_password
 
 
+def give_leader_role(user: User, granted_by: int) -> None:
+    # a club leader is a student, so a staff member who dropped the student role gets it back
+    for role in (Role.club_leader, Role.student):
+        if not any(r.role == role for r in user.roles):
+            user.roles.append(UserRole(role=role, granted_by=granted_by))
+
+
 class EmailTakenError(Conflict):
     detail = "Email already registered"
 

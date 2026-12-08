@@ -6,6 +6,15 @@ def has_role(user: User, *roles: Role) -> bool:
     return any(r.role in roles for r in user.roles)
 
 
+def student_role_blocker(user: User) -> str | None:
+    """Why the student role can't be taken from this user, or None when it can."""
+    if has_role(user, Role.club_leader):
+        return "A club leader is a student and keeps this role"
+    if not has_role(user, Role.staff, Role.admin):
+        return "Only staff and admin accounts can drop the student role"
+    return None
+
+
 def ensure_club_leader(user: User, club: Club) -> None:
     if club.leader_id == user.id or has_role(user, Role.admin):
         return

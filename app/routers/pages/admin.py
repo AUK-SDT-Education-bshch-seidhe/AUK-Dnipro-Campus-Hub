@@ -8,6 +8,7 @@ from app.database import get_session
 from app.deps import admin_only
 from app.errors import AppError
 from app.models import Club, Role, User
+from app.permissions import student_role_blocker
 from app.schemas.admin import RejectIn
 from app.services import admin as service
 from app.templating import templates
@@ -26,7 +27,8 @@ def club_row(request: Request, club: Club, error: str | None = None, status_code
 
 def user_row(request: Request, row: User, error: str | None = None, status_code: int = 200):
     return templates.TemplateResponse(
-        request, "admin/_user_row.html", {"row": row, "roles": list(Role), "error": error},
+        request, "admin/_user_row.html",
+        {"row": row, "roles": list(Role), "error": error, "student_role_blocker": student_role_blocker},
         status_code=status_code,
     )
 
@@ -87,7 +89,8 @@ def users_page(
     rows = service.search_users(session, q, picked)
     return templates.TemplateResponse(
         request, "admin/users.html",
-        {"user": admin, "rows": rows, "roles": list(Role), "q": q, "picked": picked},
+        {"user": admin, "rows": rows, "roles": list(Role), "q": q, "picked": picked,
+         "student_role_blocker": student_role_blocker},
     )
 
 

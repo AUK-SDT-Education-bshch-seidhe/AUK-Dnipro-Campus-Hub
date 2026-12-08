@@ -5,9 +5,10 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.errors import Conflict, NotFound
 from app.models import Announcement, Club, ClubStatus, Event, NotificationKind, Role, User, UserRole
-from app.permissions import has_role
+from app.permissions import has_role, student_role_blocker
 from app.services.moderation import author_of, moderation_reason
 from app.services.notifications import notify
+from app.services.users import give_leader_role
 
 # what an admin can hide (FR-24); the URL uses these names
 HIDEABLE = {"clubs": Club, "events": Event, "announcements": Announcement}
@@ -35,7 +36,10 @@ def grant_role(session: Session, admin: User, user_id: int, role: Role) -> User:
     user = get_or_404(session, User, user_id)
     if has_role(user, role):
         raise Conflict(f"User already has the {role} role")
-    user.roles.append(UserRole(role=role, granted_by=admin.id))
+    if role == Role.club_leader:
+        give_leader_role(user, admin.id)
+    else:
+        user.roles.append(UserRole(role=role, granted_by=admin.id))
     notify(session, user.id, NotificationKind.role_granted,
            f"You have been granted the {role.replace('_', ' ')} role", "/profile")
     session.commit()
@@ -44,8 +48,8 @@ def grant_role(session: Session, admin: User, user_id: int, role: Role) -> User:
 
 def revoke_role(session: Session, admin: User, user_id: int, role: Role) -> User:
     user = get_or_404(session, User, user_id)
-    if role == Role.student:
-        raise Conflict("Every account keeps the student role")
+    if role == Role.student and (blocker := student_role_blocker(user)):
+        raise Conflict(blocker)
     # otherwise the last admin could lock everyone out of the console
     if user.id == admin.id and role == Role.admin:
         raise Conflict("You can't remove your own admin role")
@@ -98,8 +102,7 @@ def approve_club(session: Session, admin: User, club_id: int) -> Club:
     club.approval_unseen = True
 
     leader = club.requester
-    if not has_role(leader, Role.club_leader):
-        leader.roles.append(UserRole(role=Role.club_leader, granted_by=admin.id))
+    give_leader_role(leader, admin.id)
     notify(session, leader.id, NotificationKind.club_approved,
            f'Your club "{club.name}" was approved. You are its leader now.', f"/clubs/{club.id}")
     # one commit: the club and the leader's role are saved together or not at all

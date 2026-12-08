@@ -98,6 +98,50 @@ def test_revoke_rules(client, admin, student):
     assert client.delete(f"/api/admin/users/{admin.id}/roles/admin", headers=h).status_code == 409
 
 
+def test_student_role_rules(client, admin, student, make_user):
+    h = auth_headers(admin)
+    staff = make_user("staff", Role.staff)
+    leader = make_user("leader", Role.club_leader)
+    staff_leader = make_user("coach", Role.staff, Role.club_leader)
+
+    # a student-only account, and any leader, keep the student role
+    for user in (student, leader, staff_leader):
+        r = client.delete(f"/api/admin/users/{user.id}/roles/student", headers=h)
+        assert r.status_code == 409, user.full_name
+    # staff and admin may drop it, and then it can be given back
+    assert client.delete(f"/api/admin/users/{staff.id}/roles/student", headers=h).status_code == 204
+    assert client.delete(f"/api/admin/users/{admin.id}/roles/student", headers=h).status_code == 204
+    r = client.post(f"/api/admin/users/{staff.id}/roles", json={"role": "student"}, headers=h)
+    assert sorted(r.json()["roles"]) == ["staff", "student"]
+
+
+def test_leader_role_brings_student_back(client, admin, make_user):
+    h = auth_headers(admin)
+    staff = make_user("staff", Role.staff)
+    client.delete(f"/api/admin/users/{staff.id}/roles/student", headers=h)
+    r = client.post(f"/api/admin/users/{staff.id}/roles", json={"role": "club_leader"}, headers=h)
+    assert sorted(r.json()["roles"]) == ["club_leader", "staff", "student"]
+
+
+def test_approved_requester_is_a_student(client, session, admin, make_user):
+    staff = make_user("staff", Role.staff)
+    client.delete(f"/api/admin/users/{staff.id}/roles/student", headers=auth_headers(admin))
+    club = Club(name="Choir", description="Sing", category=ClubCategory.social, requested_by=staff.id)
+    session.add(club)
+    session.commit()
+    assert client.post(f"/api/admin/clubs/{club.id}/approve", headers=auth_headers(admin)).status_code == 200
+    session.refresh(staff)
+    assert {r.role for r in staff.roles} == {Role.staff, Role.club_leader, Role.student}
+
+
+def test_remove_student_button(client, admin, student, make_user):
+    staff = make_user("staff", Role.staff)
+    log_in(client, admin)
+    page = client.get("/admin/users").text
+    assert f"/admin/users/{staff.id}/roles/student" in page
+    assert f"/admin/users/{student.id}/roles/student" not in page
+
+
 def test_approve_club_makes_requester_leader(client, session, admin, student, pending_club):
     h = auth_headers(admin)
     assert [c["name"] for c in client.get("/api/admin/clubs/requests", headers=h).json()] == ["Chess Club"]
