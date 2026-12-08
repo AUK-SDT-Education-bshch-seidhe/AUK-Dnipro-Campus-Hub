@@ -15,6 +15,21 @@ def student_role_blocker(user: User) -> str | None:
     return None
 
 
+def admin_role_blocker(actor: User, user: User, admin_count: int) -> str | None:
+    """Why the actor can't take the admin role from this user, or None when they can."""
+    if actor.id != user.id:
+        return "An admin gives up only their own admin role"
+    if admin_count <= 1:
+        return "The last admin can't give up the role"
+    return None
+
+
+def ensure_student(user: User) -> None:
+    # clubs are for students; staff and admin who dropped the role give them back to an admin
+    if not has_role(user, Role.student):
+        raise Forbidden("Only students can join or propose clubs")
+
+
 def ensure_club_leader(user: User, club: Club) -> None:
     if club.leader_id == user.id or has_role(user, Role.admin):
         return

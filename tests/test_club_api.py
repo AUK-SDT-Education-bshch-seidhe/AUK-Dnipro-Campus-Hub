@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
 from app.models import Club
-from tests.conftest import auth_headers
+from tests.conftest import auth_headers, log_in
 
 
 def club_id(session, name: str) -> int:
@@ -58,3 +58,19 @@ def test_leave_club(client, session, demo):
     assert client.delete(f"/api/clubs/{cid}/membership", headers=h).status_code == 204
     assert client.delete(f"/api/clubs/{cid}/membership", headers=h).status_code == 404
     assert client.delete(f"/api/clubs/{cid}/membership", headers=auth_headers(demo["leader"])).status_code == 409
+
+
+def test_clubs_are_for_students(client, session, demo):
+    staff, admin = demo["staff"], demo["admin"]
+    client.delete(f"/api/admin/users/{staff.id}/roles/student", headers=auth_headers(admin))
+    h = auth_headers(staff)
+    body = {"name": "Chess Club", "description": "Blitz on Mondays", "category": "social"}
+    assert client.post("/api/clubs", json=body, headers=h).status_code == 403
+    cid = club_id(session, "Debate Society")
+    assert client.post(f"/api/clubs/{cid}/membership", headers=h).status_code == 403
+
+    # the pages hide the buttons and refuse the form
+    log_in(client, staff)
+    assert "/clubs/create" not in client.get("/clubs").text
+    assert f"/clubs/{cid}/join" not in client.get(f"/clubs/{cid}").text
+    assert client.get("/clubs/create").status_code == 403

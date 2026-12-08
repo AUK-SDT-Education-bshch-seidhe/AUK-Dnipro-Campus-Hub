@@ -6,7 +6,7 @@ from app.database import get_session
 from app.deps import get_current_user
 from app.errors import Conflict, NotFound, ValidationFailed
 from app.models import ClubCategory, ClubStatus, MembershipStatus, Role, User
-from app.permissions import ensure_club_leader, has_role
+from app.permissions import ensure_club_leader, ensure_student, has_role
 from app.services import clubs as service
 from app.services import events as event_service
 from app.templating import templates
@@ -38,11 +38,13 @@ def clubs_page(
         "category": selected,
         "q": q.strip(),
         "user": user,
+        "is_student": has_role(user, Role.student),
     })
 
 
 @router.get("/create")
 def create_club_page(request: Request, user: User = Depends(get_current_user)):
+    ensure_student(user)
     return templates.TemplateResponse(request, "clubs/create_club.html", {
         "user": user, "form": {"name": "", "description": "", "category": "other"}, "errors": [],
     })
@@ -79,6 +81,7 @@ def club_page(
         "can_manage": can_manage,
         "events": events,
         "show_approval": show_approval,
+        "is_student": has_role(user, Role.student),
     })
 
 

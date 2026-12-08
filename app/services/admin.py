@@ -1,11 +1,11 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.errors import Conflict, NotFound
 from app.models import Announcement, Club, ClubStatus, Event, NotificationKind, Role, User, UserRole
-from app.permissions import has_role, student_role_blocker
+from app.permissions import admin_role_blocker, has_role, student_role_blocker
 from app.services.moderation import author_of, moderation_reason
 from app.services.notifications import notify
 from app.services.users import give_leader_role
@@ -46,22 +46,39 @@ def grant_role(session: Session, admin: User, user_id: int, role: Role) -> User:
     return user
 
 
-def revoke_role(session: Session, admin: User, user_id: int, role: Role) -> User:
-    user = get_or_404(session, User, user_id)
-    if role == Role.student and (blocker := student_role_blocker(user)):
-        raise Conflict(blocker)
-    # otherwise the last admin could lock everyone out of the console
-    if user.id == admin.id and role == Role.admin:
-        raise Conflict("You can't remove your own admin role")
+def count_admins(session: Session) -> int:
+    return session.scalar(
+        select(func.count()).select_from(UserRole).join(User, User.id == UserRole.user_id)
+        .where(UserRole.role == Role.admin, User.deleted_at.is_(None))
+    )
+
+
+def role_removal_blocker(session: Session, admin: User, user: User, role: Role) -> str | None:
+    """Why the admin can't remove this role, or None. The users page hides the × when there is a reason."""
+    if role == Role.student:
+        return student_role_blocker(user)
+    if role == Role.admin:
+        return admin_role_blocker(admin, user, count_admins(session))
     # a leader who still leads a club must keep the role
     if role == Role.club_leader and session.scalar(select(Club.id).where(Club.leader_id == user.id).limit(1)):
-        raise Conflict("This user still leads a club")
+        return "This user still leads a club"
+    return None
+
+
+def revoke_role(session: Session, admin: User, user_id: int, role: Role) -> User:
+    user = get_or_404(session, User, user_id)
     row = session.get(UserRole, (user.id, role))
     if row is None:
         raise NotFound(f"User doesn't have the {role} role")
+    if blocker := role_removal_blocker(session, admin, user, role):
+        raise Conflict(blocker)
     user.roles.remove(row)
-    notify(session, user.id, NotificationKind.role_revoked,
-           f"Your {role.replace('_', ' ')} role has been removed", "/profile")
+    message = f"Your {role.replace('_', ' ')} role has been removed"
+    # nobody is left without a role: the default one comes back
+    if not user.roles:
+        user.roles.append(UserRole(role=Role.student, granted_by=admin.id))
+        message += ". You have the student role now"
+    notify(session, user.id, NotificationKind.role_revoked, message, "/profile")
     session.commit()
     return user
 

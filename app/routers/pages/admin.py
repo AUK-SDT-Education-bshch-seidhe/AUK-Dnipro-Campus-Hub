@@ -8,7 +8,6 @@ from app.database import get_session
 from app.deps import admin_only
 from app.errors import AppError
 from app.models import Club, Role, User
-from app.permissions import student_role_blocker
 from app.schemas.admin import RejectIn
 from app.services import admin as service
 from app.templating import templates
@@ -25,10 +24,16 @@ def club_row(request: Request, club: Club, error: str | None = None, status_code
     )
 
 
-def user_row(request: Request, row: User, error: str | None = None, status_code: int = 200):
+def removal_blocker(session: Session, admin: User):
+    # the template asks it per role, so the × shows only where removing works
+    return lambda row, role: service.role_removal_blocker(session, admin, row, role)
+
+
+def user_row(request: Request, session: Session, admin: User, row: User,
+             error: str | None = None, status_code: int = 200):
     return templates.TemplateResponse(
         request, "admin/_user_row.html",
-        {"row": row, "roles": list(Role), "error": error, "student_role_blocker": student_role_blocker},
+        {"row": row, "roles": list(Role), "error": error, "removal_blocker": removal_blocker(session, admin)},
         status_code=status_code,
     )
 
@@ -90,7 +95,7 @@ def users_page(
     return templates.TemplateResponse(
         request, "admin/users.html",
         {"user": admin, "rows": rows, "roles": list(Role), "q": q, "picked": picked,
-         "student_role_blocker": student_role_blocker},
+         "removal_blocker": removal_blocker(session, admin)},
     )
 
 
@@ -104,13 +109,15 @@ def grant_role(
 ):
     # the browser blocks an empty choice, this catches requests sent around it
     if role not in Role.__members__:
-        return user_row(request, service.get_or_404(session, User, user_id), "Select a role first", 422)
+        target = service.get_or_404(session, User, user_id)
+        return user_row(request, session, admin, target, "Select a role first", 422)
     try:
         row = service.grant_role(session, admin, user_id, Role(role))
     except AppError as exc:
         session.rollback()
-        return user_row(request, service.get_or_404(session, User, user_id), exc.detail, exc.status_code)
-    return user_row(request, row)
+        target = service.get_or_404(session, User, user_id)
+        return user_row(request, session, admin, target, exc.detail, exc.status_code)
+    return user_row(request, session, admin, row)
 
 
 @router.delete("/users/{user_id}/roles/{role}")
@@ -125,8 +132,9 @@ def revoke_role(
         row = service.revoke_role(session, admin, user_id, role)
     except AppError as exc:
         session.rollback()
-        return user_row(request, service.get_or_404(session, User, user_id), exc.detail, exc.status_code)
-    return user_row(request, row)
+        target = service.get_or_404(session, User, user_id)
+        return user_row(request, session, admin, target, exc.detail, exc.status_code)
+    return user_row(request, session, admin, row)
 
 
 @router.get("/content")

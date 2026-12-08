@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.models import (Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, Role, User,
                         UserRole)
-from app.permissions import ensure_club_leader
+from app.permissions import ensure_club_leader, ensure_student
 from app.services.notifications import notify
 from app.services.users import give_leader_role
 
@@ -121,6 +121,7 @@ def _commit_unique_name(session: Session) -> None:
 
 def create_club(session: Session, user: User, name: str, description: str, category: ClubCategory) -> Club:
     # FR-06: a proposal waits for an admin in /admin
+    ensure_student(user)
     name, description = _clean(name, description)
     club = Club(name=name, description=description, category=category,
                 status=ClubStatus.pending, requested_by=user.id)
@@ -197,6 +198,7 @@ def join_club(session: Session, user: User, club_id: int) -> ClubMembership:
     club = get_open_club(session, club_id)
     if club.leader_id == user.id:
         raise Conflict("You already lead this club")
+    ensure_student(user)
     membership = my_membership(session, user, club_id)
     if membership is None:
         membership = ClubMembership(club_id=club_id, user_id=user.id, status=MembershipStatus.pending)

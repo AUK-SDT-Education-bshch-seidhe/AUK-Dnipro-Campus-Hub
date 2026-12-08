@@ -115,6 +115,30 @@ def test_student_role_rules(client, admin, student, make_user):
     assert sorted(r.json()["roles"]) == ["staff", "student"]
 
 
+def test_last_role_becomes_student(client, session, admin, make_user):
+    h = auth_headers(admin)
+    staff = make_user("staff", Role.staff)
+    client.delete(f"/api/admin/users/{staff.id}/roles/student", headers=h)
+    assert client.delete(f"/api/admin/users/{staff.id}/roles/staff", headers=h).status_code == 204
+    session.refresh(staff)
+    assert [r.role for r in staff.roles] == [Role.student]
+
+
+def test_admin_role_rules(client, admin, make_user):
+    other = make_user("other", Role.admin)
+    # nobody takes the admin role from another admin
+    r = client.delete(f"/api/admin/users/{other.id}/roles/admin", headers=auth_headers(admin))
+    assert r.status_code == 409
+    log_in(client, admin)
+    page = client.get("/admin/users").text
+    assert f"/admin/users/{other.id}/roles/admin" not in page
+    assert f"/admin/users/{admin.id}/roles/admin" in page
+    # one admin gives it up; the last one can't
+    assert client.delete(f"/api/admin/users/{other.id}/roles/admin", headers=auth_headers(other)).status_code == 204
+    assert client.delete(f"/api/admin/users/{admin.id}/roles/admin", headers=auth_headers(admin)).status_code == 409
+    assert f"/admin/users/{admin.id}/roles/admin" not in client.get("/admin/users").text
+
+
 def test_leader_role_brings_student_back(client, admin, make_user):
     h = auth_headers(admin)
     staff = make_user("staff", Role.staff)
@@ -207,7 +231,7 @@ def test_admin_pages_work(client, admin, student, pending_club):
     r = client.post(f"/admin/users/{student.id}/roles", data={"role": "staff"})
     assert r.status_code == 200 and "staff" in r.text
     r = client.delete(f"/admin/users/{admin.id}/roles/admin")
-    assert r.status_code == 409 and "own admin role" in r.text
+    assert r.status_code == 409 and "last admin" in r.text
 
     assert "Chess Club" in client.get("/admin/content").text
     r = client.patch(f"/admin/clubs/{pending_club.id}/hidden", data={"is_hidden": "true", "reason": "Test"})

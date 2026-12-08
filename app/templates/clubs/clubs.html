@@ -11,7 +11,7 @@
       <h1>Campus clubs</h1>
       <p class="muted">Discover communities that match your interests and meet other students.</p>
     </div>
-    {% if user %}
+    {% if user and is_student %}
       <a class="button" href="/clubs/create">Create a club</a>
     {% endif %}
   </section>

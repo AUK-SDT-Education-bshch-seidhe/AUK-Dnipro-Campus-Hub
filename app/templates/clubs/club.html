@@ -26,10 +26,12 @@
           </form>
         {% elif membership and membership.status.value == 'rejected' %}
           <span class="notice warning">Previous request rejected</span>
+          {% if is_student %}
           <form method="post" action="/clubs/{{ club.id }}/join">
             <button type="submit">Request to join again</button>
           </form>
-        {% elif club.status.value == 'approved' and club.leader_id != user.id %}
+          {% endif %}
+        {% elif club.status.value == 'approved' and club.leader_id != user.id and is_student %}
           <form method="post" action="/clubs/{{ club.id }}/join">
             <button type="submit">Request to join</button>
           </form>
