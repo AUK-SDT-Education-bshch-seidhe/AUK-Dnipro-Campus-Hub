@@ -15,12 +15,19 @@
   <form class="inline search" method="get" action="/admin/users" role="search">
     <label class="sr-only" for="q">Search users</label>
     <input id="q" name="q" value="{{ q }}" placeholder="Name or email">
+    <label class="sr-only" for="role">Role</label>
+    <select id="role" name="role">
+      <option value="">All roles</option>
+      {% for r in roles %}
+        <option value="{{ r }}" {% if r == picked %}selected{% endif %}>{{ r.replace('_', ' ') | capitalize }}</option>
+      {% endfor %}
+    </select>
     <button type="submit" class="secondary">Search</button>
   </form>
   {% for row in rows %}
     {% include "admin/_user_row.html" %}
   {% else %}
-    <p class="empty">No users match "{{ q }}".</p>
+    <p class="empty">No users match{% if q %} "{{ q }}"{% endif %}{% if picked %} with the {{ picked.replace('_', ' ') }} role{% endif %}.</p>
   {% endfor %}
 </section>
 </div>

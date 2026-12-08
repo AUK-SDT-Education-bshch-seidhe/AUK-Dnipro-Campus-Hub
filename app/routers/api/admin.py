@@ -17,8 +17,8 @@ Kind = Literal["clubs", "events", "announcements"]
 
 
 @router.get("/users", response_model=list[UserOut])
-def list_users(q: str = "", session: Session = Depends(get_session)):
-    return service.search_users(session, q)
+def list_users(q: str = "", role: Role | None = None, session: Session = Depends(get_session)):
+    return service.search_users(session, q, role)
 
 
 @router.post("/users/{user_id}/roles", response_model=UserOut, status_code=status.HTTP_201_CREATED)

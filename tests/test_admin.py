@@ -56,6 +56,26 @@ def test_search_users(client, admin, student):
     assert [u["email"] for u in r.json()] == [student.email]
 
 
+def test_filter_users_by_role(client, admin, student, make_user):
+    staff = make_user("staff", Role.staff)
+    h = auth_headers(admin)
+    r = client.get("/api/admin/users", params={"role": "staff"}, headers=h)
+    assert [u["email"] for u in r.json()] == [staff.email]
+    # every account is a student, so the filter keeps all of them
+    r = client.get("/api/admin/users", params={"role": "student"}, headers=h)
+    assert {u["email"] for u in r.json()} == {admin.email, student.email, staff.email}
+    # search and role together
+    r = client.get("/api/admin/users", params={"q": "stud", "role": "staff"}, headers=h)
+    assert r.json() == []
+    assert client.get("/api/admin/users", params={"role": "boss"}, headers=h).status_code == 422
+
+    log_in(client, admin)
+    page = client.get("/admin/users", params={"role": "staff"}).text
+    assert staff.email in page and student.email not in page
+    # an unknown role on the page means no filter, not an error
+    assert student.email in client.get("/admin/users", params={"role": "boss"}).text
+
+
 def test_grant_and_revoke_role(client, session, admin, student):
     h = auth_headers(admin)
     url = f"/api/admin/users/{student.id}/roles"

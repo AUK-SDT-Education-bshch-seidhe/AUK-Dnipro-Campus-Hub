@@ -78,12 +78,16 @@ def reject_club(
 def users_page(
     request: Request,
     q: str = "",
+    role: str = "",
     admin: User = Depends(admin_only),
     session: Session = Depends(get_session),
 ):
-    rows = service.search_users(session, q)
+    # "All roles" sends an empty value; an unknown name from an edited URL means no filter too
+    picked = Role(role) if role in Role.__members__ else None
+    rows = service.search_users(session, q, picked)
     return templates.TemplateResponse(
-        request, "admin/users.html", {"user": admin, "rows": rows, "roles": list(Role), "q": q}
+        request, "admin/users.html",
+        {"user": admin, "rows": rows, "roles": list(Role), "q": q, "picked": picked},
     )
 
 
