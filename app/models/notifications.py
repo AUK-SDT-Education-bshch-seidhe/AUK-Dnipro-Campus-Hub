@@ -22,6 +22,11 @@ class NotificationKind(enum.StrEnum):
     role_revoked = "role_revoked"
     waitlist_promoted = "waitlist_promoted"
     event_cancelled = "event_cancelled"
+    # time, place or deadline of an event you go to changed
+    event_changed = "event_changed"
+    # an admin edited or hid your event / announcement; the message has the reason
+    content_edited = "content_edited"
+    content_hidden = "content_hidden"
 
 
 class Notification(Base):

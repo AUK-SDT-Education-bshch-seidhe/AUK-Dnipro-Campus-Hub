@@ -26,6 +26,8 @@ class Announcement(Base):
     body: Mapped[str] = mapped_column(Text)
     is_pinned: Mapped[bool] = mapped_column(Boolean, server_default="false")
     is_hidden: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    # set by an edit (not by pin or hide): the page shows "edited"
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

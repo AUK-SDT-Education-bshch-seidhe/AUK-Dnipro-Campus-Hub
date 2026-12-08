@@ -8,7 +8,7 @@ from app.deps import get_current_user
 from app.errors import ValidationFailed
 from app.models import User
 from app.schemas.common import PersonOut
-from app.schemas.events import EventCreate, EventOut, RegistrationOut
+from app.schemas.events import EventCreate, EventOut, EventUpdate, RegistrationOut
 from app.services import events as service
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -36,6 +36,15 @@ def create_event(data: EventCreate, user: User = Depends(get_current_user), sess
 
 @router.get("/{event_id}", response_model=EventOut)
 def get_event(event_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+    return service.get_event(session, user, event_id)
+
+
+@router.put("/{event_id}", response_model=EventOut)
+def update_event(event_id: int, data: EventUpdate, user: User = Depends(get_current_user),
+                 session: Session = Depends(get_session)):
+    """Organizer edits the whole event (every field is sent; the club can't change).
+    More places move people up from the waitlist; a new time, place or deadline notifies everyone going."""
+    service.update_event(session, user, event_id, data)
     return service.get_event(session, user, event_id)
 
 

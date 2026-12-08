@@ -15,6 +15,9 @@
     <div><dt>Registration closes</dt><dd>{{ event.registration_deadline|local }}</dd></div>
   </dl>
   {{ places_bar(event) }}
+  {% if event.status.value == "published" and event.starts_at > now() %}
+    <div class="form-actions"><a class="button-secondary" href="/events/{{ event.id }}/edit">Edit event</a></div>
+  {% endif %}
 </section>
 
 {% include "events/_people.html" %}

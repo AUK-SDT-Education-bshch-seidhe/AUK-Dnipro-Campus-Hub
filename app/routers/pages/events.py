@@ -7,12 +7,12 @@ from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.deps import get_current_user
-from app.errors import Forbidden, ValidationFailed
+from app.errors import Conflict, Forbidden, ValidationFailed
 from app.models import Role, User
 from app.permissions import ensure_can_manage_event, has_role
-from app.schemas.events import EventCreate
+from app.schemas.events import EventCreate, EventUpdate
 from app.services import events as service
-from app.templating import templates
+from app.templating import local, templates
 
 router = APIRouter(prefix="/events", include_in_schema=False)
 
@@ -36,14 +36,41 @@ def _when(value: str, label: str) -> datetime:
         raise ValueError(f"{label} must be a date and time")
 
 
-def _form_page(request: Request, user: User, session: Session, values: dict, errors: list[str], status_code: int = 200):
+def _form_page(request: Request, user: User, session: Session, values: dict, errors: list[str],
+               status_code: int = 200, event=None):
+    # event=None: the create form; an event: the edit form for it
     return templates.TemplateResponse(request, "events/form.html", {
         "user": user,
         "form": values,
         "errors": errors,
+        "event": event,
         "clubs": service.creatable_clubs(session, user),
         "can_post_official": has_role(user, Role.staff, Role.admin),
     }, status_code=status_code)
+
+
+def _form_data(values: dict) -> EventUpdate:
+    # raises ValidationError or ValueError with a message for the form
+    return EventUpdate(
+        title=values["title"].strip(),
+        description=values["description"].strip(),
+        location=values["location"].strip(),
+        starts_at=_when(values["starts_at"], "Start"),
+        ends_at=_when(values["ends_at"], "End"),
+        registration_deadline=_when(values["registration_deadline"], "Registration deadline"),
+        capacity=values["capacity"],
+    )
+
+
+def _form_values(event) -> dict:
+    # the event as the form shows it: campus time in the datetime-local format
+    when = "%Y-%m-%dT%H:%M"
+    return {
+        "title": event.title, "description": event.description, "location": event.location,
+        "starts_at": local(event.starts_at, when), "ends_at": local(event.ends_at, when),
+        "registration_deadline": local(event.registration_deadline, when),
+        "capacity": str(event.capacity), "club_id": str(event.club_id or ""),
+    }
 
 
 def _messages(exc: ValidationError) -> list[str]:
@@ -89,16 +116,7 @@ def create_event_submit(
         "club_id": club_id,
     }
     try:
-        data = EventCreate(
-            title=title.strip(),
-            description=description.strip(),
-            location=location.strip(),
-            starts_at=_when(starts_at, "Start"),
-            ends_at=_when(ends_at, "End"),
-            registration_deadline=_when(registration_deadline, "Registration deadline"),
-            capacity=capacity,
-            club_id=int(club_id) if club_id else None,
-        )
+        data = EventCreate(**_form_data(values).model_dump(), club_id=int(club_id) if club_id else None)
     except ValidationError as exc:
         return _form_page(request, user, session, values, _messages(exc), 422)
     except ValueError as exc:
@@ -123,6 +141,46 @@ def manage_event_page(request: Request, event_id: int, user: User = Depends(get_
         "waitlisted": waitlisted,
         "can_manage": True,
     })
+
+
+@router.get("/{event_id}/edit")
+def edit_event_page(request: Request, event_id: int, user: User = Depends(get_current_user),
+                    session: Session = Depends(get_session)):
+    event = service.get_event(session, user, event_id)
+    ensure_can_manage_event(user, event)
+    return _form_page(request, user, session, _form_values(event), [], event=event)
+
+
+@router.post("/{event_id}/edit")
+def edit_event_submit(
+    request: Request,
+    event_id: int,
+    title: str = Form(""),
+    description: str = Form(""),
+    location: str = Form(""),
+    starts_at: str = Form(""),
+    ends_at: str = Form(""),
+    registration_deadline: str = Form(""),
+    capacity: str = Form(""),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    event = service.get_event(session, user, event_id)
+    ensure_can_manage_event(user, event)
+    values = {
+        "title": title, "description": description, "location": location, "starts_at": starts_at,
+        "ends_at": ends_at, "registration_deadline": registration_deadline, "capacity": capacity,
+        "club_id": str(event.club_id or ""),
+    }
+    try:
+        service.update_event(session, user, event_id, _form_data(values))
+    except ValidationError as exc:
+        return _form_page(request, user, session, values, _messages(exc), 422, event=event)
+    except ValueError as exc:
+        return _form_page(request, user, session, values, [str(exc)], 422, event=event)
+    except (ValidationFailed, Conflict) as exc:
+        return _form_page(request, user, session, values, [exc.detail], 422, event=event)
+    return RedirectResponse(f"/events/{event_id}", status_code=303)
 
 
 @router.post("/{event_id}/cancel")

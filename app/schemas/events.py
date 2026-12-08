@@ -18,6 +18,8 @@ class EventOut(BaseModel):
     registration_deadline: datetime
     capacity: int
     status: EventStatus
+    # None = never edited
+    edited_at: datetime | None
     # None = official campus event
     club: ClubRefOut | None
     # filled in by the service, not columns
@@ -27,7 +29,7 @@ class EventOut(BaseModel):
     my_waitlist_position: int | None = None
 
 
-class EventCreate(BaseModel):
+class EventUpdate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str = Field(min_length=1)
     location: str = Field(min_length=1, max_length=200)
@@ -36,7 +38,10 @@ class EventCreate(BaseModel):
     ends_at: datetime
     registration_deadline: datetime
     capacity: int = Field(gt=0)
-    # None = official campus event (staff only)
+
+
+class EventCreate(EventUpdate):
+    # None = official campus event (staff only); the organizer can't be changed later
     club_id: int | None = None
 
 

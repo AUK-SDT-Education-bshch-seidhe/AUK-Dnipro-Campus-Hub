@@ -9,8 +9,9 @@ from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.models import (Club, ClubStatus, Event, EventRegistration, EventStatus, NotificationKind,
                         RegistrationStatus, Role, User)
 from app.permissions import ensure_can_manage_event, ensure_club_leader, has_role
-from app.schemas.events import EventCreate
+from app.schemas.events import EventCreate, EventUpdate
 from app.services.notifications import notify
+from app.templating import local
 
 
 def _count(status: RegistrationStatus):
@@ -202,6 +203,28 @@ def _campus(value: datetime) -> datetime:
     return value
 
 
+def _checked_times(data: EventUpdate) -> tuple[datetime, datetime, datetime]:
+    # the same rules for a new event and an edited one
+    starts_at = _campus(data.starts_at)
+    ends_at = _campus(data.ends_at)
+    deadline = _campus(data.registration_deadline)
+    if starts_at <= datetime.now(UTC):
+        raise ValidationFailed("The event must start in the future")
+    if ends_at <= starts_at:
+        raise ValidationFailed("The event must end after it starts")
+    if deadline > starts_at:
+        raise ValidationFailed("Registration must close before the event starts")
+    return starts_at, ends_at, deadline
+
+
+def _people_going(session: Session, event_id: int) -> list[int]:
+    # ids of everyone registered or on the waitlist
+    return list(session.scalars(select(EventRegistration.user_id).where(
+        EventRegistration.event_id == event_id,
+        EventRegistration.status.in_([RegistrationStatus.registered, RegistrationStatus.waitlisted]),
+    )))
+
+
 def create_event(session: Session, user: User, data: EventCreate) -> Event:
     # FR-11: a leader creates an event for their club, staff an official one;
     # FR-12: it is published straight away
@@ -213,16 +236,7 @@ def create_event(session: Session, user: User, data: EventCreate) -> Event:
     elif not has_role(user, Role.staff, Role.admin):
         raise Forbidden("Only staff can create campus-wide events")
 
-    starts_at = _campus(data.starts_at)
-    ends_at = _campus(data.ends_at)
-    deadline = _campus(data.registration_deadline)
-    if starts_at <= datetime.now(UTC):
-        raise ValidationFailed("The event must start in the future")
-    if ends_at <= starts_at:
-        raise ValidationFailed("The event must end after it starts")
-    if deadline > starts_at:
-        raise ValidationFailed("Registration must close before the event starts")
-
+    starts_at, ends_at, deadline = _checked_times(data)
     event = Event(
         club_id=data.club_id,
         created_by=user.id,
@@ -247,13 +261,56 @@ def cancel_event(session: Session, user: User, event_id: int) -> Event:
     if event.status == EventStatus.cancelled:
         raise Conflict("This event is already cancelled")
     event.status = EventStatus.cancelled
-    people = session.scalars(select(EventRegistration.user_id).where(
-        EventRegistration.event_id == event.id,
-        EventRegistration.status.in_([RegistrationStatus.registered, RegistrationStatus.waitlisted]),
-    ))
-    for user_id in people:
+    for user_id in _people_going(session, event.id):
         notify(session, user_id, NotificationKind.event_cancelled,
                f'"{event.title}" was cancelled by the organizer.', f"/events/{event.id}")
+    session.commit()
+    return event
+
+
+def update_event(session: Session, user: User, event_id: int, data: EventUpdate) -> Event:
+    # the organizer fixes or moves the event; the club (organizer) stays the same
+    event = _lock_event(session, event_id)
+    ensure_can_manage_event(user, event)
+    if event.status == EventStatus.cancelled:
+        raise Conflict("A cancelled event can't be edited")
+    if event.starts_at <= datetime.now(UTC):
+        raise ValidationFailed("The event has already started")
+    starts_at, ends_at, deadline = _checked_times(data)
+    registered = _count_registered(session, event.id)
+
+    # people who already have a place keep it
+    if data.capacity < registered:
+        raise ValidationFailed(f"Capacity can't be less than the {registered} people already registered")
+
+    # what the people going must hear about (aware datetimes compare by the moment, campus time vs UTC is fine);
+    # title, description and capacity changes are not news for them
+    moved = (starts_at, ends_at, deadline, data.location) != (event.starts_at, event.ends_at,
+                                                              event.registration_deadline, event.location)
+
+    # places the bigger capacity opens
+    free = 0
+    if data.capacity > event.capacity:
+        free = data.capacity - event.capacity
+
+    event.title = data.title
+    event.description = data.description
+    event.location = data.location
+    event.starts_at = starts_at
+    event.ends_at = ends_at
+    event.registration_deadline = deadline
+    event.capacity = data.capacity
+    event.edited_at = datetime.now(UTC)
+
+    # the waitlist moves up into the new places (nothing happens when it is empty)
+    for _ in range(free):
+        promote_from_waitlist(session, event)
+
+    if moved:
+        for user_id in _people_going(session, event.id):
+            notify(session, user_id, NotificationKind.event_changed,
+                   f'"{event.title}" changed: now {local(event.starts_at)} at {event.location}.',
+                   f"/events/{event.id}")
     session.commit()
     return event
 

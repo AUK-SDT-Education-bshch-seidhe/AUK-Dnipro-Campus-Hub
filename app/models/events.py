@@ -46,6 +46,8 @@ class Event(Base):
     registration_deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[EventStatus] = mapped_column(Enum(EventStatus, name="event_status"), server_default="published")
     is_hidden: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    # set by an edit (not by cancel or hide): the page shows "edited"
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

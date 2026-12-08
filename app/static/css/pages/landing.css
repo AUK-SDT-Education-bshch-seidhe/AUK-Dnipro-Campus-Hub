@@ -91,6 +91,11 @@
   padding: 22px;
 }
 
+/* three roles: one row of three equal cards, also on tablets */
+.pg .landing-grid.roles {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .pg .landing-foot {
   margin-top: 24px;
   font-size: 13px;
@@ -118,7 +123,8 @@
     text-align: center;
   }
 
-  .pg .landing-grid {
+  .pg .landing-grid,
+  .pg .landing-grid.roles {
     grid-template-columns: 1fr;
   }
 }
