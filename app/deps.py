@@ -16,8 +16,14 @@ COOKIE_NAME = "access_token"
 
 
 def set_login_cookie(response: Response, token: str) -> None:
+    # secure: in production the browser sends the cookie only over https
     response.set_cookie(COOKIE_NAME, token, max_age=settings.session_days * 24 * 3600,
-                        httponly=True, samesite="lax")
+                        httponly=True, samesite="lax", secure=settings.is_production)
+
+
+def clear_login_cookie(response: Response) -> None:
+    # same flags as set_login_cookie, so the browser matches and removes that cookie
+    response.delete_cookie(COOKIE_NAME, httponly=True, samesite="lax", secure=settings.is_production)
 
 
 def get_login(

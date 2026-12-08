@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
@@ -7,6 +7,7 @@ from app.database import get_session
 from app.deps import get_login
 from app.config import settings
 from app.mailer import send_password_changed, send_reset_link, send_verification_link
+from app.rate_limit import client_ip, forgot_password_limiter, login_limiter, register_limiter
 from app.schemas.auth import EmailIn, MessageOut, RegisterIn, ResetPasswordIn, TokenIn, TokenOut
 from app.schemas.users import UserOut
 from app.security import create_access_token
@@ -20,7 +21,9 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def register(data: RegisterIn, background: BackgroundTasks, session: Session = Depends(get_session)):
+def register(data: RegisterIn, request: Request, background: BackgroundTasks,
+             session: Session = Depends(get_session)):
+    register_limiter.check(client_ip(request))
     # a taken email raises EmailTakenError -> 409 via the handler in app/errors.py
     user = create_user(session, data)
     background.add_task(send_verification_link, user.email, verification_url(user))
@@ -33,6 +36,7 @@ def login(
     form: OAuth2PasswordRequestForm = Depends(),
     session: Session = Depends(get_session),
 ):
+    login_limiter.check(form.username)
     user = authenticate(session, form.username, form.password)
     # don't reveal which emails are registered
     if user is None:
@@ -85,6 +89,7 @@ def verify_email(body: TokenIn, session: Session = Depends(get_session)):
 @router.post("/forgot-password", response_model=MessageOut, status_code=status.HTTP_202_ACCEPTED)
 def forgot_password(body: EmailIn, background: BackgroundTasks, session: Session = Depends(get_session)):
     """Email a reset link. The answer is the same whether the account exists or not."""
+    forgot_password_limiter.check(body.email)
     token = request_reset(session, body.email)
     if token:
         background.add_task(send_reset_link, body.email.strip().lower(),

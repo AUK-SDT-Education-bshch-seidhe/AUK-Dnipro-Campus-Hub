@@ -24,6 +24,7 @@ from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.deps import COOKIE_NAME  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Role, User, UserRole  # noqa: E402
+from app.rate_limit import ALL_LIMITERS  # noqa: E402
 from app.security import create_access_token, hash_password  # noqa: E402
 from app.seed import seed  # noqa: E402
 
@@ -55,6 +56,9 @@ def database():
 @pytest.fixture(autouse=True)
 def clean_tables():
     yield
+    # attempts are counted in memory, so one test's logins don't count in the next
+    for limiter in ALL_LIMITERS:
+        limiter.reset()
     tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))

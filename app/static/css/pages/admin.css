@@ -45,12 +45,11 @@
   justify-content: center;
 }
 
-/* admin: the first visit animates like every other page; switching tabs inside the
-   admin (admin-inner, set in base.html) is static. After a row action only the state
-   label and the buttons fade (htmx adds htmx-swapping / htmx-added during the swap);
-   the text of the row stays put. */
-body.admin-inner main,
-body.admin-inner .pg,
+/* admin is a work tool opened many times a day, so its pages switch without any
+   animation. After a row action only the state label and the buttons fade (htmx adds
+   htmx-swapping / htmx-added during the swap); the text of the row stays put. */
+body.admin main,
+body.admin .pg,
 body.admin .tag {
   animation: none;
 }

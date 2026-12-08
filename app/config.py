@@ -37,10 +37,17 @@ class Settings(BaseSettings):
     # production: link one css/bundle.css built by `python -m app.build_css` instead of every module
     css_bundle: bool = False
 
+    # "production" turns on the secure cookie and HSTS and hides /docs; anything else is local development
+    environment: str = "development"
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         extra="ignore",
     )
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
 
 
 settings = Settings()

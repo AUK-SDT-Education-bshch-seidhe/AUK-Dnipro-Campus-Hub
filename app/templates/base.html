@@ -15,13 +15,15 @@
   <link rel="stylesheet" href="{{ url_for('static', path='css/' ~ module ~ '.css') }}">
   {% endfor %}
   {% endif %}
-  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  <!-- htmx 2.0.4, official minified build, served from our site because the CSP allows only 'self' -->
+  <script src="{{ url_for('static', path='js/htmx.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/history.js') }}" defer></script>
   <script src="{{ url_for('static', path='js/dialogs.js') }}" defer></script>
   {# swap 409/422 too, so the error message lands in the row instead of nothing happening #}
   <meta name="htmx-config" content='{"responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "409|422", "swap": true, "error": false}, {"code": "[45]..", "swap": false, "error": true}]}'>
 </head>
 {# coming from another admin tab: no page animation, see pages.css #}
-<body class="{% block body_class %}{% endblock %}{% if request.url.path.startswith('/admin') and '/admin' in request.headers.get('referer', '') %} admin-inner{% endif %}">
+<body class="{% block body_class %}{% endblock %}"{% if request.method == "POST" %} data-form-result{% endif %}>
   {% set path = request.url.path %}
   {% set icons = {
     "megaphone": '<svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h4l6 4V6L7 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',

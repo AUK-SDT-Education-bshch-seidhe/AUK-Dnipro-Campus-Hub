@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_session
 from app.deps import COOKIE_NAME, set_login_cookie
 from app.errors import register_error_handlers
@@ -27,18 +28,47 @@ from app.routers.pages import profile as pages_profile
 from app.routers.pages import schedule as pages_schedule
 from app.routers.pages import announcements as pages_announcements
 
-app = FastAPI(title="AUK Dnipro Campus Hub")
+# in production the API map isn't public: /docs, /redoc and /openapi.json answer 404
+DOCS = {} if not settings.is_production else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="AUK Dnipro Campus Hub", **DOCS)
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 register_error_handlers(app)
 # the access log writes every URL, and reset / verify links carry a token in the URL
 logging.getLogger("uvicorn.access").addFilter(HideTokens())
 
 
+# where the browser may load things from. Anything else (an injected <script>, a script from
+# another site, onclick="..." or href="javascript:...", a form posting to another site) is blocked.
+# 'unsafe-inline' for styles only: a few templates use style="..." and htmx adds its own <style>
+CSP = "; ".join([
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+])
+# Swagger UI runs an inline script and loads from a CDN, so it gets no CSP (it is hidden in production anyway)
+NO_CSP = ("/docs", "/docs/oauth2-redirect", "/redoc")
+
+
 @app.middleware("http")
-async def no_referrer(request: Request, call_next):
-    # pages with a token in the URL load fonts and scripts from other sites: don't send them the URL
+async def security_headers(request: Request, call_next):
     response = await call_next(request)
+    # pages with a token in the URL load fonts from other sites: don't send them the URL
     response.headers["Referrer-Policy"] = "no-referrer"
+    # trust the Content-Type we send, don't guess it (a text upload must not run as a script)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    # no other site may show our pages in a frame (clickjacking); frame-ancestors is the newer form
+    response.headers["X-Frame-Options"] = "DENY"
+    if request.url.path not in NO_CSP:
+        response.headers["Content-Security-Policy"] = CSP
+    if settings.is_production:
+        # the browser uses https for this site for a year, even if someone types http://
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     return response
 
 @app.middleware("http")

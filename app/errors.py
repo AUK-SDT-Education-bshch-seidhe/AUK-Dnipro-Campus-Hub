@@ -40,6 +40,11 @@ class Conflict(AppError):
     detail = "Conflict"
 
 
+class TooManyRequests(AppError):
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    detail = "Too many attempts. Wait a few minutes and try again."
+
+
 class ValidationFailed(AppError):
     # for rules pydantic can't check, e.g. "registration closed"
     status_code = status.HTTP_422_UNPROCESSABLE_CONTENT

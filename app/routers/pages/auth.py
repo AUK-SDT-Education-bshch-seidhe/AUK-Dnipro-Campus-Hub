@@ -5,10 +5,12 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_session
-from app.deps import COOKIE_NAME, get_login, get_optional_user, set_login_cookie
+from app.deps import clear_login_cookie, get_login, get_optional_user, set_login_cookie
+from app.errors import TooManyRequests
 from app.models import User
 from app.routers.pages.common import error_messages
 from app.mailer import send_password_changed, send_reset_link, send_verification_link
+from app.rate_limit import client_ip, forgot_password_limiter, login_limiter, register_limiter
 from app.schemas.auth import NewPasswordIn, RegisterIn
 from app.security import create_access_token
 from app.services.email_verification import InvalidVerifyLink, confirm_email, verification_url
@@ -49,12 +51,15 @@ def register_submit(
 ):
     form = {"email": email, "full_name": full_name}
     try:
+        register_limiter.check(client_ip(request))
         data = RegisterIn(email=email, password=password, full_name=full_name)
         user = create_user(session, data)
     except ValidationError as exc:
         errors, code = error_messages(exc), status.HTTP_422_UNPROCESSABLE_CONTENT
     except EmailTakenError:
         errors, code = ["Email: already registered"], status.HTTP_409_CONFLICT
+    except TooManyRequests as exc:
+        errors, code = [exc.detail], exc.status_code
     else:
         # no login yet: the account opens after the email link is followed
         background.add_task(send_verification_link, user.email, verification_url(user))
@@ -89,6 +94,14 @@ def login_submit(
     password: str = Form(""),
     session: Session = Depends(get_session),
 ):
+    # the form again with the message, not the error page: "back" from there
+    # would land on an earlier POST answer, which the browser can't show without sending it again
+    try:
+        login_limiter.check(email)
+    except TooManyRequests as exc:
+        return templates.TemplateResponse(
+            request, "login.html", {"email": email, "error": exc.detail}, status_code=exc.status_code,
+        )
     user = authenticate(session, email, password)
     if user is None:
         return templates.TemplateResponse(
@@ -132,6 +145,12 @@ def forgot_password_submit(
     email: str = Form(""),
     session: Session = Depends(get_session),
 ):
+    try:
+        forgot_password_limiter.check(email)
+    except TooManyRequests as exc:
+        return templates.TemplateResponse(
+            request, "forgot_password.html", {"sent": False, "errors": [exc.detail]}, status_code=exc.status_code,
+        )
     token = request_reset(session, email)
     if token:
         # sent after the response, so a known email doesn't answer slower than an unknown one
@@ -185,5 +204,5 @@ def logout(login: Login | None = Depends(get_login), session: Session = Depends(
     if login:
         end_session(session, login.token)
     response = RedirectResponse("/login", status.HTTP_303_SEE_OTHER)
-    response.delete_cookie(COOKIE_NAME)
+    clear_login_cookie(response)
     return response

@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.database import get_session
-from app.deps import COOKIE_NAME, get_current_user, get_optional_user
+from app.deps import clear_login_cookie, get_current_user, get_optional_user
 from app.mailer import send_account_deleted
 from app.models import User
 from app.routers.pages.common import error_messages
@@ -69,7 +69,7 @@ def logout_everywhere(user: User = Depends(get_current_user), session: Session =
     end_all_sessions(user)
     session.commit()
     response = RedirectResponse("/login?done=logged_out", status.HTTP_303_SEE_OTHER)
-    response.delete_cookie(COOKIE_NAME)
+    clear_login_cookie(response)
     return response
 
 
@@ -101,5 +101,5 @@ def delete_account_submit(
     delete_account(session, user)
     background.add_task(send_account_deleted, address)
     response = templates.TemplateResponse(request, "account_deleted.html", {})
-    response.delete_cookie(COOKIE_NAME)
+    clear_login_cookie(response)
     return response
