@@ -28,7 +28,7 @@ def grant_role(
     admin: User = Depends(admin_only),
     session: Session = Depends(get_session),
 ):
-    return service.grant_role(session, admin, user_id, data.role)
+    return service.grant_role(session, admin, user_id, data.role, data.password)
 
 
 @router.delete("/users/{user_id}/roles/{role}", status_code=status.HTTP_204_NO_CONTENT)

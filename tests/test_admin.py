@@ -139,12 +139,51 @@ def test_admin_role_rules(client, admin, make_user):
     assert f"/admin/users/{admin.id}/roles/admin" not in client.get("/admin/users").text
 
 
-def test_leader_role_brings_student_back(client, admin, make_user):
+def test_leader_role_not_by_hand(client, admin, student):
+    r = client.post(f"/api/admin/users/{student.id}/roles", json={"role": "club_leader"}, headers=auth_headers(admin))
+    assert r.status_code == 409
+    log_in(client, admin)
+    # the role select in each row offers it no more (the filter at the top still lists it)
+    assert '<option value="club_leader">' not in client.get("/admin/users").text
+
+
+def test_give_admin_needs_own_password(client, admin, student):
     h = auth_headers(admin)
-    staff = make_user("staff", Role.staff)
-    client.delete(f"/api/admin/users/{staff.id}/roles/student", headers=h)
-    r = client.post(f"/api/admin/users/{staff.id}/roles", json={"role": "club_leader"}, headers=h)
-    assert sorted(r.json()["roles"]) == ["club_leader", "staff", "student"]
+    url = f"/api/admin/users/{student.id}/roles"
+    assert client.post(url, json={"role": "admin"}, headers=h).status_code == 403
+    assert client.post(url, json={"role": "admin", "password": "wrong-one"}, headers=h).status_code == 403
+    assert client.post(url, json={"role": "admin", "password": "secret123"}, headers=h).status_code == 201
+
+
+def test_admin_password_attempts_are_limited(client, admin, student):
+    h = auth_headers(admin)
+    url = f"/api/admin/users/{student.id}/roles"
+    for _ in range(5):
+        assert client.post(url, json={"role": "admin", "password": "wrong-one"}, headers=h).status_code == 403
+    # even the right password waits now
+    assert client.post(url, json={"role": "admin", "password": "secret123"}, headers=h).status_code == 429
+    # other roles don't ask for the password, so they still work
+    assert client.post(url, json={"role": "staff"}, headers=h).status_code == 201
+
+
+def test_give_admin_on_the_page_with_password(client, admin, student):
+    log_in(client, admin)
+    r = client.post(f"/admin/users/{student.id}/roles", data={"role": "admin", "password": "secret123"})
+    assert r.status_code == 200 and f"/admin/users/{student.id}/roles/admin" not in r.text
+
+
+def test_give_admin_on_the_page(client, admin, student):
+    log_in(client, admin)
+    assert 'name="password"' in client.get("/admin/users").text
+    url = f"/admin/users/{student.id}/roles"
+    # 422, not 403: htmx shows only 409 and 422 errors in the row
+    r = client.post(url, data={"role": "admin", "password": "wrong-one"})
+    assert r.status_code == 422 and "Enter your password" in r.text
+    # 5 tries in all, the 6th is refused
+    for _ in range(4):
+        client.post(url, data={"role": "admin", "password": "wrong-one"})
+    r = client.post(url, data={"role": "admin", "password": "wrong-one"})
+    assert r.status_code == 422 and "Too many attempts" in r.text
 
 
 def test_approved_requester_is_a_student(client, session, admin, make_user):

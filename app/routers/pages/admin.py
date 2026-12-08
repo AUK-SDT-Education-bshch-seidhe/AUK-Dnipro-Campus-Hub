@@ -33,7 +33,8 @@ def user_row(request: Request, session: Session, admin: User, row: User,
              error: str | None = None, status_code: int = 200):
     return templates.TemplateResponse(
         request, "admin/_user_row.html",
-        {"row": row, "roles": list(Role), "error": error, "removal_blocker": removal_blocker(session, admin)},
+        {"row": row, "roles": list(Role), "grantable": service.GRANTABLE, "error": error,
+         "removal_blocker": removal_blocker(session, admin)},
         status_code=status_code,
     )
 
@@ -94,7 +95,7 @@ def users_page(
     rows = service.search_users(session, q, picked)
     return templates.TemplateResponse(
         request, "admin/users.html",
-        {"user": admin, "rows": rows, "roles": list(Role), "q": q, "picked": picked,
+        {"user": admin, "rows": rows, "roles": list(Role), "grantable": service.GRANTABLE, "q": q, "picked": picked,
          "removal_blocker": removal_blocker(session, admin)},
     )
 
@@ -104,6 +105,7 @@ def grant_role(
     request: Request,
     user_id: int,
     role: str = Form(""),
+    password: str = Form(""),
     admin: User = Depends(admin_only),
     session: Session = Depends(get_session),
 ):
@@ -112,11 +114,14 @@ def grant_role(
         target = service.get_or_404(session, User, user_id)
         return user_row(request, session, admin, target, "Select a role first", 422)
     try:
-        row = service.grant_role(session, admin, user_id, Role(role))
+        row = service.grant_role(session, admin, user_id, Role(role), password)
     except AppError as exc:
         session.rollback()
         target = service.get_or_404(session, User, user_id)
-        return user_row(request, session, admin, target, exc.detail, exc.status_code)
+        # htmx swaps only 409 and 422 (see base.html); a wrong password (403) or too many tries (429)
+        # would leave the row as it was with no message, so the row comes back as 422
+        status_code = exc.status_code if exc.status_code in (409, 422) else 422
+        return user_row(request, session, admin, target, exc.detail, status_code)
     return user_row(request, session, admin, row)
 
 

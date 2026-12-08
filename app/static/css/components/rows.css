@@ -31,6 +31,15 @@ form.inline.row-actions select {
   flex: 0 0 160px;
 }
 
+/* giving the admin role asks for the admin's own password */
+.row-actions .admin-password {
+  display: none;
+}
+
+.row-actions:has(option[value="admin"]:checked) .admin-password {
+  display: block;
+}
+
 /* browsing pages */
 .row-main h2 a {
   color: var(--navy);

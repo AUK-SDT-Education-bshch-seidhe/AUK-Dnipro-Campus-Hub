@@ -41,3 +41,5 @@ class MembershipOut(BaseModel):
 
 class NewLeaderIn(BaseModel):
     member_id: int
+    # needed when an admin replaces someone else's leader; the old leader gets it
+    reason: str | None = None

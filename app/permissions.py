@@ -31,7 +31,10 @@ def ensure_student(user: User) -> None:
 
 
 def ensure_club_leader(user: User, club: Club) -> None:
-    if club.leader_id == user.id or has_role(user, Role.admin):
+    if has_role(user, Role.admin):
+        return
+    # a hidden club is not active: its leader can't manage it until an admin shows it again
+    if club.leader_id == user.id and not club.is_hidden:
         return
     raise Forbidden("Only the club leader can do this")
 

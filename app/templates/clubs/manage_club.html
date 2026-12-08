@@ -130,6 +130,8 @@
       </div>
       {% if candidates %}
         <button type="button" class="button-danger" data-dialog-open="transfer-club">Transfer</button>
+      {% elif club.leader_id != user.id %}
+        <p class="muted">The club has no other members. To stop it, hide it in Admin → Content.</p>
       {% else %}
         <p class="muted">The club needs at least one member first.</p>
       {% endif %}
@@ -154,6 +156,11 @@
           {% endfor %}
         </select>
       </label>
+      {% if club.leader_id != user.id %}
+        <label>Reason (sent to the current leader)
+          <textarea name="reason" rows="3" required></textarea>
+        </label>
+      {% endif %}
     {% endcall %}
   {% endif %}
 

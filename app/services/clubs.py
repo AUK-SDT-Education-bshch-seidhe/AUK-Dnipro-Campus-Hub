@@ -8,6 +8,7 @@ from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.models import (Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, Role, User,
                         UserRole)
 from app.permissions import ensure_club_leader, ensure_student
+from app.services.moderation import moderation_reason
 from app.services.notifications import notify
 from app.services.users import give_leader_role
 
@@ -151,7 +152,22 @@ def delete_club(session: Session, user: User, club_id: int) -> None:
     session.commit()
 
 
-def transfer_leadership(session: Session, user: User, club_id: int, new_leader_id: int) -> Club:
+def sync_leader_role(session: Session, user: User, granted_by: int) -> None:
+    """The club_leader role follows leadership: kept only while the user leads an approved, visible club."""
+    session.flush()
+    leads = session.scalar(select(Club.id).where(
+        Club.leader_id == user.id, Club.status == ClubStatus.approved, Club.is_hidden.is_(False),
+    ).limit(1))
+    if leads:
+        give_leader_role(user, granted_by)
+        return
+    row = session.get(UserRole, (user.id, Role.club_leader))
+    if row is not None:
+        user.roles.remove(row)
+
+
+def transfer_leadership(session: Session, user: User, club_id: int, new_leader_id: int,
+                        reason: str | None = None) -> Club:
     """The leader (or an admin) hands the club to one of its members; the old leader stays as a member."""
     club = session.scalar(select(Club).where(Club.id == club_id).with_for_update())
     if club is None:
@@ -159,6 +175,11 @@ def transfer_leadership(session: Session, user: User, club_id: int, new_leader_i
     ensure_club_leader(user, club)
     if club.status != ClubStatus.approved:
         raise Conflict("Only an approved club has a leader to change")
+    # a hidden club is not active, so nobody becomes its leader
+    if club.is_hidden:
+        raise Conflict("Show the club again before changing its leader")
+    # an admin replacing the leader writes why; the old leader gets it
+    reason = moderation_reason(user, club.leader_id, reason)
     if new_leader_id == club.leader_id:
         raise Conflict("This member already leads the club")
     membership = session.scalar(select(ClubMembership).where(
@@ -176,19 +197,16 @@ def transfer_leadership(session: Session, user: User, club_id: int, new_leader_i
     session.add(ClubMembership(club_id=club.id, user_id=old_leader.id, status=MembershipStatus.approved,
                                decided_at=now, decided_by=user.id))
     give_leader_role(new_leader, user.id)
-    session.flush()
     # the old leader keeps the role only while leading another club
-    if not session.scalar(select(Club.id).where(Club.leader_id == old_leader.id).limit(1)):
-        old_role = session.get(UserRole, (old_leader.id, Role.club_leader))
-        if old_role is not None:
-            old_leader.roles.remove(old_role)
+    sync_leader_role(session, old_leader, user.id)
 
     notify(session, new_leader.id, NotificationKind.role_granted,
            f"You are now the leader of {club.name}.", f"/clubs/{club.id}/manage")
-    if user.id != old_leader.id:
-        # an admin made the change, so the old leader hears about it
+    if reason:
+        # an admin made the change, so the old leader hears about it and why
         notify(session, old_leader.id, NotificationKind.role_revoked,
-               f"An admin handed {club.name} to {new_leader.full_name}. You stay in the club as a member.",
+               f"An admin handed {club.name} to {new_leader.full_name}. You stay in the club as a member. "
+               f"Reason: {reason}",
                f"/clubs/{club.id}")
     session.commit()
     return club

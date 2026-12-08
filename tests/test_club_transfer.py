@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from app.models import Club, ClubMembership, MembershipStatus, Notification, Role, User
 from app.permissions import has_role
-from tests.conftest import log_in
+from tests.conftest import auth_headers, log_in
 
 
 def robotics(session) -> Club:
@@ -91,3 +91,63 @@ def test_manage_page_shows_the_danger_zone(client, session, demo):
     assert 'data-dialog-open="transfer-club"' in page
     assert 'data-dialog-open="delete-club"' in page
     assert "onsubmit=\"return confirm(" not in page
+
+
+def test_admin_transfer_needs_a_reason(client, session, demo):
+    leader, student, admin = demo["leader"], demo["student"], demo["admin"]
+    club = robotics(session)
+    url = f"/api/clubs/{club.id}/leader"
+    h = auth_headers(admin)
+    assert client.post(url, json={"member_id": student.id}, headers=h).status_code == 422
+    assert robotics(session).leader_id == leader.id
+
+    r = client.post(url, json={"member_id": student.id, "reason": "Left the university"}, headers=h)
+    assert r.status_code == 200
+    assert robotics(session).leader_id == student.id
+    assert session.scalar(select(Notification).where(
+        Notification.user_id == leader.id, Notification.message.contains("Reason: Left the university")))
+
+
+def test_manage_page_asks_admin_for_a_reason(client, session, demo):
+    club = robotics(session)
+    log_in(client, demo["admin"])
+    assert 'name="reason"' in client.get(f"/clubs/{club.id}/manage").text
+    log_in(client, demo["leader"])
+    assert 'name="reason"' not in client.get(f"/clubs/{club.id}/manage").text
+
+
+def test_hidden_club_takes_the_leader_role(client, session, demo):
+    leader, admin = demo["leader"], demo["admin"]
+    h = auth_headers(admin)
+    debate = session.scalar(select(Club).where(Club.name == "Debate Society"))
+    hide = {"is_hidden": True, "reason": "Inactive"}
+
+    # still leads Debate, so the role stays
+    client.patch(f"/api/admin/clubs/{robotics(session).id}/hidden", json=hide, headers=h)
+    session.expire_all()
+    assert has_role(session.get(User, leader.id), Role.club_leader)
+    # no visible club left: the role goes, and comes back with the club
+    client.patch(f"/api/admin/clubs/{debate.id}/hidden", json=hide, headers=h)
+    session.expire_all()
+    assert not has_role(session.get(User, leader.id), Role.club_leader)
+    client.patch(f"/api/admin/clubs/{debate.id}/hidden", json={"is_hidden": False}, headers=h)
+    session.expire_all()
+    assert has_role(session.get(User, leader.id), Role.club_leader)
+
+    # a hidden club gets no new leader
+    r = client.post(f"/api/clubs/{robotics(session).id}/leader",
+                    json={"member_id": demo["student"].id, "reason": "x"}, headers=h)
+    assert r.status_code == 409
+
+
+def test_leader_cant_manage_a_hidden_club(client, session, demo):
+    club = robotics(session)
+    hide = {"is_hidden": True, "reason": "Inactive"}
+    client.patch(f"/api/admin/clubs/{club.id}/hidden", json=hide, headers=auth_headers(demo["admin"]))
+    log_in(client, demo["leader"])
+    assert client.get(f"/clubs/{club.id}/manage").status_code == 403
+    assert client.put(f"/api/clubs/{club.id}", json={"name": club.name, "description": "x", "category": "technology"},
+                      headers=auth_headers(demo["leader"])).status_code == 403
+    # the admin still can
+    log_in(client, demo["admin"])
+    assert client.get(f"/clubs/{club.id}/manage").status_code == 200

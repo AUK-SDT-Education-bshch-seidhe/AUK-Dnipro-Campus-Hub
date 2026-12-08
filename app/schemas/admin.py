@@ -7,6 +7,8 @@ from app.models import ClubCategory, ClubStatus, Role
 
 class RoleIn(BaseModel):
     role: Role
+    # the admin's own password, needed only to give the admin role
+    password: str | None = None
 
 
 class RejectIn(BaseModel):

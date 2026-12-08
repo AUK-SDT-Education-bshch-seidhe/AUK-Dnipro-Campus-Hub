@@ -47,5 +47,7 @@ def client_ip(request: Request) -> str:
 login_limiter = RateLimiter(limit=5, window=60)
 forgot_password_limiter = RateLimiter(limit=3, window=15 * 60)
 register_limiter = RateLimiter(limit=20, window=10 * 60)
+# giving the admin role asks for the admin's password; counted per admin, so a stolen session can't guess it
+admin_password_limiter = RateLimiter(limit=5, window=15 * 60)
 
-ALL_LIMITERS = (login_limiter, forgot_password_limiter, register_limiter)
+ALL_LIMITERS = (login_limiter, forgot_password_limiter, register_limiter, admin_password_limiter)

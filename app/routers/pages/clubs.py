@@ -144,13 +144,14 @@ def transfer_club(
     club_id: int,
     member_id: int = Form(...),
     confirm: str = Form(""),
+    reason: str = Form(""),
     session: Session = Depends(get_session),
     user: User = Depends(get_current_user),
 ):
     club = service.get_club_or_404(session, club_id)
     ensure_club_leader(user, club)
     check_typed_name(confirm, club.name)
-    service.transfer_leadership(session, user, club_id, member_id)
+    service.transfer_leadership(session, user, club_id, member_id, reason)
     # the old leader no longer manages the club
     return back_to(f"/clubs/{club_id}")
 

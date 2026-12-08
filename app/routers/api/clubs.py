@@ -48,7 +48,7 @@ def delete_club(club_id: int, user: User = Depends(get_current_user), session: S
 def transfer_leadership(club_id: int, body: NewLeaderIn, user: User = Depends(get_current_user),
                         session: Session = Depends(get_session)):
     """Hand the club to one of its members; the old leader stays as a member. 404 if not a member."""
-    return service.transfer_leadership(session, user, club_id, body.member_id)
+    return service.transfer_leadership(session, user, club_id, body.member_id, body.reason)
 
 
 @router.post("/{club_id}/membership", response_model=MembershipOut, status_code=status.HTTP_201_CREATED)
