@@ -9,9 +9,12 @@
     <p class="muted">
       {% if status_code == 404 %}The page may have moved, or the link is out of date.
       {% elif status_code == 403 %}Your account does not have access to this page.
-      {% elif status_code >= 500 %}This is a problem on our side. Try again in a minute.
+      {% elif status_code >= 500 %}This is a problem on our side.{% if error_id %} We have been told about it.{% endif %} Try again in a minute.
       {% else %}Go back, change what you entered and try again.{% endif %}
     </p>
+    {% if error_id %}
+      <p class="muted">If it keeps happening, write to us through <a href="/feedback?page={{ request.url.path|urlencode }}">Feedback</a> and add this code: <code class="error-code">{{ error_id }}</code></p>
+    {% endif %}
     <div class="error-actions">
       <a class="button" href="/" data-back>Go back</a>
       <a class="button-secondary" href="/">Start page</a>

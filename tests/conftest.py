@@ -9,6 +9,8 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 # tests never send real email, even if .env has mail settings
 os.environ["BREVO_API_KEY"] = ""
 os.environ["SMTP_HOST"] = ""
+# and never report errors to Sentry, even if .env has a DSN
+os.environ["SENTRY_DSN"] = ""
 
 from datetime import UTC, datetime  # noqa: E402
 from pathlib import Path  # noqa: E402

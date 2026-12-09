@@ -6,6 +6,7 @@ from app.config import settings
 from app.database import get_session
 from app.errors import Forbidden, NotAuthenticated
 from app.models import Role, User
+from app.monitoring import set_user
 from app.permissions import has_role
 from app.services.sessions import Login, check_token, needs_refresh, refresh
 
@@ -35,6 +36,8 @@ def get_login(
     from_cookie = token is None
     token = token or request.cookies.get(COOKIE_NAME)
     login = check_token(session, token) if token else None
+    if login:
+        set_user(login.user.id)
     # an active user stays logged in: main.py puts this fresh token into the cookie.
     # API clients call /api/auth/refresh themselves
     if login and from_cookie and needs_refresh(login.token):

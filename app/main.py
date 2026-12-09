@@ -11,6 +11,7 @@ from app.database import get_session
 from app.deps import COOKIE_NAME, set_login_cookie
 from app.errors import register_error_handlers
 from app.log_filters import HideTokens
+from app.monitoring import init_monitoring
 from app.routers.api import admin as api_admin
 from app.routers.api import announcements as api_announcements
 from app.routers.api import auth as api_auth
@@ -30,6 +31,9 @@ from app.routers.pages import notifications as pages_notifications
 from app.routers.pages import profile as pages_profile
 from app.routers.pages import schedule as pages_schedule
 from app.routers.pages import announcements as pages_announcements
+
+# before the app is made, so Sentry hooks into it; does nothing without SENTRY_DSN
+init_monitoring()
 
 # in production the API map isn't public: /docs, /redoc and /openapi.json answer 404
 DOCS = {} if not settings.is_production else {"docs_url": None, "redoc_url": None, "openapi_url": None}

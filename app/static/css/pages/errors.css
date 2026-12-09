@@ -41,3 +41,11 @@
     margin-top: 20px;
   }
 }
+
+/* the error code people copy into Feedback */
+.error-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

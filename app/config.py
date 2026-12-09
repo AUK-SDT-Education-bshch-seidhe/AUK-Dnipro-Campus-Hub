@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     # "production" turns on the secure cookie and HSTS and hides /docs; anything else is local development
     environment: str = "development"
 
+    # error reports go to Sentry only when this is set (see app/monitoring.py)
+    sentry_dsn: str = ""
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         extra="ignore",

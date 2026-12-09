@@ -15,6 +15,9 @@ bcrypt==5.0.0
 pyjwt==2.15.1
 tzdata==2026.6
 
+# error reports
+sentry-sdk==3.0.2
+
 # tests
 pytest==9.2.0
 httpx2==2.16.0

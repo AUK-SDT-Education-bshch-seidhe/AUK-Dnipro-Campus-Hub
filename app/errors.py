@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.monitoring import report
 from app.templating import templates
 
 
@@ -79,16 +80,19 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     def handle_crash(request: Request, exc: Exception):
-        logging.getLogger("app").exception("Unhandled error on %s", request.url.path)
+        # exc_info=exc: the handler runs after the except block, so .exception() alone has no traceback
+        logging.getLogger("app").error("Unhandled error on %s", request.url.path, exc_info=exc)
+        # the id ties what the person tells us to the report in Sentry
+        error_id = report(exc)
         if request.url.path.startswith("/api"):
-            return JSONResponse({"detail": "Internal server error"}, status_code=500)
-        return error_page(request, 500, "Something went wrong. Please try again.")
+            return JSONResponse({"detail": "Internal server error", "error_id": error_id}, status_code=500)
+        return error_page(request, 500, "Something went wrong. Please try again.", error_id)
 
 
-def error_page(request: Request, status_code: int, detail: str):
+def error_page(request: Request, status_code: int, detail: str, error_id: str | None = None):
     return templates.TemplateResponse(
         request, "error.html",
-        {"status_code": status_code, "detail": detail, "user": _cookie_user(request)},
+        {"status_code": status_code, "detail": detail, "error_id": error_id, "user": _cookie_user(request)},
         status_code=status_code,
     )
 

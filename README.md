@@ -89,6 +89,8 @@ Password reset emails: locally no mail server is needed. The reset link is writt
 - `APP_URL`: the public address used in the link (default `http://127.0.0.1:8000`).
 - `RESET_TOKEN_MINUTES`: how long a link works (default 30).
 
+Error reports: set `SENTRY_DSN` (Sentry project settings -> Client Keys) and every unhandled error is sent to Sentry with its stack trace, but without IP addresses, cookies, request bodies or URL queries, and with emails and IPs masked in error texts (`app/monitoring.py`). Without it nothing is sent; tests never send.
+
 Then open:
 
 - http://127.0.0.1:8000: the site (register with an `@auk.edu.ua` email)
