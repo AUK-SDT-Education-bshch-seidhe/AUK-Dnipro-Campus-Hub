@@ -149,3 +149,9 @@ body.auth main {
     font-size: 32px;
   }
 }
+
+/* the line about the rules and privacy above the Register button */
+.form-note {
+  margin: 0;
+  font-size: 14px;
+}

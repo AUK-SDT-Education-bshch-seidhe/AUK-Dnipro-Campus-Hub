@@ -70,11 +70,11 @@
   <main>
     {% block content %}{% endblock %}
   </main>
-  {# the main tool of the staff preview: one link on every page, it remembers where it was clicked #}
-  {% if not path.startswith("/feedback") %}
-    <footer class="site-footer">
-      <a href="/feedback?page={{ path|urlencode }}">Feedback</a>
-    </footer>
-  {% endif %}
+  {# feedback is the main tool of the staff preview: on every page, it remembers where it was clicked #}
+  <footer class="site-footer">
+    {% if not path.startswith("/feedback") %}<a href="/feedback?page={{ path|urlencode }}">Feedback</a>{% endif %}
+    <a href="/rules">Community rules</a>
+    <a href="/privacy">Privacy</a>
+  </footer>
 </body>
 </html>
