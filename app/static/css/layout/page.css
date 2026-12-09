@@ -312,3 +312,37 @@ main {
     width: 100%;
   }
 }
+
+/* one quiet line under every page: the feedback link */
+.site-footer {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 24px 32px;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* the page's own bottom space was the end of the screen; the footer comes after it now */
+main:has(+ .site-footer) > .pg {
+  padding-bottom: 24px;
+}
+
+.site-footer a {
+  color: var(--muted);
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  color: var(--hub-navy);
+}
+
+@media (max-width: 760px) {
+  /* the fixed tab bar covers the bottom of the screen: the footer clears it instead of main */
+  main:has(+ .site-footer) {
+    padding-bottom: 24px;
+  }
+
+  .site-footer {
+    padding-bottom: 112px;
+  }
+}

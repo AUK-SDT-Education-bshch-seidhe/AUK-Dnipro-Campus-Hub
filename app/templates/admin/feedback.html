@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Feedback{% endblock %}
+{% block body_class %}admin{% endblock %}
+{% block content %}
+<div class="admin-page pg">
+<section class="page-heading compact">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1>Feedback</h1>
+    <p class="muted">What people trying the site wrote through the Feedback link at the bottom of every page. Open items come oldest first; mark each one done when it is handled.</p>
+  </div>
+</section>
+{% include "admin/_tabs.html" %}
+<section class="card">
+  <p class="feedback-switch">
+    {% if done %}<a href="/admin/feedback">Open</a> · <strong>Done</strong>
+    {% else %}<strong>Open</strong> · <a href="/admin/feedback?show=done">Done</a>{% endif %}
+  </p>
+  {% for item in items %}
+    {% include "admin/_feedback_row.html" %}
+  {% else %}
+    <p class="empty">{{ "Nothing marked done yet." if done else "No open feedback." }}</p>
+  {% endfor %}
+</section>
+</div>
+{% endblock %}

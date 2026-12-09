@@ -6,6 +6,9 @@ LABELS = {
     "full_name": "Full name",
     "program": "Program",
     "year_of_study": "Year of study",
+    "message": "Message",
+    "contact_email": "Email",
+    "kind": "Kind",
 }
 
 

@@ -256,3 +256,38 @@ body.admin .tag {
     flex-wrap: wrap;
   }
 }
+
+/* open feedback count next to the tab name */
+.pg .tabs .tab-count {
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.pg .feedback-switch {
+  margin: 0 0 8px;
+}
+
+.pg .feedback-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 6px;
+}
+
+.pg .feedback-meta .tag {
+  margin: 0;
+}
+
+/* keep the line breaks people typed */
+.pg .feedback-message {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

@@ -7,9 +7,11 @@ from app.database import get_session
 from app.deps import admin_only
 from app.models import Role, User
 from app.schemas.admin import AuditEntryOut, ClubReviewOut, HiddenIn, HiddenOut, OwnerIn, PasswordIn, RejectIn, RoleIn
+from app.schemas.feedback import FeedbackDoneIn, FeedbackOut
 from app.schemas.users import UserOut
 from app.services import admin as service
 from app.services import audit
+from app.services import feedback as feedback_service
 
 # the router-level dependency guards every route, even one that forgets to ask for the admin
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(admin_only)])
@@ -84,3 +86,16 @@ def activity(group: Group | None = None, q: str = "", before: int | None = None,
              session: Session = Depends(get_session)):
     """The activity log, latest first, 100 at a time: pass the last id as `before` for the next page."""
     return audit.list_entries(session, group, q, before)
+
+
+@router.get("/feedback", response_model=list[FeedbackOut])
+def feedback(done: bool = False, session: Session = Depends(get_session)):
+    """Open feedback, oldest first; done=true: the handled ones, latest first."""
+    return feedback_service.list_feedback(session, done)
+
+
+@router.patch("/feedback/{feedback_id}", response_model=FeedbackOut)
+def set_feedback_done(feedback_id: int, data: FeedbackDoneIn, admin: User = Depends(admin_only),
+                      session: Session = Depends(get_session)):
+    """Mark as done, or open it again."""
+    return feedback_service.set_done(session, admin, feedback_id, data.done)

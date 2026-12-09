@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Feedback{% endblock %}
+{% block content %}
+<section class="card form-page">
+  <div class="page-heading compact">
+    <div>
+      <p class="eyebrow">Feedback</p>
+      <h1>{{ "Thank you" if sent else "Tell us what you think" }}</h1>
+      <p class="muted">
+        {% if sent %}The team reads every message. {% if user or form.contact_email %}If we have a question, we will write to you.{% endif %}
+        {% else %}Something broken, confusing or missing? An idea? The team reads every message.{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {% if sent %}
+    <div class="form-actions">
+      <a class="button-secondary" href="{{ form.page or '/' }}">Back to the page</a>
+      <a class="button-secondary" href="/feedback{% if form.page %}?page={{ form.page|urlencode }}{% endif %}">Write another</a>
+    </div>
+  {% else %}
+    {% include "_errors.html" %}
+    <form class="form-grid" method="post" action="/feedback">
+      <input type="hidden" name="page" value="{{ form.page }}">
+      <label>What is it about
+        <select name="kind">
+          {% for kind in kinds %}
+            <option value="{{ kind }}" {% if form.kind == kind %}selected{% endif %}>{{ {"problem": "A problem", "idea": "An idea", "other": "Something else"}[kind] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% if form.page %}
+        <label>Page
+          <input value="{{ form.page }}" disabled>
+        </label>
+      {% endif %}
+      <label class="span-all">Message
+        <textarea name="message" maxlength="5000" required placeholder="What happened, or what would help?">{{ form.message }}</textarea>
+      </label>
+      {% if not user %}
+        {# a logged-in user is answered at their account email #}
+        <label class="span-all">Your email, if you want an answer
+          <input name="contact_email" type="email" value="{{ form.contact_email }}" maxlength="255" autocomplete="email">
+        </label>
+      {% endif %}
+      <div class="form-actions span-all">
+        <a class="button-secondary" href="{{ form.page or '/' }}">Cancel</a>
+        <button type="submit">Send</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

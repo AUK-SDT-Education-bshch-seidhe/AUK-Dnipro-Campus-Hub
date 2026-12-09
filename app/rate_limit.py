@@ -49,5 +49,11 @@ forgot_password_limiter = RateLimiter(limit=3, window=15 * 60)
 register_limiter = RateLimiter(limit=20, window=10 * 60)
 # giving the admin role asks for the admin's password; counted per admin, so a stolen session can't guess it
 admin_password_limiter = RateLimiter(limit=5, window=15 * 60)
+# feedback can come from a guest, so it is counted per account when logged in, per IP otherwise
+feedback_limiter = RateLimiter(limit=10, window=60 * 60)
 
-ALL_LIMITERS = (login_limiter, forgot_password_limiter, register_limiter, admin_password_limiter)
+
+def feedback_key(request: Request, user_id: int | None) -> str:
+    return f"user:{user_id}" if user_id else f"ip:{client_ip(request)}"
+
+ALL_LIMITERS = (login_limiter, forgot_password_limiter, register_limiter, admin_password_limiter, feedback_limiter)

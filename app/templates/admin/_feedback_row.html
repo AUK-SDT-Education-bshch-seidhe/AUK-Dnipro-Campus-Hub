@@ -1,0 +1,19 @@
+{% set done = item.resolved_at is not none %}
+<article class="row admin-item feedback-item" id="feedback-{{ item.id }}">
+  <div class="row-main">
+    <p class="feedback-meta">
+      <span class="tag {{ {'problem': 'tag-hidden', 'idea': 'tag-open', 'other': 'tag-off'}[item.kind.value] }}">{{ item.kind.value|capitalize }}</span>
+      <span class="muted">
+        {% if item.user %}{{ person_link(item.user) }}{% else %}Guest{% if item.contact_email %} (<a href="mailto:{{ item.contact_email }}">{{ item.contact_email }}</a>){% endif %}{% endif %}
+        · {{ item.created_at|local("%d %b %Y, %H:%M") }}
+        {% if item.page %}· on <a href="{{ item.page }}">{{ item.page }}</a>{% endif %}
+      </span>
+    </p>
+    <p class="feedback-message">{{ item.message }}</p>
+  </div>
+  <form class="inline row-actions" hx-patch="/admin/feedback/{{ item.id }}" hx-target="#feedback-{{ item.id }}" hx-swap="outerHTML swap:150ms">
+    <span class="tag {{ 'tag-off' if done else 'tag-wait' }} visibility-tag">{{ "Done" if done else "Open" }}</span>
+    <input type="hidden" name="done" value="{{ 'false' if done else 'true' }}">
+    <button type="submit" class="secondary">{{ "Reopen" if done else "Mark done" }}</button>
+  </form>
+</article>

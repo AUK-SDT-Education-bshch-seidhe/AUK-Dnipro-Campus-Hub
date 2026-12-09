@@ -11,6 +11,7 @@ from app.models import Club, Role, User
 from app.schemas.admin import RejectIn
 from app.services import admin as service
 from app.services import audit
+from app.services import feedback as feedback_service
 from app.templating import templates
 
 # not logged in -> /login, logged in without the admin role -> 403 page
@@ -204,6 +205,30 @@ def activity_page(
         "user": admin, "entries": entries, "groups": list(audit.GROUPS), "picked": picked, "q": q,
         "older": older, "before": before,
     })
+
+
+@router.get("/feedback")
+def feedback_page(request: Request, show: str = "open", admin: User = Depends(admin_only),
+                  session: Session = Depends(get_session)):
+    done = show == "done"
+    return templates.TemplateResponse(request, "admin/feedback.html", {
+        "user": admin, "items": feedback_service.list_feedback(session, done), "done": done,
+    })
+
+
+# loaded by htmx into the tabs, so every admin page shows the open count without counting itself
+@router.get("/feedback/badge")
+def feedback_badge(request: Request, session: Session = Depends(get_session)):
+    return templates.TemplateResponse(request, "admin/_feedback_badge.html", {
+        "open": feedback_service.count_open(session),
+    })
+
+
+@router.patch("/feedback/{feedback_id}")
+def set_feedback_done(request: Request, feedback_id: int, done: bool = Form(), admin: User = Depends(admin_only),
+                      session: Session = Depends(get_session)):
+    item = feedback_service.set_done(session, admin, feedback_id, done)
+    return templates.TemplateResponse(request, "admin/_feedback_row.html", {"item": item})
 
 
 @router.get("/content")
