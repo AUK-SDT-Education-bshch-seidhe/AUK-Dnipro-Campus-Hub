@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, Request, Response
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
@@ -29,11 +29,16 @@ def removal_blocker(session: Session, admin: User):
     return lambda row, role: service.role_removal_blocker(session, admin, row, role)
 
 
+def grant_choices(admin: User):
+    # only the owner is offered the admin role
+    return lambda row: service.grant_choices(admin, row)
+
+
 def user_row(request: Request, session: Session, admin: User, row: User,
              error: str | None = None, status_code: int = 200):
     return templates.TemplateResponse(
         request, "admin/_user_row.html",
-        {"row": row, "roles": list(Role), "grant_choices": service.grant_choices, "error": error,
+        {"user": admin, "row": row, "roles": list(Role), "grant_choices": grant_choices(admin), "error": error,
          "removal_blocker": removal_blocker(session, admin)},
         status_code=status_code,
     )
@@ -95,7 +100,7 @@ def users_page(
     rows = service.search_users(session, q, picked)
     return templates.TemplateResponse(
         request, "admin/users.html",
-        {"user": admin, "rows": rows, "roles": list(Role), "grant_choices": service.grant_choices, "q": q, "picked": picked,
+        {"user": admin, "rows": rows, "roles": list(Role), "grant_choices": grant_choices(admin), "q": q, "picked": picked,
          "removal_blocker": removal_blocker(session, admin)},
     )
 
@@ -123,6 +128,44 @@ def grant_role(
         status_code = exc.status_code if exc.status_code in (409, 422) else 422
         return user_row(request, session, admin, target, exc.detail, status_code)
     return user_row(request, session, admin, row)
+
+
+@router.post("/users/{user_id}/owner")
+def transfer_owner(
+    request: Request,
+    user_id: int,
+    password: str = Form(""),
+    admin: User = Depends(admin_only),
+    session: Session = Depends(get_session),
+):
+    try:
+        service.transfer_owner(session, admin, user_id, password)
+    except AppError as exc:
+        session.rollback()
+        target = service.get_or_404(session, User, user_id)
+        # 422 for every error, so htmx shows it in the row (see grant_role)
+        return user_row(request, session, admin, target, exc.detail, 422)
+    # two rows change (the old and the new owner), so the whole page reloads
+    return Response(status_code=200, headers={"HX-Refresh": "true"})
+
+
+@router.post("/users/{user_id}/give-up-admin")
+def give_up_admin(
+    request: Request,
+    user_id: int,
+    password: str = Form(""),
+    admin: User = Depends(admin_only),
+    session: Session = Depends(get_session),
+):
+    # a POST, not the DELETE of the x: htmx would put the password into the URL of a DELETE
+    try:
+        service.revoke_role(session, admin, user_id, Role.admin, password)
+    except AppError as exc:
+        session.rollback()
+        target = service.get_or_404(session, User, user_id)
+        return user_row(request, session, admin, target, exc.detail, 422)
+    # the admin pages are closed to this account now
+    return Response(status_code=200, headers={"HX-Redirect": "/profile"})
 
 
 @router.delete("/users/{user_id}/roles/{role}")

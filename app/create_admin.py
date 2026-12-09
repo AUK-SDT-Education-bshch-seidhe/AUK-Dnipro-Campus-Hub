@@ -5,7 +5,7 @@ for a name and a password and creates an admin-only account: any email domain wo
 so the admin doesn't have to use a student address.
 
 The first admin can't be made in the app (only an admin can grant roles),
-so it is made here by someone with access to the database.
+so it is made here by someone with access to the database. The first admin is also the owner.
 """
 import sys
 from datetime import UTC, datetime
@@ -21,7 +21,7 @@ from app.models import Role, User, UserRole
 from app.permissions import has_role, role_grant_blocker
 from app.schemas.auth import NewPasswordIn
 from app.security import hash_password
-from app.services.admin import admin_grant_blocker, make_admin_only
+from app.services.admin import admin_grant_blocker, get_owner, make_admin_only, move_owner
 
 
 def find_user(session: Session, email: str) -> User | None:
@@ -38,22 +38,32 @@ def make_admin(session: Session, email: str) -> str:
     if blocker := role_grant_blocker(user, Role.admin) or admin_grant_blocker(session, user):
         return f"{user.email}: {blocker}"
     make_admin_only(user, None)
+    message = f"{user.email} is now an admin. Its other roles were removed."
+    if get_owner(session) is None:
+        session.flush()
+        move_owner(session, user, None)
+        message += " It is the owner too (the first admin)."
     session.commit()
-    return f"{user.email} is now an admin. Its other roles were removed."
+    return message
 
 
 def create_admin_account(session: Session, email: str, full_name: str, password: str) -> str:
+    roles = [UserRole(role=Role.admin)]
+    # the first admin is the owner too: someone has to manage the admins
+    first = get_owner(session) is None
+    if first:
+        roles.append(UserRole(role=Role.owner))
     user = User(
         email=email.strip().lower(),
         full_name=full_name.strip(),
         password_hash=hash_password(password),
-        roles=[UserRole(role=Role.admin)],
+        roles=roles,
         # made by someone with database access, so no email link is needed
         email_verified_at=datetime.now(UTC),
     )
     session.add(user)
     session.commit()
-    return f"Created admin account {user.email}."
+    return f"Created admin account {user.email}." + (" It is the owner too (the first admin)." if first else "")
 
 
 def ask_for_new_account(email: str) -> tuple[str, str]:

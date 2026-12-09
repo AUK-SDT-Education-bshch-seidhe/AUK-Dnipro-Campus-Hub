@@ -5,7 +5,7 @@ from sqlalchemy import select
 from app.models import (Announcement, Club, ClubMembership, ClubStatus, Event, EventRegistration, RegistrationStatus,
                         Role, TimetableEntry, User, UserRole)
 from app.seed import SEED_PASSWORD
-from app.services.admin import search_users
+from app.services.admin import move_owner, search_users
 from tests.conftest import log_in
 
 
@@ -25,11 +25,12 @@ def test_profile_has_a_danger_zone(client, demo):
 
 
 def test_deleting_an_account(client, session, demo):
-    student2 = demo["student2"]
-    user_id, old_email = student2.id, student2.email
-    log_in(client, student2)
+    # student3 has a club request and a seat, so there is something to clean up
+    member = demo["student3"]
+    user_id, old_email = member.id, member.email
+    log_in(client, member)
 
-    r = client.post("/profile/delete", data=delete_form(student2))
+    r = client.post("/profile/delete", data=delete_form(member))
     assert r.status_code == 200
     assert "Your account is deleted" in r.text
     assert "access_token=" in r.headers["set-cookie"]
@@ -108,14 +109,16 @@ def test_club_leader_must_hand_over_first(client, session, demo):
     assert session.get(User, leader.id).deleted_at is None
 
 
-def test_last_admin_cant_delete_the_account(client, session, demo, make_user):
+def test_owner_cant_delete_the_account(client, session, demo, make_user):
     admin = demo["admin"]
     log_in(client, admin)
-    assert "You are the only admin" in text(client.get("/profile"))
+    assert "You are the owner" in text(client.get("/profile"))
     assert client.post("/profile/delete", data=delete_form(admin)).status_code == 422
 
-    # with a second admin it works
-    make_user("second", Role.admin)
+    # once another admin is the owner it works
+    second = make_user("second", Role.admin)
+    move_owner(session, second, admin.id)
+    session.commit()
     assert client.post("/profile/delete", data=delete_form(admin)).status_code == 200
 
 

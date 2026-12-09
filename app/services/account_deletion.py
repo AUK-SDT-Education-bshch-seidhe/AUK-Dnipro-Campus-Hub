@@ -6,7 +6,7 @@ author with ON DELETE RESTRICT, and a club's history shouldn't lose its posts.
 import secrets
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.errors import Conflict
@@ -23,25 +23,15 @@ def led_clubs(session: Session, user: User) -> list[Club]:
     return list(session.scalars(select(Club).where(Club.leader_id == user.id).order_by(Club.name)))
 
 
-def is_last_admin(session: Session, user: User) -> bool:
-    if not has_role(user, Role.admin):
-        return False
-    others = session.scalar(
-        select(func.count()).select_from(UserRole)
-        .join(User, User.id == UserRole.user_id)
-        .where(UserRole.role == Role.admin, UserRole.user_id != user.id, User.deleted_at.is_(None))
-    )
-    return others == 0
-
-
 def deletion_blockers(session: Session, user: User) -> list[str]:
     """Reasons the account can't be deleted yet; empty when it can."""
     reasons = [
         f"You lead {club.name}. Hand the club to another member or delete it first."
         for club in led_clubs(session, user)
     ]
-    if is_last_admin(session, user):
-        reasons.append("You are the only admin. Make someone else an admin first.")
+    # the owner is always there to manage admins
+    if has_role(user, Role.owner):
+        reasons.append("You are the owner. Make another admin the owner first.")
     return reasons
 
 

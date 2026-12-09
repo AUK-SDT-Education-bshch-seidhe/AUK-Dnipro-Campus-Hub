@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_session
 from app.deps import admin_only
 from app.models import Role, User
-from app.schemas.admin import ClubReviewOut, HiddenIn, HiddenOut, RejectIn, RoleIn
+from app.schemas.admin import ClubReviewOut, HiddenIn, HiddenOut, OwnerIn, PasswordIn, RejectIn, RoleIn
 from app.schemas.users import UserOut
 from app.services import admin as service
 
@@ -35,10 +35,18 @@ def grant_role(
 def revoke_role(
     user_id: int,
     role: Role,
+    # a body only when an admin gives up their own admin role: {"password": "..."}
+    data: PasswordIn | None = None,
     admin: User = Depends(admin_only),
     session: Session = Depends(get_session),
 ):
-    service.revoke_role(session, admin, user_id, role)
+    service.revoke_role(session, admin, user_id, role, data.password if data else None)
+
+
+@router.post("/owner", response_model=UserOut)
+def transfer_owner(data: OwnerIn, admin: User = Depends(admin_only), session: Session = Depends(get_session)):
+    # the owner makes another admin the owner and stays an admin; returns the new owner
+    return service.transfer_owner(session, admin, data.user_id, data.password)
 
 
 @router.get("/clubs/requests", response_model=list[ClubReviewOut])

@@ -11,7 +11,8 @@ from tests.test_organizer import make_club, make_event
 
 @pytest.fixture
 def admin(make_user):
-    return make_user("admin", Role.admin)
+    # the owner: an admin who also gives and takes the admin role
+    return make_user("admin", Role.owner)
 
 
 @pytest.fixture
@@ -128,18 +129,58 @@ def test_last_role_becomes_student(client, session, admin, make_user):
 
 
 def test_admin_role_rules(client, admin, make_user):
-    other = make_user("other", Role.admin)
-    # nobody takes the admin role from another admin
-    r = client.delete(f"/api/admin/users/{other.id}/roles/admin", headers=auth_headers(admin))
-    assert r.status_code == 409
-    log_in(client, admin)
+    # admin is the owner here
+    one, two = make_user("one", Role.admin), make_user("two", Role.admin)
+    # an admin who isn't the owner neither takes the role from others nor gives it
+    assert client.delete(f"/api/admin/users/{two.id}/roles/admin", headers=auth_headers(one)).status_code == 409
+    r = client.post(f"/api/admin/users/{make_user('new').id}/roles", json={"role": "admin", "password": "secret123"},
+                    headers=auth_headers(one))
+    assert r.status_code == 403
+    log_in(client, one)
     page = client.get("/admin/users").text
-    assert f"/admin/users/{other.id}/roles/admin" not in page
-    assert f"/admin/users/{admin.id}/roles/admin" in page
-    # one admin gives it up; the last one can't
-    assert client.delete(f"/api/admin/users/{other.id}/roles/admin", headers=auth_headers(other)).status_code == 204
-    assert client.delete(f"/api/admin/users/{admin.id}/roles/admin", headers=auth_headers(admin)).status_code == 409
-    assert f"/admin/users/{admin.id}/roles/admin" not in client.get("/admin/users").text
+    assert f"/admin/users/{two.id}/roles/admin" not in page and f"/admin/users/{one.id}/give-up-admin" in page
+    assert '<option value="admin">' not in page
+    # ...but gives up their own, with the password
+    url = f"/api/admin/users/{one.id}/roles/admin"
+    assert client.delete(url, headers=auth_headers(one)).status_code == 403
+    assert client.request("DELETE", url, json={"password": "wrong-one"}, headers=auth_headers(one)).status_code == 403
+    assert client.request("DELETE", url, json={"password": "secret123"}, headers=auth_headers(one)).status_code == 204
+    # the owner takes it from any admin, and keeps their own
+    h = auth_headers(admin)
+    assert client.delete(f"/api/admin/users/{two.id}/roles/admin", headers=h).status_code == 204
+    r = client.delete(f"/api/admin/users/{admin.id}/roles/admin", headers=h)
+    assert r.status_code == 409 and "owner" in r.json()["detail"]
+    assert client.delete(f"/api/admin/users/{admin.id}/roles/owner", headers=h).status_code == 409
+    r = client.post(f"/api/admin/users/{two.id}/roles", json={"role": "owner"}, headers=h)
+    assert r.status_code == 409 and "passed on" in r.json()["detail"]
+
+
+def test_owner_passes_the_role_on(client, session, admin, make_user):
+    other = make_user("other", Role.admin)
+    student = make_user("student")
+    h = auth_headers(admin)
+    assert client.post("/api/admin/owner", json={"user_id": other.id, "password": "wrong-one"}, headers=h).status_code == 403
+    assert client.post("/api/admin/owner", json={"user_id": student.id, "password": "secret123"}, headers=h).status_code == 409
+    assert client.post("/api/admin/owner", json={"user_id": admin.id, "password": "secret123"}, headers=h).status_code == 409
+    r = client.post("/api/admin/owner", json={"user_id": other.id, "password": "secret123"}, headers=h)
+    assert r.status_code == 200 and sorted(r.json()["roles"]) == ["admin", "owner"]
+    session.refresh(admin)
+    assert [r.role for r in admin.roles] == [Role.admin]
+    # the old owner is a plain admin now
+    assert client.post("/api/admin/owner", json={"user_id": admin.id, "password": "secret123"}, headers=h).status_code == 403
+
+
+def test_owner_passes_the_role_on_the_page(client, session, admin, make_user):
+    other = make_user("other", Role.admin)
+    log_in(client, admin)
+    assert f'hx-post="/admin/users/{other.id}/owner"' in client.get("/admin/users").text
+    r = client.post(f"/admin/users/{other.id}/owner", data={"password": "wrong-one"})
+    assert r.status_code == 422 and "Enter your password" in r.text
+    r = client.post(f"/admin/users/{other.id}/owner", data={"password": "secret123"})
+    assert r.status_code == 200 and r.headers["HX-Refresh"] == "true"
+    session.refresh(other)
+    assert {r.role for r in other.roles} == {Role.admin, Role.owner}
+    assert "/owner" not in client.get("/admin/users").text
 
 
 def test_leader_role_not_by_hand(client, admin, student):
@@ -172,7 +213,9 @@ def test_admin_password_attempts_are_limited(client, admin, student):
 def test_give_admin_on_the_page_with_password(client, admin, student):
     log_in(client, admin)
     r = client.post(f"/admin/users/{student.id}/roles", data={"role": "admin", "password": "secret123"})
-    assert r.status_code == 200 and f"/admin/users/{student.id}/roles/admin" not in r.text
+    # the owner may take it back, so the x is there; the student role is gone
+    assert r.status_code == 200 and f"/admin/users/{student.id}/roles/admin" in r.text
+    assert f"/admin/users/{student.id}/roles/student" not in r.text
 
 
 def test_give_admin_on_the_page(client, admin, student):
@@ -319,7 +362,7 @@ def test_admin_pages_work(client, admin, student, pending_club):
     r = client.post(f"/admin/users/{student.id}/roles", data={"role": "staff"})
     assert r.status_code == 200 and "staff" in r.text
     r = client.delete(f"/admin/users/{admin.id}/roles/admin")
-    assert r.status_code == 409 and "last admin" in r.text
+    assert r.status_code == 409 and "owner keeps" in r.text
 
     assert "Chess Club" in client.get("/admin/content").text
     r = client.patch(f"/admin/clubs/{pending_club.id}/hidden", data={"is_hidden": "true", "reason": "Test"})
@@ -347,3 +390,27 @@ def test_content_lists_only_what_the_site_shows(session, demo):
     assert "Career Fair Prep" not in [e.title for e in list_content(session, "events")]
     # the pending Blockchain club isn't on the site yet, so there is nothing to hide
     assert "Blockchain & DAO Lab" not in [c.name for c in list_content(session, "clubs")]
+
+
+def test_last_admin_keeps_the_role_without_an_owner(client, make_user):
+    # a database where nobody is the owner yet: the only admin still can't leave it without admins
+    lone = make_user("lone", Role.admin)
+    r = client.delete(f"/api/admin/users/{lone.id}/roles/admin", headers=auth_headers(lone))
+    assert r.status_code == 409 and "last admin" in r.json()["detail"]
+
+
+def test_give_up_admin_on_the_page(client, session, admin, make_user):
+    helper = make_user("helper", Role.admin)
+    log_in(client, helper)
+    page = client.get("/admin/users").text
+    # no x on your own admin role: the password form instead
+    assert f"/admin/users/{helper.id}/roles/admin" not in page and f"/admin/users/{helper.id}/give-up-admin" in page
+    r = client.post(f"/admin/users/{helper.id}/give-up-admin", data={"password": "wrong-one"})
+    assert r.status_code == 422 and "Enter your password" in r.text
+    r = client.post(f"/admin/users/{helper.id}/give-up-admin", data={"password": "secret123"})
+    assert r.status_code == 200 and r.headers["HX-Redirect"] == "/profile"
+    session.refresh(helper)
+    assert [r.role for r in helper.roles] == [Role.student]
+    # the owner can't give it up: there is no form for them
+    log_in(client, admin)
+    assert f"/admin/users/{admin.id}/give-up-admin" not in client.get("/admin/users").text

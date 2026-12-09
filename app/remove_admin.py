@@ -20,6 +20,8 @@ def remove_admin(session: Session, user: User) -> str:
     user_role = next((role for role in user.roles if role.role == Role.admin), None)
     if not user_role:
         return f"{user.email} is not an admin."
+    if has_role(user, Role.owner):
+        return f"{user.email} is the owner. Make another admin the owner first: python -m app.set_owner <email>"
     user.roles.remove(user_role)
     if not user.roles:
         user.roles.append(UserRole(role=Role.student))

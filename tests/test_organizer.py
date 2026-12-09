@@ -269,12 +269,12 @@ def test_organizer_sees_attendees_on_the_event_page(client, session, demo):
     career = session.scalar(select(Event).where(Event.title == "Career Fair Prep"))
     log_in(client, demo["staff"])  # the organizer
     page = client.get(f"/events/{career.id}").text
-    assert "Second Student" in page and "Waitlist" in page
+    assert "Third Student" in page and "Waitlist" in page
     assert "You organize" in client.get("/events").text
 
     log_in(client, demo["student"])  # not the organizer: only the number of places
     page = client.get(f"/events/{career.id}").text
-    assert "Second Student" not in page and "You organize" not in client.get("/events").text
+    assert "Third Student" not in page and "You organize" not in client.get("/events").text
 
 
 def test_leader_sees_club_events_on_the_manage_page(client, session, demo):

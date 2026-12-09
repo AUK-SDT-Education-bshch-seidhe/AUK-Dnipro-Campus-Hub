@@ -11,6 +11,17 @@ class RoleIn(BaseModel):
     password: str | None = None
 
 
+class PasswordIn(BaseModel):
+    # the admin's own password, needed only to give up their own admin role
+    password: str | None = None
+
+
+class OwnerIn(BaseModel):
+    user_id: int
+    # the owner's own password
+    password: str | None = None
+
+
 class RejectIn(BaseModel):
     reason: str = Field(min_length=1, max_length=1000)
 

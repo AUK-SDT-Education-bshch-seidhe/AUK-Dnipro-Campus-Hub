@@ -47,14 +47,14 @@ def test_leader_edits_and_removes(client, session, demo):
     leader = auth_headers(demo["leader"])
     assert client.put(f"/api/clubs/{cid}", json=body, headers=leader).json()["name"] == "Robotics Club"
 
-    # seed: student2 is a member of Robotics
-    assert client.delete(f"/api/clubs/{cid}/members/{demo['student2'].id}", headers=leader).status_code == 204
+    # seed: student3 is in Robotics
+    assert client.delete(f"/api/clubs/{cid}/members/{demo['student3'].id}", headers=leader).status_code == 204
     assert client.delete(f"/api/clubs/{cid}/members/{demo['leader'].id}", headers=leader).status_code == 409
 
 
 def test_leave_club(client, session, demo):
     cid = club_id(session, "Robotics & Code Club")
-    h = auth_headers(demo["student2"])
+    h = auth_headers(demo["student3"])
     assert client.delete(f"/api/clubs/{cid}/membership", headers=h).status_code == 204
     assert client.delete(f"/api/clubs/{cid}/membership", headers=h).status_code == 404
     assert client.delete(f"/api/clubs/{cid}/membership", headers=auth_headers(demo["leader"])).status_code == 409

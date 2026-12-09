@@ -100,8 +100,15 @@ def make_user(session):
     def make(name: str = "student", *roles: Role) -> User:
         user = User(email=email(name), password_hash=hash_password("secret123"), full_name=name.title(),
                     email_verified_at=datetime.now(UTC))
-        # every account is a student first, like create_user does; an admin account has only the admin role
-        for role in {Role.admin} if Role.admin in roles else {Role.student, *roles}:
+        # every account is a student first, like create_user does; an admin account has only the admin role,
+        # the owner is an admin too
+        if Role.owner in roles:
+            given = {Role.admin, Role.owner}
+        elif Role.admin in roles:
+            given = {Role.admin}
+        else:
+            given = {Role.student, *roles}
+        for role in given:
             user.roles.append(UserRole(role=role))
         session.add(user)
         session.commit()
@@ -124,4 +131,4 @@ def demo(session):
     # the seed data, with its users by name: demo["student"], demo["leader"], ...
     seed(session)
     by_name = lambda name: session.scalar(select(User).where(User.email.startswith(f"{name}@")))  # noqa: E731
-    return {name: by_name(name) for name in ("student", "student2", "leader", "staff", "admin")}
+    return {name: by_name(name) for name in ("student", "student2", "student3", "leader", "staff", "admin")}

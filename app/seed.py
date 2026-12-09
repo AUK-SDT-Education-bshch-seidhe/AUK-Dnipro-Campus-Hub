@@ -89,10 +89,13 @@ def event(session: Session, title: str, creator: User, club: Club | None, locati
 
 def seed(session: Session) -> None:
     student = user(session, "student", "Demo Student")
-    student2 = user(session, "student2", "Second Student")
+    # a clean account: in no club and at no event, to try every step from the start
+    user(session, "student2", "Second Student")
+    # fills the busy places instead: a join request and a seat at the full event
+    student3 = user(session, "student3", "Third Student")
     leader = user(session, "leader", "Demo Leader", Role.student, Role.club_leader)
     staff = user(session, "staff", "Demo Staff", Role.staff)
-    user(session, "admin", "Demo Admin", Role.admin)
+    user(session, "admin", "Demo Admin", Role.admin, Role.owner)
 
     sdt202 = course(session, "SDT 202", "Algorithms", "Bohdan Molodets", "704", [1, 3], time(10), time(11, 15))
     sdt208 = course(session, "SDT 208", "Backend Development", "Sergiy Tytenko", "301", [1, 3], time(14, 30), time(15, 45))
@@ -121,12 +124,12 @@ def seed(session: Session) -> None:
     get_or_create(session, ClubMembership, club_id=robotics.id, user_id=student.id,
                   defaults={"status": MembershipStatus.approved, "decided_by": leader.id})
     get_or_create(session, ClubMembership, club_id=debate.id, user_id=student.id)
-    get_or_create(session, ClubMembership, club_id=robotics.id, user_id=student2.id)
+    get_or_create(session, ClubMembership, club_id=robotics.id, user_id=student3.id)
 
     # capacity 2 and already full, so the next sign-up goes to the waitlist
     career = event(session, "Career Fair Prep", staff, None, "Room 310", 1, 16, 2, capacity=2)
     for u, status in ((leader, RegistrationStatus.registered),
-                      (student2, RegistrationStatus.registered),
+                      (student3, RegistrationStatus.registered),
                       (staff, RegistrationStatus.waitlisted)):
         get_or_create(session, EventRegistration, event_id=career.id, user_id=u.id, defaults={"status": status})
     event(session, "Robotics night: line follower", leader, robotics, "Lab 2", 2, 18, 2, capacity=24)

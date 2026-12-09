@@ -13,8 +13,8 @@ from app.services.clubs import sync_leader_role
 from app.services.moderation import author_of, moderation_reason
 from app.services.notifications import notify
 
-# club_leader comes with leading a club (approval or transfer), never by hand
-GRANTABLE = [role for role in Role if role != Role.club_leader]
+# club_leader comes with leading a club (approval or transfer), owner is passed on; neither is given by hand
+GRANTABLE = [role for role in Role if role not in (Role.club_leader, Role.owner)]
 
 # what an admin can hide (FR-24); the URL uses these names
 HIDEABLE = {"clubs": Club, "events": Event, "announcements": Announcement}
@@ -63,9 +63,10 @@ def admin_grant_blocker(session: Session, user: User) -> str | None:
     return None
 
 
-def grant_choices(user: User) -> list[Role]:
+def grant_choices(actor: User, user: User) -> list[Role]:
     # what the users page offers in the select; clubs and events are checked only on submit
-    return [role for role in GRANTABLE if role_grant_blocker(user, role) is None]
+    return [role for role in GRANTABLE if role_grant_blocker(user, role) is None
+            and (role != Role.admin or has_role(actor, Role.owner))]
 
 
 def make_admin_only(user: User, granted_by: int | None) -> None:
@@ -79,12 +80,12 @@ def grant_role(session: Session, admin: User, user_id: int, role: Role, password
     if blocker := role_grant_blocker(user, role):
         raise Conflict(blocker)
     if role == Role.admin:
+        if not has_role(admin, Role.owner):
+            raise Forbidden("Only the owner gives the admin role")
         if blocker := admin_grant_blocker(session, user):
             raise Conflict(blocker)
-        # a new admin gets full control, so the admin proves it is them and not someone at an open laptop
-        admin_password_limiter.check(str(admin.id))
-        if not verify_password(password or "", admin.password_hash):
-            raise Forbidden("Enter your password to give the admin role")
+        # a new admin gets full control, so the owner proves it is them and not someone at an open laptop
+        check_password(admin, password, "Enter your password to give the admin role")
         make_admin_only(user, admin.id)
         message = "You have been granted the admin role. Your other roles were removed"
     else:
@@ -92,6 +93,45 @@ def grant_role(session: Session, admin: User, user_id: int, role: Role, password
         message = f"You have been granted the {role.replace('_', ' ')} role"
     notify(session, user.id, NotificationKind.role_granted, message, "/profile")
     session.commit()
+    return user
+
+
+def check_password(actor: User, password: str | None, message: str) -> None:
+    # limited per account, so a stolen session can't guess the password
+    admin_password_limiter.check(str(actor.id))
+    if not verify_password(password or "", actor.password_hash):
+        raise Forbidden(message)
+
+
+def get_owner(session: Session) -> User | None:
+    return session.scalar(select(User).join(UserRole, UserRole.user_id == User.id).where(UserRole.role == Role.owner))
+
+
+def move_owner(session: Session, user: User, granted_by: int | None) -> None:
+    """Make the user the owner; the old owner stays an admin."""
+    old = session.scalar(select(UserRole).where(UserRole.role == Role.owner))
+    if old is not None:
+        session.delete(old)
+        # the database allows one owner row: the old one must be gone before the new one is written
+        session.flush()
+    session.refresh(user)
+    user.roles.append(UserRole(role=Role.owner, granted_by=granted_by))
+
+
+def transfer_owner(session: Session, owner: User, user_id: int, password: str | None) -> User:
+    if not has_role(owner, Role.owner):
+        raise Forbidden("Only the owner passes the owner role on")
+    user = get_or_404(session, User, user_id)
+    if user.id == owner.id:
+        raise Conflict("You are the owner already")
+    if user.deleted_at is not None or not has_role(user, Role.admin):
+        raise Conflict("Only another admin can become the owner")
+    check_password(owner, password, "Enter your password to pass the owner role on")
+    move_owner(session, user, owner.id)
+    notify(session, user.id, NotificationKind.role_granted,
+           "You are the owner now: you give and take the admin role", "/profile")
+    session.commit()
+    session.refresh(owner)
     return user
 
 
@@ -106,8 +146,15 @@ def role_removal_blocker(session: Session, admin: User, user: User, role: Role) 
     """Why the admin can't remove this role, or None. The users page hides the × when there is a reason."""
     if role == Role.student:
         return student_role_blocker(user)
+    if role == Role.owner:
+        return "The owner role is passed on: make another admin the owner"
     if role == Role.admin:
-        return admin_role_blocker(admin, user, count_admins(session))
+        if blocker := admin_role_blocker(admin, user):
+            return blocker
+        # a safety net for a database with no owner (e.g. before the owner migration ran)
+        if count_admins(session) <= 1:
+            return "The last admin keeps the role"
+        return None
     # a leader who still leads a club must keep the role; transfer the club or hide it instead
     if role == Role.club_leader and session.scalar(select(Club.id).where(
             Club.leader_id == user.id, Club.status == ClubStatus.approved, Club.is_hidden.is_(False)).limit(1)):
@@ -115,13 +162,20 @@ def role_removal_blocker(session: Session, admin: User, user: User, role: Role) 
     return None
 
 
-def revoke_role(session: Session, admin: User, user_id: int, role: Role) -> User:
+def is_giving_up_admin(admin: User, user: User, role: Role) -> bool:
+    # the admin removes their own admin role: no way back without the owner, so it asks for the password
+    return role == Role.admin and admin.id == user.id
+
+
+def revoke_role(session: Session, admin: User, user_id: int, role: Role, password: str | None = None) -> User:
     user = get_or_404(session, User, user_id)
     row = session.get(UserRole, (user.id, role))
     if row is None:
         raise NotFound(f"User doesn't have the {role} role")
     if blocker := role_removal_blocker(session, admin, user, role):
         raise Conflict(blocker)
+    if is_giving_up_admin(admin, user, role):
+        check_password(admin, password, "Enter your password to give up the admin role")
     user.roles.remove(row)
     message = f"Your {role.replace('_', ' ')} role has been removed"
     # nobody is left without a role: the default one comes back

@@ -1,8 +1,8 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import (CheckConstraint, DateTime, Enum, ForeignKey, Identity,
-                        SmallInteger, String, func)
+from sqlalchemy import (CheckConstraint, DateTime, Enum, ForeignKey, Identity, Index,
+                        SmallInteger, String, func, text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -13,6 +13,8 @@ class Role(enum.StrEnum):
     club_leader = "club_leader"
     staff = "staff"
     admin = "admin"
+    # the main admin: the only one who gives and takes the admin role; always exactly one
+    owner = "owner"
 
 
 class User(Base):
@@ -45,6 +47,10 @@ class User(Base):
 
 class UserRole(Base):
     __tablename__ = "user_roles"
+    __table_args__ = (
+        # one owner at most: a second owner row fails in the database, not only in the code
+        Index("uq_user_roles_one_owner", "role", unique=True, postgresql_where=text("role = 'owner'")),
+    )
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     role: Mapped[Role] = mapped_column(Enum(Role, name="role"), primary_key=True)

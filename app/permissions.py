@@ -20,6 +20,8 @@ def role_grant_blocker(user: User, role: Role) -> str | None:
     clubs and events of a future admin are checked by admin_grant_blocker in app/services/admin.py."""
     if role is Role.club_leader:
         return "The club leader role comes with leading a club: approve a club or transfer one"
+    if role is Role.owner:
+        return "The owner role is passed on by the owner, not given"
     if has_role(user, role):
         return f"User already has the {role} role"
     if has_role(user, Role.admin):
@@ -29,12 +31,13 @@ def role_grant_blocker(user: User, role: Role) -> str | None:
     return None
 
 
-def admin_role_blocker(actor: User, user: User, admin_count: int) -> str | None:
+def admin_role_blocker(actor: User, user: User) -> str | None:
     """Why the actor can't take the admin role from this user, or None when they can."""
-    if actor.id != user.id:
-        return "An admin gives up only their own admin role"
-    if admin_count <= 1:
-        return "The last admin can't give up the role"
+    # the owner is always an admin, so there is always someone to manage the app
+    if has_role(user, Role.owner):
+        return "The owner keeps the admin role: make another admin the owner first"
+    if actor.id != user.id and not has_role(actor, Role.owner):
+        return "Only the owner takes the admin role from another admin"
     return None
 
 

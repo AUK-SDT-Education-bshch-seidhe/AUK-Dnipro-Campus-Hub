@@ -5,7 +5,8 @@
     <p>
       {% for r in row.roles %}
         <span class="tag">{{ r.role.value|replace("_", " ")|capitalize }}
-          {% if not removal_blocker(row, r.role) %}
+          {# your own admin role goes through the password form below, not the x #}
+          {% if not removal_blocker(row, r.role) and not (r.role.value == "admin" and row.id == user.id) %}
             <button class="link" hx-delete="/admin/users/{{ row.id }}/roles/{{ r.role.value }}"
                     hx-target="#user-{{ row.id }}" hx-swap="outerHTML swap:150ms"
                     aria-label="Remove the {{ r.role.value|replace('_', ' ') }} role">×</button>
@@ -34,5 +35,31 @@
     {% endif %}
     <button type="submit" class="secondary">Give role</button>
   </form>
+  {% endif %}
+  {% set row_roles = row.roles|map(attribute="role")|list %}
+  {% if row.id == user.id and "admin" in row_roles and not removal_blocker(row, "admin") %}
+  <details class="row-actions">
+    <summary>Give up admin</summary>
+    <form class="inline" hx-post="/admin/users/{{ row.id }}/give-up-admin" hx-target="#user-{{ row.id }}" hx-swap="outerHTML">
+      <label>
+        <span class="sr-only">Your password, to give up the admin role</span>
+        <input type="password" name="password" autocomplete="current-password" placeholder="Your password" required>
+      </label>
+      <button type="submit" class="button-danger">Give up the admin role</button>
+    </form>
+  </details>
+  {% endif %}
+  {% if "owner" in user.roles|map(attribute="role")|list and row.id != user.id and "admin" in row_roles %}
+  <details class="row-actions">
+    <summary>Make owner</summary>
+    {# the owner role moves: this admin gets it, you stay an admin #}
+    <form class="inline" hx-post="/admin/users/{{ row.id }}/owner" hx-target="#user-{{ row.id }}" hx-swap="outerHTML">
+      <label>
+        <span class="sr-only">Your password, to pass the owner role on</span>
+        <input type="password" name="password" autocomplete="current-password" placeholder="Your password" required>
+      </label>
+      <button type="submit" class="button-danger">Pass the owner role</button>
+    </form>
+  </details>
   {% endif %}
 </article>
