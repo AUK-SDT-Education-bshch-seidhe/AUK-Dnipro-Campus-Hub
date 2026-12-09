@@ -16,7 +16,8 @@ GROUPS = {
     "events": [AuditAction.event_created, AuditAction.event_edited, AuditAction.event_cancelled],
     "posts": [AuditAction.post_created, AuditAction.post_edited],
     "moderation": [AuditAction.club_hidden, AuditAction.club_shown, AuditAction.event_hidden,
-                   AuditAction.event_shown, AuditAction.post_hidden, AuditAction.post_shown],
+                   AuditAction.event_shown, AuditAction.post_hidden, AuditAction.post_shown,
+                   AuditAction.reports_dismissed],
     "accounts": [AuditAction.account_deleted],
 }
 

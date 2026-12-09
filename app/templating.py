@@ -81,6 +81,7 @@ ACTIVITY = {
     "post_edited": "edited the post {object}",
     "post_hidden": "hid the post {object}",
     "post_shown": "showed the post {object} again",
+    "reports_dismissed": "dismissed the reports on {object}",
     "account_deleted": "deleted their account",
 }
 OBJECT_URLS = {"club": "/clubs/{}", "event": "/events/{}", "post": "/announcements/{}"}

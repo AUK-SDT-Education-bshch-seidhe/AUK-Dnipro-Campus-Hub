@@ -46,6 +46,7 @@
       </form>
     {% endif %}
     {% if can_manage %}<a class="button-secondary" href="/events/{{ event.id }}/manage">Manage event</a>{% endif %}
+    {% if can_report %}<a class="report-link" href="/report?object_type=event&object_id={{ event.id }}">Report this event</a>{% endif %}
   </aside>
 </div>
 {% endblock %}

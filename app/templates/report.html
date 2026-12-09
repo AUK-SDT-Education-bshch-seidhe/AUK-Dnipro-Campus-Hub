@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Report{% endblock %}
+{% block content %}
+<section class="card form-page">
+  <div class="page-heading compact">
+    <div>
+      <p class="eyebrow">Report</p>
+      <h1>{{ "Thank you" if sent else label }}</h1>
+      <p class="muted">
+        {% if sent %}We will look at it. The author won't know who reported it.
+        {% else %}Does this break the <a href="/rules">community rules</a>? Tell us why. The author won't know who reported it.{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {% if sent %}
+    <div class="form-actions">
+      <a class="button-secondary" href="{{ back }}">Back</a>
+    </div>
+  {% else %}
+    {% include "_errors.html" %}
+    <form class="form-grid" method="post" action="/report">
+      <input type="hidden" name="object_type" value="{{ form.object_type }}">
+      <input type="hidden" name="object_id" value="{{ form.object_id }}">
+      <fieldset class="span-all report-reasons">
+        <legend>What is wrong with it</legend>
+        {% for value, text in reasons.items() %}
+          <label class="checkbox"><input type="radio" name="reason" value="{{ value }}" required {% if form.reason == value %}checked{% endif %}> {{ text }}</label>
+        {% endfor %}
+      </fieldset>
+      <label class="span-all">Details (optional)
+        <textarea name="details" maxlength="1000" placeholder="Anything that helps us understand">{{ form.details }}</textarea>
+      </label>
+      <div class="form-actions span-all">
+        <a class="button-secondary" href="{{ back }}">Cancel</a>
+        <button type="submit">Send report</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

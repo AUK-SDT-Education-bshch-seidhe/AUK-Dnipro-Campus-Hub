@@ -28,6 +28,7 @@
 
     <div class="announcement-body">{{ announcement.body }}</div>
     {% if can_edit %}<p><a class="button-secondary" href="/announcements/{{ announcement.id }}/edit">Edit post</a></p>{% endif %}
+    {% if can_report %}<p><a class="report-link" href="/report?object_type=post&object_id={{ announcement.id }}">Report this post</a></p>{% endif %}
 
     {% if announcement.club %}
       <footer class="announcement-club-link">

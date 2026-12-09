@@ -36,6 +36,8 @@ class AuditAction(enum.StrEnum):
     post_edited = "post_edited"
     post_hidden = "post_hidden"
     post_shown = "post_shown"
+    # an admin looked at the reports on an item and left it visible
+    reports_dismissed = "reports_dismissed"
     account_deleted = "account_deleted"
 
 

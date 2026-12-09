@@ -9,6 +9,8 @@ LABELS = {
     "message": "Message",
     "contact_email": "Email",
     "kind": "Kind",
+    "reason": "Reason",
+    "details": "Details",
 }
 
 

@@ -9,6 +9,7 @@ from app.errors import Forbidden, NotFound, ValidationFailed
 from app.models import Announcement, Club, ClubStatus, Role, User
 from app.permissions import ensure_can_manage_announcement, has_role
 from app.services import announcements as service
+from app.services import reports as report_service
 from app.services.announcements import visible_to
 from app.services.moderation import is_moderating
 from app.templating import templates
@@ -164,4 +165,5 @@ def announcement_detail_page(
 
     return templates.TemplateResponse(request, "announcement.html", {
         "announcement": announcement, "related": related, "user": user, "can_edit": can_edit,
+        "can_report": report_service.can_report(user, announcement),
     })

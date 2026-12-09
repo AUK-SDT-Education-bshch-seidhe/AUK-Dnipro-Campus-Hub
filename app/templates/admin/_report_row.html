@@ -1,0 +1,35 @@
+{# after Hide or Dismiss the item has no open reports left, so the row shows only what happened #}
+<article class="row admin-item report-item" id="report-{{ object_type }}-{{ object_id }}">
+  <div class="row-main">
+    {% if item %}
+      <h2><a href="{{ item.link }}">{{ item.label }}</a> <span class="muted">· {{ object_type }}</span></h2>
+      <ul class="report-lines">
+        {% for report in item.reports %}
+          <li>
+            <strong>{{ reasons[report.reason] }}</strong>
+            <span class="muted">· {{ report.created_at|local("%d %b %Y, %H:%M") }}</span>
+            {% if report.details %}<br>{{ report.details }}{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if done %}<p class="notice">{{ done }}</p>{% endif %}
+    {% if error %}<p class="errors" role="alert">{{ error }}</p>{% endif %}
+  </div>
+  {% if item %}
+    <div class="row-actions report-actions">
+      {% if item.is_hidden %}
+        <span class="tag tag-hidden visibility-tag">Hidden</span>
+      {% else %}
+        <form class="inline" hx-post="/admin/reports/{{ object_type }}/{{ object_id }}/hide" hx-target="#report-{{ object_type }}-{{ object_id }}" hx-swap="outerHTML swap:150ms">
+          <label class="sr-only" for="report-reason-{{ object_type }}-{{ object_id }}">Reason (sent to the author)</label>
+          <input id="report-reason-{{ object_type }}-{{ object_id }}" name="reason" placeholder="Reason, sent to the author" maxlength="1000">
+          <button type="submit" class="secondary">Hide</button>
+        </form>
+      {% endif %}
+      <form class="inline" hx-post="/admin/reports/{{ object_type }}/{{ object_id }}/dismiss" hx-target="#report-{{ object_type }}-{{ object_id }}" hx-swap="outerHTML swap:150ms">
+        <button type="submit" class="secondary">{{ "Close reports" if item.is_hidden else "Dismiss" }}</button>
+      </form>
+    </div>
+  {% endif %}
+</article>

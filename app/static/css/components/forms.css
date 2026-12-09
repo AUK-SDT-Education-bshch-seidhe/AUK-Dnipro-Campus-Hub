@@ -347,3 +347,26 @@ form.inline > button {
   border-color: var(--navy);
   box-shadow: 0 0 0 3px rgba(36, 87, 224, 0.35);
 }
+
+/* the reasons on the report form, one per line, lined up on the left */
+.report-reasons {
+  gap: 10px;
+}
+
+.report-reasons label.checkbox {
+  align-self: start;
+  font-weight: 500;
+}
+
+/* the reasons people gave, under a reported item on the admin Reports tab */
+.report-lines {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}

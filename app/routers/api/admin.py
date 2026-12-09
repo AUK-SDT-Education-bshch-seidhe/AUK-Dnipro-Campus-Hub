@@ -8,10 +8,12 @@ from app.deps import admin_only
 from app.models import Role, User
 from app.schemas.admin import AuditEntryOut, ClubReviewOut, HiddenIn, HiddenOut, OwnerIn, PasswordIn, RejectIn, RoleIn
 from app.schemas.feedback import FeedbackDoneIn, FeedbackOut
+from app.schemas.reports import ObjectType, ReportedItemOut
 from app.schemas.users import UserOut
 from app.services import admin as service
 from app.services import audit
 from app.services import feedback as feedback_service
+from app.services import reports as report_service
 
 # the router-level dependency guards every route, even one that forgets to ask for the admin
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(admin_only)])
@@ -99,3 +101,17 @@ def set_feedback_done(feedback_id: int, data: FeedbackDoneIn, admin: User = Depe
                       session: Session = Depends(get_session)):
     """Mark as done, or open it again."""
     return feedback_service.set_done(session, admin, feedback_id, data.done)
+
+
+@router.get("/reports", response_model=list[ReportedItemOut])
+def reports(session: Session = Depends(get_session)):
+    """Items with open reports, the one reported first at the top. Hide one with PATCH /{kind}/{id}/hidden:
+    that closes its reports too."""
+    return report_service.list_open(session)
+
+
+@router.post("/reports/{object_type}/{object_id}/dismiss", status_code=status.HTTP_204_NO_CONTENT)
+def dismiss_reports(object_type: ObjectType, object_id: int, admin: User = Depends(admin_only),
+                    session: Session = Depends(get_session)):
+    """The item is fine: close its open reports and leave it visible."""
+    report_service.dismiss(session, admin, object_type, object_id)

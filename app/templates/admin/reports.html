@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block body_class %}admin{% endblock %}
+{% block content %}
+<div class="admin-page pg">
+<section class="page-heading compact">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1>Reports</h1>
+    <p class="muted">Clubs, events and posts that people reported as breaking the community rules, oldest first. Hide the item (the author gets your reason) or dismiss the reports if it is fine.</p>
+  </div>
+</section>
+{% include "admin/_tabs.html" %}
+<section class="card">
+  {% for item in items %}
+    {% set object_type, object_id = item.object_type, item.object_id %}
+    {% include "admin/_report_row.html" %}
+  {% else %}
+    <p class="empty">No open reports.</p>
+  {% endfor %}
+</section>
+</div>
+{% endblock %}

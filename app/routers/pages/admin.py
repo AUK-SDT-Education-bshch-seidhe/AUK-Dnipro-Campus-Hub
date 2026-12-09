@@ -8,16 +8,19 @@ from app.database import get_session
 from app.deps import admin_only
 from app.errors import AppError
 from app.models import Club, Role, User
+from app.routers.pages.reports import REASONS as REPORT_REASONS
 from app.schemas.admin import RejectIn
 from app.services import admin as service
 from app.services import audit
 from app.services import feedback as feedback_service
+from app.services import reports as report_service
 from app.templating import templates
 
 # not logged in -> /login, logged in without the admin role -> 403 page
 router = APIRouter(prefix="/admin", include_in_schema=False, dependencies=[Depends(admin_only)])
 
 Kind = Literal["clubs", "events", "announcements"]
+ReportedType = Literal["club", "event", "post"]
 
 
 def club_row(request: Request, club: Club, error: str | None = None, status_code: int = 200):
@@ -214,6 +217,53 @@ def feedback_page(request: Request, show: str = "open", admin: User = Depends(ad
     return templates.TemplateResponse(request, "admin/feedback.html", {
         "user": admin, "items": feedback_service.list_feedback(session, done), "done": done,
     })
+
+
+@router.get("/reports")
+def reports_page(request: Request, admin: User = Depends(admin_only), session: Session = Depends(get_session)):
+    return templates.TemplateResponse(request, "admin/reports.html", {
+        "user": admin, "items": report_service.list_open(session), "reasons": REPORT_REASONS,
+    })
+
+
+@router.get("/reports/badge")
+def reports_badge(request: Request, session: Session = Depends(get_session)):
+    return templates.TemplateResponse(request, "admin/_feedback_badge.html", {
+        "open": len(report_service.list_open(session)),
+    })
+
+
+def reported_row(request: Request, session: Session, object_type: str, object_id: int, done: str | None = None,
+                 error: str | None = None, status_code: int = 200):
+    item = next((i for i in report_service.list_open(session)
+                 if (i.object_type, i.object_id) == (object_type, object_id)), None)
+    return templates.TemplateResponse(request, "admin/_report_row.html", {
+        "item": item, "object_type": object_type, "object_id": object_id, "done": done, "error": error,
+        "reasons": REPORT_REASONS,
+    }, status_code=status_code)
+
+
+@router.post("/reports/{object_type}/{object_id}/hide")
+def hide_reported(request: Request, object_type: ReportedType, object_id: int, reason: str = Form(""),
+                  admin: User = Depends(admin_only), session: Session = Depends(get_session)):
+    try:
+        service.set_hidden(session, admin, report_service.HIDE_KINDS[object_type], object_id, True, reason)
+    except AppError as exc:
+        session.rollback()
+        # htmx swaps only 2xx and 422 here
+        return reported_row(request, session, object_type, object_id, error=exc.detail, status_code=422)
+    return reported_row(request, session, object_type, object_id, done="Hidden. The author was told why.")
+
+
+@router.post("/reports/{object_type}/{object_id}/dismiss")
+def dismiss_reported(request: Request, object_type: ReportedType, object_id: int,
+                     admin: User = Depends(admin_only), session: Session = Depends(get_session)):
+    try:
+        report_service.dismiss(session, admin, object_type, object_id)
+    except AppError as exc:
+        session.rollback()
+        return reported_row(request, session, object_type, object_id, error=exc.detail, status_code=422)
+    return reported_row(request, session, object_type, object_id, done="Dismissed. It stays visible.")
 
 
 # loaded by htmx into the tabs, so every admin page shows the open count without counting itself

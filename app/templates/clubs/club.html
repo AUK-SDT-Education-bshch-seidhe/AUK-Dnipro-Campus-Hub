@@ -40,6 +40,7 @@
         {% if can_manage %}
           <a class="button-secondary" href="/clubs/{{ club.id }}/manage">Manage club</a>
         {% endif %}
+        {% if can_report %}<a class="report-link" href="/report?object_type=club&object_id={{ club.id }}">Report</a>{% endif %}
       {% else %}
         <a class="button" href="/login">Log in to join</a>
       {% endif %}

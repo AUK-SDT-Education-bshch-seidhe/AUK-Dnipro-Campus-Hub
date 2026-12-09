@@ -9,6 +9,7 @@ from app.models import ClubCategory, ClubStatus, MembershipStatus, Role, User
 from app.permissions import ensure_club_leader, ensure_student, has_role
 from app.services import clubs as service
 from app.services import events as event_service
+from app.services import reports as report_service
 from app.templating import templates
 
 router = APIRouter(prefix="/clubs", include_in_schema=False)
@@ -82,6 +83,7 @@ def club_page(
         "events": events,
         "show_approval": show_approval,
         "is_student": has_role(user, Role.student),
+        "can_report": is_open and report_service.can_report(user, club),
     })
 
 

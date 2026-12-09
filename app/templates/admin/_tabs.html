@@ -4,6 +4,7 @@
   <a href="/admin" {% if path == "/admin" %}class="active" aria-current="page"{% endif %}>Club requests</a>
   <a href="/admin/users" {% if path == "/admin/users" %}class="active" aria-current="page"{% endif %}>Users and roles</a>
   <a href="/admin/content" {% if path == "/admin/content" %}class="active" aria-current="page"{% endif %}>Content</a>
+  <a href="/admin/reports" {% if path == "/admin/reports" %}class="active" aria-current="page"{% endif %}>Reports<span hx-get="/admin/reports/badge" hx-trigger="load" hx-swap="outerHTML"></span></a>
   <a href="/admin/feedback" {% if path == "/admin/feedback" %}class="active" aria-current="page"{% endif %}>Feedback<span hx-get="/admin/feedback/badge" hx-trigger="load" hx-swap="outerHTML"></span></a>
   <a href="/admin/activity" {% if path == "/admin/activity" %}class="active" aria-current="page"{% endif %}>Activity</a>
 </div>

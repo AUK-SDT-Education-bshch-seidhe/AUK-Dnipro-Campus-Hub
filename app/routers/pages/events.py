@@ -12,6 +12,7 @@ from app.models import Role, User
 from app.permissions import ensure_can_manage_event, has_role, is_participant
 from app.schemas.events import EventCreate, EventUpdate
 from app.services import events as service
+from app.services import reports as report_service
 from app.services.moderation import is_moderating
 from app.templating import local, templates
 
@@ -212,6 +213,7 @@ def event_page(request: Request, event_id: int, user: User = Depends(get_current
         "event": event,
         "can_manage": can_manage,
         "can_register": is_participant(user),
+        "can_report": report_service.can_report(user, event),
         "registered": registered,
         "waitlisted": waitlisted,
     })

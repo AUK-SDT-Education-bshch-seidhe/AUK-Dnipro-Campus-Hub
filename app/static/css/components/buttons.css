@@ -271,3 +271,15 @@ button:disabled {
   border-color: var(--hub-river);
   color: var(--hub-navy);
 }
+
+/* a quiet link to report a club, event or post: findable, but not a call to action */
+.report-link {
+  align-self: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.report-link:hover,
+.report-link:focus-visible {
+  color: var(--red);
+}

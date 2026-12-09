@@ -10,6 +10,7 @@ from app.permissions import admin_role_blocker, has_role, role_grant_blocker, st
 from app.rate_limit import admin_password_limiter
 from app.security import verify_password
 from app.services.audit import record
+from app.services.reports import close as close_reports
 from app.services.clubs import sync_leader_role
 from app.services.moderation import author_of, moderation_reason
 from app.services.notifications import notify
@@ -284,5 +285,8 @@ def set_hidden(session: Session, admin: User, kind: str, obj_id: int, hidden: bo
     if changed:
         action = AuditAction(f"{NOUNS[kind]}_{'hidden' if hidden else 'shown'}")
         record(session, admin, action, obj=obj, reason=reason if hidden else None)
+        # hidden from any admin page: its reports are handled
+        if hidden:
+            close_reports(session, admin, obj, "hidden")
     session.commit()
     return obj

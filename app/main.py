@@ -20,6 +20,7 @@ from app.routers.api import courses as api_courses
 from app.routers.api import notifications as api_notifications
 from app.routers.api import events as api_events
 from app.routers.api import feedback as api_feedback
+from app.routers.api import reports as api_reports
 from app.routers.api import users as api_users
 from app.routers.pages import admin as pages_admin
 from app.routers.pages import auth as pages_auth
@@ -27,6 +28,7 @@ from app.routers.pages import clubs as pages_clubs
 from app.routers.pages import events as pages_events
 from app.routers.pages import feedback as pages_feedback
 from app.routers.pages import info as pages_info
+from app.routers.pages import reports as pages_reports
 from app.routers.pages import notifications as pages_notifications
 from app.routers.pages import profile as pages_profile
 from app.routers.pages import schedule as pages_schedule
@@ -91,8 +93,9 @@ async def keep_session_alive(request: Request, call_next):
 
 # JSON API under /api, HTML pages everywhere else
 for module in (api_auth, api_users, api_admin, api_clubs, api_events, api_courses, api_announcements, api_notifications,
-               api_feedback, pages_auth, pages_profile, pages_admin, pages_clubs, pages_events, pages_schedule,
-               pages_announcements, pages_notifications, pages_feedback, pages_info):
+               api_feedback, api_reports,
+               pages_auth, pages_profile, pages_admin, pages_clubs, pages_events, pages_schedule, pages_announcements,
+               pages_notifications, pages_feedback, pages_info, pages_reports):
     app.include_router(module.router)
 
 
