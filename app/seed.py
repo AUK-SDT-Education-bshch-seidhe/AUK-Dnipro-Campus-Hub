@@ -13,8 +13,9 @@ from sqlalchemy.orm import Session
 from app.config import DEFAULT_SEED_PASSWORD, settings
 from app.database import SessionLocal
 from app.models import (Announcement, AuditAction, AuditEntry, Club, ClubCategory, ClubMembership, ClubStatus, Course,
-                        CourseMeeting, Event, EventRegistration, MembershipStatus, Notification,
-                        NotificationKind, RegistrationStatus, Role, TimetableEntry, User, UserRole)
+                        CourseMeeting, Event, EventRegistration, Feedback, FeedbackKind, MembershipStatus, Notification,
+                        NotificationKind, RegistrationStatus, Report, ReportReason, Role, TimetableEntry, User,
+                        UserRole)
 from app.security import hash_password
 
 SEED_PASSWORD = settings.seed_password
@@ -90,7 +91,7 @@ def event(session: Session, title: str, creator: User, club: Club | None, locati
 def seed(session: Session) -> None:
     student = user(session, "student", "Demo Student")
     # a clean account: in no club and at no event, to try every step from the start
-    user(session, "student2", "Second Student")
+    student2 = user(session, "student2", "Second Student")
     # fills the busy places instead: a join request and a seat at the full event
     student3 = user(session, "student3", "Third Student")
     leader = user(session, "leader", "Demo Leader", Role.student, Role.club_leader)
@@ -142,7 +143,7 @@ def seed(session: Session) -> None:
     get_or_create(session, EventRegistration, event_id=party.id, user_id=student.id,
                   defaults={"status": RegistrationStatus.registered})
 
-    get_or_create(session, Announcement, title="Campus hours change from 15 December", defaults={
+    hours = get_or_create(session, Announcement, title="Campus hours change from 15 December", defaults={
         "author_id": staff.id, "is_pinned": True,
         "body": "The library and study rooms move to shorter hours.",
     })
@@ -177,6 +178,27 @@ def seed(session: Session) -> None:
                           "object_type": "club" if club else None, "object_label": club.name if club else None,
                           "details": details,
                       })
+    # open reports for the admin's Reports tab: two on one event, one on a post
+    for reporter, object_type, obj, reason, details in (
+        (student, "event", career, ReportReason.wrong_info, "The poster in the hall says Room 210, not 310."),
+        (student3, "event", career, ReportReason.other, None),
+        (student2, "post", hours, ReportReason.wrong_info, "The library closes at 20:00, not 18:00."),
+    ):
+        get_or_create(session, Report, reporter_id=reporter.id, object_type=object_type, object_id=obj.id,
+                      defaults={"reason": reason, "details": details})
+
+    # the Feedback tab: open items from a student and a guest, one already done
+    for author, kind, message, page, contact, done in (
+        (student, FeedbackKind.problem, "The week view jumps back to Monday when I open an event and go back.",
+         "/schedule", None, False),
+        (None, FeedbackKind.idea, "It would help to see club events in my phone calendar.",
+         "/events", "guest@example.com", False),
+        (student3, FeedbackKind.other, "Nice site! The join button was easy to find.", "/clubs", None, True),
+    ):
+        get_or_create(session, Feedback, message=message, defaults={
+            "user_id": author.id if author else None, "kind": kind, "page": page, "contact_email": contact,
+            "resolved_at": datetime.now(UTC) if done else None, "resolved_by": admin.id if done else None,
+        })
     session.commit()
 
 
