@@ -39,7 +39,8 @@ def user(session: Session, name: str, full_name: str, *roles: Role) -> User:
         defaults={"full_name": full_name, "password_hash": hash_password(SEED_PASSWORD),
                   "email_verified_at": datetime.now(UTC)},
     )
-    for role in (Role.student, *roles):
+    # no roles given: a plain student; staff and admin accounts get only their own role
+    for role in roles or (Role.student,):
         get_or_create(session, UserRole, user_id=u.id, role=role)
     return u
 
@@ -89,7 +90,7 @@ def event(session: Session, title: str, creator: User, club: Club | None, locati
 def seed(session: Session) -> None:
     student = user(session, "student", "Demo Student")
     student2 = user(session, "student2", "Second Student")
-    leader = user(session, "leader", "Demo Leader", Role.club_leader)
+    leader = user(session, "leader", "Demo Leader", Role.student, Role.club_leader)
     staff = user(session, "staff", "Demo Staff", Role.staff)
     user(session, "admin", "Demo Admin", Role.admin)
 

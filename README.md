@@ -61,6 +61,25 @@ Without the seed (for example, on a real server), register in the app, then make
 python -m app.create_admin you@auk.edu.ua
 ```
 
+### Admin commands
+
+Run them where the app runs (locally, or in the Render shell), with the same `.env` / environment variables.
+
+```sh
+python -m app.create_admin you@auk.edu.ua   # give the admin role; an unknown email gets a new admin-only account (any domain)
+python -m app.remove_admin you@auk.edu.ua   # take the admin role away; asks to type the email again
+```
+
+In the app an admin can only give up their own admin role, so `remove_admin` is the way to remove another admin.
+
+### Start the local database again
+
+```sh
+python -m app.reset_dev_db   # deletes all rows and loads a fresh seed; asks to type "reset"
+```
+
+It works only on a local database (`localhost` / `127.0.0.1` in `DATABASE_URL`) and never with `ENVIRONMENT=production`. The tables and the migration version stay, so no `alembic` command is needed after it.
+
 Password reset emails: locally no mail server is needed. The reset link is written to the uvicorn log, so copy it from there. To send real email, set these variables in `.env` (all optional):
 
 - `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_USER`, `SMTP_PASSWORD`: the mail server. With an empty `SMTP_HOST` the link goes to the log.
@@ -115,7 +134,9 @@ app/
   mailer.py        sends the reset email (smtplib), or logs the link
   templating.py    Jinja2 setup and filters
   seed.py          demo data: python -m app.seed
-  create_admin.py  first admin: python -m app.create_admin <email>
+  create_admin.py  give the admin role: python -m app.create_admin <email>
+  remove_admin.py  take it away: python -m app.remove_admin <email>
+  reset_dev_db.py  wipe the local database and seed it again: python -m app.reset_dev_db
   templates/       Jinja2 pages, files starting with "_" are fragments
   static/          CSS
 alembic/           migrations
