@@ -19,8 +19,9 @@
     <label>Location
       <input name="location" value="{{ form.location }}" required>
     </label>
-    <label>Capacity
-      <input name="capacity" type="number" min="1" value="{{ form.capacity }}" required>
+    {# empty: no seat limit, everyone gets a place and there is no waitlist #}
+    <label>Capacity (empty for no limit)
+      <input name="capacity" type="number" min="1" value="{{ form.capacity }}" placeholder="No limit">
     </label>
     <label>Starts
       <input name="starts_at" type="datetime-local" value="{{ form.starts_at }}" required>

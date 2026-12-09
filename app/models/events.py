@@ -28,6 +28,7 @@ class Event(Base):
     __tablename__ = "events"
     __table_args__ = (
         CheckConstraint("ends_at > starts_at", name="time_order"),
+        # NULL passes a CHECK, so an event with no limit is allowed
         CheckConstraint("capacity > 0", name="capacity_positive"),
         CheckConstraint("registration_deadline <= starts_at", name="deadline_before_start"),
         Index(None, "club_id", "starts_at"),
@@ -42,7 +43,8 @@ class Event(Base):
     location: Mapped[str] = mapped_column(String(200))
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    capacity: Mapped[int]
+    # None = no seat limit: everyone gets a place, there is no waitlist
+    capacity: Mapped[int | None]
     registration_deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[EventStatus] = mapped_column(Enum(EventStatus, name="event_status"), server_default="published")
     is_hidden: Mapped[bool] = mapped_column(Boolean, server_default="false")

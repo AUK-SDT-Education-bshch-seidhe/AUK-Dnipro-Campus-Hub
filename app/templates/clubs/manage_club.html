@@ -113,7 +113,7 @@
         {% for event in events %}
           <div class="management-row">
             <div class="member-ident">
-              <div><strong>{{ event.title }}</strong><small>{{ event.starts_at|local }} · {{ event.places_taken }} of {{ event.capacity }} places{% if event.waitlist_count %}, {{ event.waitlist_count }} waiting{% endif %}</small></div>
+              <div><strong>{{ event.title }}</strong><small>{{ event.starts_at|local }} · {% if event.capacity %}{{ event.places_taken }} of {{ event.capacity }} places{% else %}{{ event.places_taken }} going{% endif %}{% if event.waitlist_count %}, {{ event.waitlist_count }} waiting{% endif %}</small></div>
             </div>
             <a class="button-secondary" href="/events/{{ event.id }}/manage">Attendees</a>
           </div>

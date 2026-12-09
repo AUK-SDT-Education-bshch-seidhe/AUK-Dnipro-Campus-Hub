@@ -61,7 +61,8 @@ def _form_data(values: dict) -> EventUpdate:
         starts_at=_when(values["starts_at"], "Start"),
         ends_at=_when(values["ends_at"], "End"),
         registration_deadline=_when(values["registration_deadline"], "Registration deadline"),
-        capacity=values["capacity"],
+        # an empty field: no seat limit
+        capacity=values["capacity"].strip() or None,
         reason=values.get("reason") or None,
     )
 
@@ -73,7 +74,7 @@ def _form_values(event) -> dict:
         "title": event.title, "description": event.description, "location": event.location,
         "starts_at": local(event.starts_at, when), "ends_at": local(event.ends_at, when),
         "registration_deadline": local(event.registration_deadline, when),
-        "capacity": str(event.capacity), "club_id": str(event.club_id or ""),
+        "capacity": "" if event.capacity is None else str(event.capacity), "club_id": str(event.club_id or ""),
     }
 
 

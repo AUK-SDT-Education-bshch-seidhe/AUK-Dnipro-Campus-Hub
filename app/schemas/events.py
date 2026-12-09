@@ -16,7 +16,8 @@ class EventOut(BaseModel):
     starts_at: datetime
     ends_at: datetime
     registration_deadline: datetime
-    capacity: int
+    # None = no seat limit
+    capacity: int | None
     status: EventStatus
     # None = never edited
     edited_at: datetime | None
@@ -37,7 +38,8 @@ class EventFields(BaseModel):
     starts_at: datetime
     ends_at: datetime
     registration_deadline: datetime
-    capacity: int = Field(gt=0)
+    # None = no seat limit
+    capacity: int | None = Field(None, gt=0)
 
 
 class EventUpdate(EventFields):

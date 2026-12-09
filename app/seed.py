@@ -66,7 +66,7 @@ def days_until_saturday() -> int:
 
 
 def event(session: Session, title: str, creator: User, club: Club | None, location: str,
-          days: int, hour: int, hours_long: int, capacity: int) -> Event:
+          days: int, hour: int, hours_long: int, capacity: int | None) -> Event:
     starts = at(days, hour)
     times = {
         "starts_at": starts,
@@ -134,7 +134,8 @@ def seed(session: Session) -> None:
         get_or_create(session, EventRegistration, event_id=career.id, user_id=u.id, defaults={"status": status})
     event(session, "Robotics night: line follower", leader, robotics, "Lab 2", 2, 18, 2, capacity=24)
     event(session, "Debate open meetup", leader, debate, "Room 105", 6, 15, 2, capacity=30)
-    event(session, "Campus volunteering day", staff, None, "Main entrance", 3, 10, 4, capacity=40)
+    # no seat limit: everyone who registers gets a place
+    event(session, "Campus volunteering day", staff, None, "Main entrance", 3, 10, 4, capacity=None)
     # a weekend event the demo student goes to, so Saturday shows up in the week view
     party = event(session, "End of semester party", staff, None, "Student lounge",
                   days_until_saturday(), 19, 3, capacity=80)

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "events/_status.html" import status_tag, places_bar %}
+{% from "events/_status.html" import status_tag, places_bar, places_text %}
 {% block title %}{{ event.title }}{% endblock %}
 {% block content %}
 <p class="crumb"><a href="/events">← All events</a></p>
@@ -22,7 +22,7 @@
   </div>
   <aside class="card event-side">
     <dl class="facts">
-      <div><dt>Places</dt><dd>{{ event.places_taken }} of {{ event.capacity }} taken{% if event.waitlist_count %}, {{ event.waitlist_count }} waiting{% endif %}</dd></div>
+      <div><dt>Places</dt><dd>{{ places_text(event) }}</dd></div>
       <div><dt>Registration closes</dt><dd>{{ event.registration_deadline|local }}</dd></div>
     </dl>
     {{ places_bar(event) }}
@@ -41,7 +41,7 @@
     {% elif open and can_register %}
       <form method="post" action="/events/{{ event.id }}/register">
         <button type="submit">
-          {{ "Register" if event.places_taken < event.capacity else "Join the waitlist" }}
+          {{ "Register" if not event.capacity or event.places_taken < event.capacity else "Join the waitlist" }}
         </button>
       </form>
     {% endif %}

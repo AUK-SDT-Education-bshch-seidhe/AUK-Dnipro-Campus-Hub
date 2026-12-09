@@ -113,6 +113,17 @@ def _count_registered(session: Session, event_id: int) -> int:
     ))
 
 
+def _count_waitlisted(session: Session, event_id: int) -> int:
+    return session.scalar(select(func.count()).where(
+        EventRegistration.event_id == event_id, EventRegistration.status == RegistrationStatus.waitlisted,
+    ))
+
+
+def has_room(event: Event, registered: int) -> bool:
+    # no limit: always room
+    return event.capacity is None or registered < event.capacity
+
+
 def _first_waitlisted(session: Session, event_id: int) -> EventRegistration | None:
     # id breaks ties when two rows have the same created_at
     return session.scalar(
@@ -138,7 +149,7 @@ def register(session: Session, user: User, event_id: int) -> EventRegistration:
     if registration is not None and registration.status != RegistrationStatus.cancelled:
         raise Conflict("You are already registered for this event")
 
-    status = (RegistrationStatus.registered if _count_registered(session, event.id) < event.capacity
+    status = (RegistrationStatus.registered if has_room(event, _count_registered(session, event.id))
               else RegistrationStatus.waitlisted)
 
     if registration is None:
@@ -287,7 +298,7 @@ def update_event(session: Session, user: User, event_id: int, data: EventUpdate)
     registered = _count_registered(session, event.id)
 
     # people who already have a place keep it
-    if data.capacity < registered:
+    if data.capacity is not None and data.capacity < registered:
         raise ValidationFailed(f"Capacity can't be less than the {registered} people already registered")
 
     # what the people going must hear about (aware datetimes compare by the moment, campus time vs UTC is fine);
@@ -295,9 +306,12 @@ def update_event(session: Session, user: User, event_id: int, data: EventUpdate)
     moved = (starts_at, ends_at, deadline, data.location) != (event.starts_at, event.ends_at,
                                                               event.registration_deadline, event.location)
 
-    # places the bigger capacity opens
+    # places the change opens: the whole waitlist when the limit is removed, the difference when it grows
+    # (an event with no limit has no waitlist, so setting a limit opens nothing)
     free = 0
-    if data.capacity > event.capacity:
+    if data.capacity is None:
+        free = _count_waitlisted(session, event.id)
+    elif event.capacity is not None and data.capacity > event.capacity:
         free = data.capacity - event.capacity
 
     event.title = data.title

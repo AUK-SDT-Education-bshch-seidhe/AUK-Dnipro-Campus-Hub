@@ -28,7 +28,8 @@
       </div>
       <div class="event-foot">
         <div class="event-foot-row">
-          <span><b class="num">{{ event.places_taken }}</b> of {{ event.capacity }} places</span>
+          {% if event.capacity %}<span><b class="num">{{ event.places_taken }}</b> of {{ event.capacity }} places</span>
+          {% else %}<span><b class="num">{{ event.places_taken }}</b> going, no limit</span>{% endif %}
           {% if event.waitlist_count %}<span class="muted">{{ event.waitlist_count }} waiting</span>{% endif %}
         </div>
         {{ places_bar(event) }}
