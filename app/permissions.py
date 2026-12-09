@@ -11,7 +11,21 @@ def student_role_blocker(user: User) -> str | None:
     if has_role(user, Role.club_leader):
         return "A club leader is a student and keeps this role"
     if not has_role(user, Role.staff, Role.admin):
-        return "Only staff and admin accounts can drop the student role"
+        return "Only staff accounts can drop the student role"
+    return None
+
+
+def role_grant_blocker(user: User, role: Role) -> str | None:
+    """Why this role can't be given to the user, or None. Only the roles are checked here;
+    clubs and events of a future admin are checked by admin_grant_blocker in app/services/admin.py."""
+    if role is Role.club_leader:
+        return "The club leader role comes with leading a club: approve a club or transfer one"
+    if has_role(user, role):
+        return f"User already has the {role} role"
+    if has_role(user, Role.admin):
+        return "An admin account has no other roles: use a separate account"
+    if role is Role.admin and has_role(user, Role.club_leader):
+        return "A club leader can't become an admin: the club would have no leader"
     return None
 
 
@@ -28,6 +42,16 @@ def ensure_student(user: User) -> None:
     # clubs are for students; staff and admin who dropped the role give them back to an admin
     if not has_role(user, Role.student):
         raise Forbidden("Only students can join or propose clubs")
+
+
+def is_participant(user: User) -> bool:
+    # an admin only watches and moderates; taking part needs a separate account
+    return not has_role(user, Role.admin)
+
+
+def ensure_takes_part(user: User) -> None:
+    if not is_participant(user):
+        raise Forbidden("An admin account only moderates: use a separate account to take part")
 
 
 def ensure_club_leader(user: User, club: Club) -> None:
@@ -52,9 +76,10 @@ def ensure_can_manage_event(user: User, event: Event) -> None:
 
 
 def ensure_can_post(user: User, club: Club | None) -> None:
+    ensure_takes_part(user)
     # no club = campus-wide announcement
     if club is None:
-        if has_role(user, Role.staff, Role.admin):
+        if has_role(user, Role.staff):
             return
         raise Forbidden("Only staff can post to the whole campus")
     ensure_club_leader(user, club)

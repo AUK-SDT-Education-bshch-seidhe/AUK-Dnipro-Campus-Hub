@@ -33,7 +33,7 @@ def user_row(request: Request, session: Session, admin: User, row: User,
              error: str | None = None, status_code: int = 200):
     return templates.TemplateResponse(
         request, "admin/_user_row.html",
-        {"row": row, "roles": list(Role), "grantable": service.GRANTABLE, "error": error,
+        {"row": row, "roles": list(Role), "grant_choices": service.grant_choices, "error": error,
          "removal_blocker": removal_blocker(session, admin)},
         status_code=status_code,
     )
@@ -95,7 +95,7 @@ def users_page(
     rows = service.search_users(session, q, picked)
     return templates.TemplateResponse(
         request, "admin/users.html",
-        {"user": admin, "rows": rows, "roles": list(Role), "grantable": service.GRANTABLE, "q": q, "picked": picked,
+        {"user": admin, "rows": rows, "roles": list(Role), "grant_choices": service.grant_choices, "q": q, "picked": picked,
          "removal_blocker": removal_blocker(session, admin)},
     )
 

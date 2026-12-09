@@ -4,8 +4,9 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.errors import Conflict, Forbidden, NotFound
-from app.models import Announcement, Club, ClubStatus, Event, NotificationKind, Role, User, UserRole
-from app.permissions import admin_role_blocker, has_role, student_role_blocker
+from app.models import (Announcement, Club, ClubMembership, ClubStatus, Event, EventRegistration, EventStatus,
+                        MembershipStatus, NotificationKind, RegistrationStatus, Role, User, UserRole)
+from app.permissions import admin_role_blocker, has_role, role_grant_blocker, student_role_blocker
 from app.rate_limit import admin_password_limiter
 from app.security import verify_password
 from app.services.clubs import sync_leader_role
@@ -37,20 +38,59 @@ def search_users(session: Session, q: str = "", role: Role | None = None) -> lis
     return list(session.scalars(stmt))
 
 
+def admin_grant_blocker(session: Session, user: User) -> str | None:
+    """Why this account can't become an admin, or None. An admin only watches and moderates,
+    so the account must not take part in clubs or events: the person keeps a separate account for that."""
+    message = "Admin needs a separate account: this one is in clubs or registered for events"
+    if session.scalar(select(ClubMembership).where(
+            ClubMembership.user_id == user.id,
+            ClubMembership.status.in_([MembershipStatus.pending, MembershipStatus.approved])
+    ).limit(1)):
+        return message
+    if session.scalar(select(Club).where(
+            Club.requested_by == user.id,
+            Club.status == ClubStatus.pending,
+            Club.withdrawn_at.is_(None)
+    ).limit(1)):
+        return message
+    if session.scalar(select(EventRegistration).where(
+            EventRegistration.user_id == user.id,
+            EventRegistration.status.in_([RegistrationStatus.registered, RegistrationStatus.waitlisted]),
+            Event.status == EventStatus.published,
+            Event.starts_at > datetime.now(UTC)
+    ).join(Event).limit(1)):
+        return message
+    return None
+
+
+def grant_choices(user: User) -> list[Role]:
+    # what the users page offers in the select; clubs and events are checked only on submit
+    return [role for role in GRANTABLE if role_grant_blocker(user, role) is None]
+
+
+def make_admin_only(user: User, granted_by: int | None) -> None:
+    # the admin account keeps no other role (it moderates, it doesn't take part)
+    user.roles.clear()
+    user.roles.append(UserRole(role=Role.admin, granted_by=granted_by))
+
+
 def grant_role(session: Session, admin: User, user_id: int, role: Role, password: str | None = None) -> User:
     user = get_or_404(session, User, user_id)
-    if role not in GRANTABLE:
-        raise Conflict("The club leader role comes with leading a club: approve a club or transfer one")
-    if has_role(user, role):
-        raise Conflict(f"User already has the {role} role")
-    # a new admin gets full control, so the admin proves it is them and not someone at an open laptop
+    if blocker := role_grant_blocker(user, role):
+        raise Conflict(blocker)
     if role == Role.admin:
+        if blocker := admin_grant_blocker(session, user):
+            raise Conflict(blocker)
+        # a new admin gets full control, so the admin proves it is them and not someone at an open laptop
         admin_password_limiter.check(str(admin.id))
         if not verify_password(password or "", admin.password_hash):
             raise Forbidden("Enter your password to give the admin role")
-    user.roles.append(UserRole(role=role, granted_by=admin.id))
-    notify(session, user.id, NotificationKind.role_granted,
-           f"You have been granted the {role.replace('_', ' ')} role", "/profile")
+        make_admin_only(user, admin.id)
+        message = "You have been granted the admin role. Your other roles were removed"
+    else:
+        user.roles.append(UserRole(role=role, granted_by=admin.id))
+        message = f"You have been granted the {role.replace('_', ' ')} role"
+    notify(session, user.id, NotificationKind.role_granted, message, "/profile")
     session.commit()
     return user
 

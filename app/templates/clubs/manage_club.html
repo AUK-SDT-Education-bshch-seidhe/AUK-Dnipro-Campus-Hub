@@ -48,6 +48,7 @@
               <span class="member-avatar">{{ membership.user.full_name[:1] | upper }}</span>
               <div><strong>{{ membership.user.full_name }}</strong><small>{{ membership.user.email }}</small></div>
             </div>
+            {% if leads %}
             <div class="row-actions">
               <form method="post" action="/clubs/{{ club.id }}/requests/{{ membership.id }}/approve">
                 <button type="submit">Approve</button>
@@ -56,6 +57,7 @@
                 <button type="submit" class="button-danger">Reject</button>
               </form>
             </div>
+            {% endif %}
           </div>
         {% endfor %}
       </div>
@@ -87,9 +89,11 @@
                 <span class="member-avatar">{{ membership.user.full_name[:1] | upper }}</span>
                 <div><strong>{{ membership.user.full_name }}</strong><small>{{ membership.user.email }}</small></div>
               </div>
+              {% if leads %}
               <form method="post" action="/clubs/{{ club.id }}/members/{{ membership.user_id }}/remove">
                 <button type="submit" class="button-danger">Remove</button>
               </form>
+              {% endif %}
             </div>
           {% endif %}
         {% endfor %}
@@ -102,7 +106,7 @@
   <section class="card management-section">
     <div class="card-head">
       <h2>Club events</h2>
-      <a class="button-secondary" href="/events/new?club_id={{ club.id }}">Create event</a>
+      {% if leads %}<a class="button-secondary" href="/events/new?club_id={{ club.id }}">Create event</a>{% endif %}
     </div>
     {% if events %}
       <div class="management-list">

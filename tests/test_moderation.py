@@ -1,11 +1,11 @@
 from sqlalchemy import select
 
-from app.models import Notification, NotificationKind, Role
+from app.models import ClubMembership, MembershipStatus, Notification, NotificationKind, Role
 from app.services.moderation import is_moderating, moderation_reason
 from tests.conftest import auth_headers, log_in
 from tests.test_announcement_edit import make_post
 from tests.test_event_edit import edit_body
-from tests.test_organizer import make_club, make_event
+from tests.test_organizer import event_body, make_club, make_event
 
 
 def messages(session, user, kind):
@@ -144,3 +144,38 @@ def test_admin_opens_any_club_post(client, session, make_user):
     post = make_post(session, leader, make_club(session, leader))
     log_in(client, admin)
     assert client.get(f"/announcements/{post.id}").status_code == 200
+
+
+def test_admin_only_watches(client, session, make_user):
+    admin = make_user("admin", Role.admin)
+    leader = make_user("leader", Role.club_leader)
+    member, joining = make_user("member"), make_user("joining")
+    club = make_club(session, leader)
+    session.add(ClubMembership(club_id=club.id, user_id=member.id, status=MembershipStatus.approved))
+    request = ClubMembership(club_id=club.id, user_id=joining.id, status=MembershipStatus.pending)
+    session.add(request)
+    event = make_event(session, leader, club)
+    h = auth_headers(admin)
+
+    # taking part needs a separate account
+    for method, url, body in [
+        ("post", f"/api/events/{event.id}/registration", None),
+        ("post", "/api/events", event_body(club.id)),
+        ("post", "/api/events", event_body()),
+        ("post", "/api/announcements", {"title": "Hi", "body": "Text", "club_id": club.id}),
+        ("post", "/api/announcements", {"title": "Hi", "body": "Text", "club_id": None}),
+        ("post", f"/api/clubs/{club.id}/requests/{request.id}/approve", None),
+        ("delete", f"/api/clubs/{club.id}/members/{member.id}", None),
+    ]:
+        r = client.request(method, url, json=body, headers=h)
+        assert r.status_code == 403, (method, url, r.text)
+
+    # but the admin still sees everything, with no buttons to decide
+    log_in(client, admin)
+    page = client.get(f"/clubs/{club.id}/manage")
+    assert page.status_code == 200 and joining.email in page.text
+    assert "/approve" not in page.text and "/remove" not in page.text and "Create event" not in page.text
+    detail = client.get(f"/events/{event.id}").text
+    assert f"/events/{event.id}/register" not in detail and "Manage event" in detail
+    assert 'href="/events/new"' not in client.get("/events").text
+    assert 'href="/announcements/new"' not in client.get("/announcements").text

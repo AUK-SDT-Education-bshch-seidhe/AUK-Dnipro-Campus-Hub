@@ -56,10 +56,10 @@ def test_official_event_is_managed_by_any_staff(people):
             ensure_can_manage_event(people[name], event)
 
 
-def test_campus_wide_post_needs_staff_or_admin(people):
+def test_campus_wide_post_needs_staff(people):
     ensure_can_post(people["staff"], None)
-    ensure_can_post(people["admin"], None)
-    for name in ("student", "leader"):
+    # an admin moderates posts, it doesn't write them
+    for name in ("student", "leader", "admin"):
         with pytest.raises(Forbidden):
             ensure_can_post(people[name], None)
 
@@ -68,7 +68,6 @@ def test_club_post_needs_that_clubs_leader(people):
     club = Club(leader_id=people["leader"].id)
 
     ensure_can_post(people["leader"], club)
-    ensure_can_post(people["admin"], club)
-    for name in ("other_leader", "staff", "student"):
+    for name in ("other_leader", "staff", "student", "admin"):
         with pytest.raises(Forbidden):
             ensure_can_post(people[name], club)

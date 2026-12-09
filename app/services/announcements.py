@@ -34,15 +34,17 @@ def feed(session: Session, user: User, limit: int = 50) -> list[Announcement]:
 
 
 def postable_clubs(session: Session, user: User) -> list[Club]:
-    # clubs this user may post to: the ones they lead (an admin may post to any)
-    stmt = select(Club).where(Club.status == ClubStatus.approved, Club.is_hidden.is_(False)).order_by(Club.name)
-    if not has_role(user, Role.admin):
-        stmt = stmt.where(Club.leader_id == user.id)
+    # clubs this user may post to: the ones they lead
+    stmt = select(Club).where(Club.status == ClubStatus.approved, Club.is_hidden.is_(False),
+                              Club.leader_id == user.id).order_by(Club.name)
     return list(session.scalars(stmt))
 
 
 def can_post(session: Session, user: User) -> bool:
-    return has_role(user, Role.staff, Role.admin) or bool(postable_clubs(session, user))
+    # an admin edits and hides posts, but doesn't write them
+    if has_role(user, Role.admin):
+        return False
+    return has_role(user, Role.staff) or bool(postable_clubs(session, user))
 
 
 def create_announcement(session: Session, user: User, title: str, body: str,

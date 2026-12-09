@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.models import (Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, Role, User,
                         UserRole)
-from app.permissions import ensure_club_leader, ensure_student
+from app.permissions import ensure_club_leader, ensure_student, ensure_takes_part
 from app.services.moderation import moderation_reason
 from app.services.notifications import notify
 from app.services.users import give_leader_role
@@ -246,7 +246,8 @@ def leave_club(session: Session, user: User, club_id: int) -> None:
 
 def decide_membership(session: Session, user: User, club_id: int, membership_id: int,
                       decision: MembershipStatus) -> ClubMembership:
-    # FR-09: the leader approves or rejects a join request
+    # FR-09: the leader approves or rejects a join request; an admin only watches
+    ensure_takes_part(user)
     club = get_club_or_404(session, club_id)
     ensure_club_leader(user, club)
     # FOR UPDATE: if the leader clicks twice, the second request sees the new status and gets 409
@@ -267,7 +268,8 @@ def decide_membership(session: Session, user: User, club_id: int, membership_id:
 
 
 def remove_member(session: Session, user: User, club_id: int, member_id: int) -> None:
-    # FR-10: the leader removes a member
+    # FR-10: the leader removes a member; an admin hides the club instead
+    ensure_takes_part(user)
     club = get_club_or_404(session, club_id)
     ensure_club_leader(user, club)
     if member_id == club.leader_id:

@@ -9,7 +9,7 @@ from app.database import get_session
 from app.deps import get_current_user
 from app.errors import Conflict, Forbidden, ValidationFailed
 from app.models import Role, User
-from app.permissions import ensure_can_manage_event, has_role
+from app.permissions import ensure_can_manage_event, has_role, is_participant
 from app.schemas.events import EventCreate, EventUpdate
 from app.services import events as service
 from app.services.moderation import is_moderating
@@ -210,6 +210,7 @@ def event_page(request: Request, event_id: int, user: User = Depends(get_current
         "user": user,
         "event": event,
         "can_manage": can_manage,
+        "can_register": is_participant(user),
         "registered": registered,
         "waitlisted": waitlisted,
     })

@@ -1,8 +1,12 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from sqlalchemy import select
 
-from app.models import Club, ClubCategory, ClubStatus, Role, UserRole
+from app.models import (Club, ClubCategory, ClubMembership, ClubStatus, EventRegistration, MembershipStatus,
+                        RegistrationStatus, Role, UserRole)
 from tests.conftest import auth_headers, log_in
+from tests.test_organizer import make_club, make_event
 
 
 @pytest.fixture
@@ -61,9 +65,9 @@ def test_filter_users_by_role(client, admin, student, make_user):
     h = auth_headers(admin)
     r = client.get("/api/admin/users", params={"role": "staff"}, headers=h)
     assert [u["email"] for u in r.json()] == [staff.email]
-    # every account is a student, so the filter keeps all of them
+    # every account but the admin is a student
     r = client.get("/api/admin/users", params={"role": "student"}, headers=h)
-    assert {u["email"] for u in r.json()} == {admin.email, student.email, staff.email}
+    assert {u["email"] for u in r.json()} == {student.email, staff.email}
     # search and role together
     r = client.get("/api/admin/users", params={"q": "stud", "role": "staff"}, headers=h)
     assert r.json() == []
@@ -108,9 +112,8 @@ def test_student_role_rules(client, admin, student, make_user):
     for user in (student, leader, staff_leader):
         r = client.delete(f"/api/admin/users/{user.id}/roles/student", headers=h)
         assert r.status_code == 409, user.full_name
-    # staff and admin may drop it, and then it can be given back
+    # staff may drop it, and then it can be given back
     assert client.delete(f"/api/admin/users/{staff.id}/roles/student", headers=h).status_code == 204
-    assert client.delete(f"/api/admin/users/{admin.id}/roles/student", headers=h).status_code == 204
     r = client.post(f"/api/admin/users/{staff.id}/roles", json={"role": "student"}, headers=h)
     assert sorted(r.json()["roles"]) == ["staff", "student"]
 
@@ -184,6 +187,52 @@ def test_give_admin_on_the_page(client, admin, student):
         client.post(url, data={"role": "admin", "password": "wrong-one"})
     r = client.post(url, data={"role": "admin", "password": "wrong-one"})
     assert r.status_code == 422 and "Too many attempts" in r.text
+
+
+def test_admin_is_a_separate_account(client, session, admin, make_user):
+    h = auth_headers(admin)
+    staff = make_user("staff", Role.staff)
+    r = client.post(f"/api/admin/users/{staff.id}/roles", json={"role": "admin", "password": "secret123"}, headers=h)
+    # student and staff are gone: an admin only moderates
+    assert r.status_code == 201 and r.json()["roles"] == ["admin"]
+    # and gets no other role later
+    r = client.post(f"/api/admin/users/{staff.id}/roles", json={"role": "staff"}, headers=h)
+    assert r.status_code == 409 and "separate account" in r.json()["detail"]
+    log_in(client, admin)
+    row = client.get(f"/admin/users?q={staff.email}").text
+    assert f'hx-post="/admin/users/{staff.id}/roles"' not in row
+
+
+def test_leader_cant_become_admin(client, admin, make_user):
+    leader = make_user("leader", Role.club_leader)
+    r = client.post(f"/api/admin/users/{leader.id}/roles", json={"role": "admin", "password": "secret123"},
+                    headers=auth_headers(admin))
+    assert r.status_code == 409 and "no leader" in r.json()["detail"]
+    log_in(client, admin)
+    assert '<option value="admin">' not in client.get(f"/admin/users?q={leader.email}").text
+
+
+def test_admin_needs_an_account_out_of_clubs_and_events(client, session, admin, make_user, pending_club):
+    leader = make_user("leader", Role.club_leader)
+    club = make_club(session, leader)
+    member, requester, going, went = (make_user(name) for name in ("member", "requester", "going", "went"))
+    pending_club.requested_by = requester.id
+    session.add(ClubMembership(club_id=club.id, user_id=member.id, status=MembershipStatus.approved))
+    upcoming = make_event(session, leader, club)
+    past = make_event(session, leader, club, starts=datetime.now(UTC) - timedelta(days=2))
+    session.add(EventRegistration(event_id=upcoming.id, user_id=going.id, status=RegistrationStatus.waitlisted))
+    session.add(EventRegistration(event_id=past.id, user_id=went.id, status=RegistrationStatus.registered))
+    session.commit()
+
+    def give_admin(user):
+        return client.post(f"/api/admin/users/{user.id}/roles", json={"role": "admin", "password": "secret123"},
+                           headers=auth_headers(admin))
+
+    for user in (member, requester, going):
+        r = give_admin(user)
+        assert r.status_code == 409 and "separate account" in r.json()["detail"], user.full_name
+    # a past event doesn't count
+    assert give_admin(went).status_code == 201
 
 
 def test_approved_requester_is_a_student(client, session, admin, make_user):

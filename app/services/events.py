@@ -8,7 +8,7 @@ from app.config import settings
 from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.models import (Club, ClubStatus, Event, EventRegistration, EventStatus, NotificationKind,
                         RegistrationStatus, Role, User)
-from app.permissions import ensure_can_manage_event, ensure_club_leader, has_role
+from app.permissions import ensure_can_manage_event, ensure_club_leader, ensure_takes_part, has_role
 from app.schemas.events import EventCreate, EventUpdate
 from app.services.moderation import moderation_reason
 from app.services.notifications import notify
@@ -124,6 +124,7 @@ def _first_waitlisted(session: Session, event_id: int) -> EventRegistration | No
 
 def register(session: Session, user: User, event_id: int) -> EventRegistration:
     # FR-14: a place if there is one, otherwise the waitlist
+    ensure_takes_part(user)
     event = _lock_event(session, event_id)
 
     if event.status == EventStatus.cancelled:
@@ -177,7 +178,8 @@ def promote_from_waitlist(session: Session, event: Event) -> None:
 
 
 def can_create_events(user: User) -> bool:
-    return has_role(user, Role.club_leader, Role.staff, Role.admin)
+    # an admin edits and cancels events, but doesn't create them
+    return has_role(user, Role.club_leader, Role.staff) and not has_role(user, Role.admin)
 
 
 def can_manage(user: User, event: Event) -> bool:
@@ -190,10 +192,9 @@ def can_manage(user: User, event: Event) -> bool:
 
 
 def creatable_clubs(session: Session, user: User) -> list[Club]:
-    # clubs this user may create events for: the ones they lead (an admin: any)
-    stmt = select(Club).where(Club.status == ClubStatus.approved, Club.is_hidden.is_(False)).order_by(Club.name)
-    if not has_role(user, Role.admin):
-        stmt = stmt.where(Club.leader_id == user.id)
+    # clubs this user may create events for: the ones they lead
+    stmt = select(Club).where(Club.status == ClubStatus.approved, Club.is_hidden.is_(False),
+                              Club.leader_id == user.id).order_by(Club.name)
     return list(session.scalars(stmt))
 
 
@@ -229,12 +230,13 @@ def _people_going(session: Session, event_id: int) -> list[int]:
 def create_event(session: Session, user: User, data: EventCreate) -> Event:
     # FR-11: a leader creates an event for their club, staff an official one;
     # FR-12: it is published straight away
+    ensure_takes_part(user)
     if data.club_id is not None:
         club = session.get(Club, data.club_id)
         if club is None or club.status != ClubStatus.approved or club.is_hidden:
             raise NotFound("Club not found")
         ensure_club_leader(user, club)
-    elif not has_role(user, Role.staff, Role.admin):
+    elif not has_role(user, Role.staff):
         raise Forbidden("Only staff can create campus-wide events")
 
     starts_at, ends_at, deadline = _checked_times(data)

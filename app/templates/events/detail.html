@@ -38,7 +38,7 @@
           {{ "Cancel my place" if event.my_status.value == "registered" else "Leave the waitlist" }}
         </button>
       </form>
-    {% elif open %}
+    {% elif open and can_register %}
       <form method="post" action="/events/{{ event.id }}/register">
         <button type="submit">
           {{ "Register" if event.places_taken < event.capacity else "Join the waitlist" }}

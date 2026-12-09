@@ -100,8 +100,8 @@ def make_user(session):
     def make(name: str = "student", *roles: Role) -> User:
         user = User(email=email(name), password_hash=hash_password("secret123"), full_name=name.title(),
                     email_verified_at=datetime.now(UTC))
-        # every account is a student first, like create_user does
-        for role in {Role.student, *roles}:
+        # every account is a student first, like create_user does; an admin account has only the admin role
+        for role in {Role.admin} if Role.admin in roles else {Role.student, *roles}:
             user.roles.append(UserRole(role=role))
         session.add(user)
         session.commit()

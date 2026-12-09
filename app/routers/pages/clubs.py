@@ -234,5 +234,7 @@ def manage_club_page(
         "members": service.members_with(session, club_id, MembershipStatus.approved),
         "pending_requests": service.members_with(session, club_id, MembershipStatus.pending),
         "events": event_service.list_events(session, user, club_id=club.id),
+        # an admin sees the page but leaves the decisions to the leader
+        "leads": club.leader_id == user.id,
         "errors": [],
     })

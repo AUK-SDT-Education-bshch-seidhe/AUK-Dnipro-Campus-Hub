@@ -38,7 +38,7 @@ def test_page_errors_are_html():
 def test_fixtures_give_roles_and_login(client, make_user):
     admin = make_user("admin", Role.admin)
     r = client.get("/api/users/me", headers=auth_headers(admin))
-    assert sorted(r.json()["roles"]) == ["admin", "student"]
+    assert r.json()["roles"] == ["admin"]
 
     log_in(client, admin)
     assert client.get("/profile").status_code == 200

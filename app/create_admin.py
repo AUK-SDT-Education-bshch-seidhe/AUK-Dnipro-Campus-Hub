@@ -1,6 +1,6 @@
 """Make an admin: python -m app.create_admin you@example.com
 
-An existing account gets the admin role. For an email with no account the script asks
+An existing account gets the admin role and loses its other roles (an admin only moderates). For an email with no account the script asks
 for a name and a password and creates an admin-only account: any email domain works here,
 so the admin doesn't have to use a student address.
 
@@ -18,9 +18,10 @@ from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
 from app.models import Role, User, UserRole
-from app.permissions import has_role
+from app.permissions import has_role, role_grant_blocker
 from app.schemas.auth import NewPasswordIn
 from app.security import hash_password
+from app.services.admin import admin_grant_blocker, make_admin_only
 
 
 def find_user(session: Session, email: str) -> User | None:
@@ -33,9 +34,12 @@ def make_admin(session: Session, email: str) -> str:
         return f"No account with the email {email}. Register in the app first."
     if has_role(user, Role.admin):
         return f"{user.email} is already an admin."
-    user.roles.append(UserRole(role=Role.admin))
+    # the same rules as in the app: a leader or someone in clubs and events needs a separate account
+    if blocker := role_grant_blocker(user, Role.admin) or admin_grant_blocker(session, user):
+        return f"{user.email}: {blocker}"
+    make_admin_only(user, None)
     session.commit()
-    return f"{user.email} is now an admin."
+    return f"{user.email} is now an admin. Its other roles were removed."
 
 
 def create_admin_account(session: Session, email: str, full_name: str, password: str) -> str:

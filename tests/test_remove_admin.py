@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
 from app.create_admin import create_admin_account, find_user
-from app.models import Notification, NotificationKind, Role
+from app.models import Notification, NotificationKind, Role, UserRole
 from app.permissions import has_role
 from app.remove_admin import confirm, remove_admin
 
@@ -18,7 +18,9 @@ def test_remove_admin_gives_student_back(session):
 
 def test_remove_admin_keeps_other_roles(session, make_user):
     # accounts made before admin became a separate account may still have other roles
-    user = make_user("helper", Role.admin, Role.staff)
+    user = make_user("helper", Role.staff)
+    user.roles.append(UserRole(role=Role.admin))
+    session.commit()
     remove_admin(session, user)
     session.refresh(user)
     assert not has_role(user, Role.admin)

@@ -9,7 +9,7 @@ from app.security import verify_password
 
 def test_make_admin(session, make_user):
     user = make_user("first")
-    assert make_admin(session, user.email.upper()) == f"{user.email} is now an admin."
+    assert make_admin(session, user.email.upper()) == f"{user.email} is now an admin. Its other roles were removed."
     session.refresh(user)
     assert has_role(user, Role.admin)
     assert make_admin(session, user.email) == f"{user.email} is already an admin."
@@ -52,3 +52,10 @@ def test_ask_for_new_account_refuses(monkeypatch, name, passwords, error):
     with pytest.raises(SystemExit) as stop:
         ask_for_new_account("owner@gmail.com")
     assert error in str(stop.value)
+
+
+def test_make_admin_refuses_a_leader(session, make_user):
+    leader = make_user("leader", Role.club_leader)
+    assert "no leader" in make_admin(session, leader.email)
+    session.refresh(leader)
+    assert not has_role(leader, Role.admin)

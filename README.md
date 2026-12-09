@@ -11,7 +11,7 @@ One place for student life at the AUK Dnipro campus: clubs, events, the class ti
 - **Landing page:** guests see a short public page at `/`; logged-in users go straight to the announcements.
 - **Accounts:** register with a university email, log in (JWT, bcrypt), edit your profile. Other pages need a login.
 - **Password reset:** "Forgot password?" on the login page sends a link by email; the link works once and expires after 30 minutes.
-- **Roles:** Student, Club Leader, Staff, Admin; one person can have several. Role checks on every route, ownership checks in `app/permissions.py`.
+- **Roles:** Student, Club Leader, Staff, Admin; a student can also be staff or lead a club. The admin account only watches and moderates: it has no other role and doesn't join clubs, register for events or post (a person who also studies keeps a separate account). Role checks on every route, ownership checks in `app/permissions.py`.
 - **Clubs:** propose a club, the admin approves it, students ask to join, the leader decides and manages members.
 - **Events:** leaders and staff create events with limited places; students register before the deadline or join the waitlist; when someone cancels, the first person on the waitlist gets the place; the organizer (event creator, club leader, staff for campus events, or an admin) sees attendees and can cancel the event.
 - **Schedule:** staff manage courses; students add them to their week, overlapping courses are refused, and events that clash with a class are flagged.
@@ -66,7 +66,8 @@ python -m app.create_admin you@auk.edu.ua
 Run them where the app runs (locally, or in the Render shell), with the same `.env` / environment variables.
 
 ```sh
-python -m app.create_admin you@auk.edu.ua   # give the admin role; an unknown email gets a new admin-only account (any domain)
+python -m app.create_admin you@auk.edu.ua   # give the admin role (other roles are removed; refused for a club leader
+                                            # or an account in clubs or events); an unknown email gets a new admin account
 python -m app.remove_admin you@auk.edu.ua   # take the admin role away; asks to type the email again
 ```
 
