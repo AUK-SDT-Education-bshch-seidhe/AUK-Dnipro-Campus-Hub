@@ -10,10 +10,11 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.errors import Conflict
-from app.models import (Club, ClubMembership, ClubStatus, Event, EventRegistration, EventStatus, Notification,
+from app.models import (AuditAction, Club, ClubMembership, ClubStatus, Event, EventRegistration, EventStatus, Notification,
                         PasswordResetToken, RegistrationStatus, Role, TimetableEntry, User, UserRole)
 from app.permissions import has_role
 from app.security import hash_password
+from app.services.audit import record
 from app.services.events import promote_from_waitlist
 
 DELETED_NAME = "Deleted user"
@@ -93,5 +94,7 @@ def delete_account(session: Session, user: User) -> None:
     user.year_of_study = None
     user.email_verified_at = None
     user.deleted_at = now
+    # the entry points to the row, which shows only "Deleted user" from now on
+    record(session, user, AuditAction.account_deleted, user=user)
     session.commit()
     session.expire(user, ["roles"])

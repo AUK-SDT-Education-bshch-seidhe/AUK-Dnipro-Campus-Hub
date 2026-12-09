@@ -10,6 +10,7 @@ from app.errors import AppError
 from app.models import Club, Role, User
 from app.schemas.admin import RejectIn
 from app.services import admin as service
+from app.services import audit
 from app.templating import templates
 
 # not logged in -> /login, logged in without the admin role -> 403 page
@@ -183,6 +184,26 @@ def revoke_role(
         target = service.get_or_404(session, User, user_id)
         return user_row(request, session, admin, target, exc.detail, exc.status_code)
     return user_row(request, session, admin, row)
+
+
+@router.get("/activity")
+def activity_page(
+    request: Request,
+    group: str = "",
+    q: str = "",
+    before: int | None = None,
+    admin: User = Depends(admin_only),
+    session: Session = Depends(get_session),
+):
+    # an unknown group from an edited URL means no filter, like the role filter on the users page
+    picked = group if group in audit.GROUPS else ""
+    entries = audit.list_entries(session, picked or None, q, before)
+    # a full page means there may be older entries
+    older = entries[-1].id if len(entries) == audit.PAGE_SIZE else None
+    return templates.TemplateResponse(request, "admin/activity.html", {
+        "user": admin, "entries": entries, "groups": list(audit.GROUPS), "picked": picked, "q": q,
+        "older": older, "before": before,
+    })
 
 
 @router.get("/content")

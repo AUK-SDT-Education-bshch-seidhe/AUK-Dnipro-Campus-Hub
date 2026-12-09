@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.config import DEFAULT_SEED_PASSWORD, settings
 from app.database import SessionLocal
-from app.models import (Announcement, Club, ClubCategory, ClubMembership, ClubStatus, Course,
+from app.models import (Announcement, AuditAction, AuditEntry, Club, ClubCategory, ClubMembership, ClubStatus, Course,
                         CourseMeeting, Event, EventRegistration, MembershipStatus, Notification,
                         NotificationKind, RegistrationStatus, Role, TimetableEntry, User, UserRole)
 from app.security import hash_password
@@ -95,7 +95,7 @@ def seed(session: Session) -> None:
     student3 = user(session, "student3", "Third Student")
     leader = user(session, "leader", "Demo Leader", Role.student, Role.club_leader)
     staff = user(session, "staff", "Demo Staff", Role.staff)
-    user(session, "admin", "Demo Admin", Role.admin, Role.owner)
+    admin = user(session, "admin", "Demo Admin", Role.admin, Role.owner)
 
     sdt202 = course(session, "SDT 202", "Algorithms", "Bohdan Molodets", "704", [1, 3], time(10), time(11, 15))
     sdt208 = course(session, "SDT 208", "Backend Development", "Sergiy Tytenko", "301", [1, 3], time(14, 30), time(15, 45))
@@ -161,6 +161,21 @@ def seed(session: Session) -> None:
     ):
         get_or_create(session, Notification, user_id=u.id, kind=kind,
                       defaults={"message": message, "link": link, "is_read": read})
+
+    # the same story in the admin's activity log
+    for actor, action, club, person, details in (
+        (leader, AuditAction.club_proposed, robotics, None, None),
+        (admin, AuditAction.club_approved, robotics, None, None),
+        (leader, AuditAction.club_proposed, debate, None, None),
+        (admin, AuditAction.club_approved, debate, None, None),
+        (admin, AuditAction.role_granted, None, staff, Role.staff),
+        (leader, AuditAction.member_approved, robotics, student, None),
+    ):
+        get_or_create(session, AuditEntry, actor_id=actor.id, action=action,
+                      object_id=club.id if club else None, user_id=person.id if person else None, defaults={
+                          "object_type": "club" if club else None, "object_label": club.name if club else None,
+                          "details": details,
+                      })
     session.commit()
 
 

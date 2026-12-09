@@ -4,11 +4,12 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.errors import Conflict, Forbidden, NotFound
-from app.models import (Announcement, Club, ClubMembership, ClubStatus, Event, EventRegistration, EventStatus,
+from app.models import (Announcement, AuditAction, Club, ClubMembership, ClubStatus, Event, EventRegistration, EventStatus,
                         MembershipStatus, NotificationKind, RegistrationStatus, Role, User, UserRole)
 from app.permissions import admin_role_blocker, has_role, role_grant_blocker, student_role_blocker
 from app.rate_limit import admin_password_limiter
 from app.security import verify_password
+from app.services.audit import record
 from app.services.clubs import sync_leader_role
 from app.services.moderation import author_of, moderation_reason
 from app.services.notifications import notify
@@ -92,6 +93,7 @@ def grant_role(session: Session, admin: User, user_id: int, role: Role, password
         user.roles.append(UserRole(role=role, granted_by=admin.id))
         message = f"You have been granted the {role.replace('_', ' ')} role"
     notify(session, user.id, NotificationKind.role_granted, message, "/profile")
+    record(session, admin, AuditAction.role_granted, user=user, details=role)
     session.commit()
     return user
 
@@ -130,6 +132,7 @@ def transfer_owner(session: Session, owner: User, user_id: int, password: str | 
     move_owner(session, user, owner.id)
     notify(session, user.id, NotificationKind.role_granted,
            "You are the owner now: you give and take the admin role", "/profile")
+    record(session, owner, AuditAction.owner_changed, user=user)
     session.commit()
     session.refresh(owner)
     return user
@@ -183,6 +186,7 @@ def revoke_role(session: Session, admin: User, user_id: int, role: Role, passwor
         user.roles.append(UserRole(role=Role.student, granted_by=admin.id))
         message += ". You have the student role now"
     notify(session, user.id, NotificationKind.role_revoked, message, "/profile")
+    record(session, admin, AuditAction.role_revoked, user=user, details=role)
     session.commit()
     return user
 
@@ -226,6 +230,7 @@ def approve_club(session: Session, admin: User, club_id: int) -> Club:
     sync_leader_role(session, leader, admin.id)
     notify(session, leader.id, NotificationKind.club_approved,
            f'Your club "{club.name}" was approved. You are its leader now.', f"/clubs/{club.id}")
+    record(session, admin, AuditAction.club_approved, obj=club)
     # one commit: the club and the leader's role are saved together or not at all
     session.commit()
     return club
@@ -239,6 +244,7 @@ def reject_club(session: Session, admin: User, club_id: int, reason: str) -> Clu
     club.reviewed_at = datetime.now(UTC)
     notify(session, club.requested_by, NotificationKind.club_rejected,
            f'Your club "{club.name}" was rejected. Reason: {reason}', f"/clubs/{club.id}")
+    record(session, admin, AuditAction.club_rejected, obj=club, reason=reason)
     session.commit()
     return club
 
@@ -254,13 +260,14 @@ def list_content(session: Session, kind: str) -> list:
     return list(session.scalars(stmt))
 
 
-# how a notification names each kind
+# how a notification and the log name each kind
 NOUNS = {"clubs": "club", "events": "event", "announcements": "post"}
 
 
 def set_hidden(session: Session, admin: User, kind: str, obj_id: int, hidden: bool, reason: str | None = None):
     # hiding someone else's item needs a reason, and its author is told; showing it again needs none
     obj = get_or_404(session, HIDEABLE[kind], obj_id)
+    changed = obj.is_hidden != hidden
     if hidden and not obj.is_hidden:
         author_id = author_of(obj)
         reason = moderation_reason(admin, author_id, reason)
@@ -273,5 +280,9 @@ def set_hidden(session: Session, admin: User, kind: str, obj_id: int, hidden: bo
     # a hidden club is not active: its leader loses the role, and gets it back when it is shown
     if kind == "clubs" and obj.leader is not None:
         sync_leader_role(session, obj.leader, admin.id)
+    # clicking hide on a hidden item changes nothing, so nothing is logged
+    if changed:
+        action = AuditAction(f"{NOUNS[kind]}_{'hidden' if hidden else 'shown'}")
+        record(session, admin, action, obj=obj, reason=reason if hidden else None)
     session.commit()
     return obj

@@ -17,11 +17,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
-from app.models import Role, User, UserRole
+from app.models import AuditAction, Role, User, UserRole
 from app.permissions import has_role, role_grant_blocker
 from app.schemas.auth import NewPasswordIn
 from app.security import hash_password
 from app.services.admin import admin_grant_blocker, get_owner, make_admin_only, move_owner
+from app.services.audit import record
 
 
 def find_user(session: Session, email: str) -> User | None:
@@ -38,10 +39,13 @@ def make_admin(session: Session, email: str) -> str:
     if blocker := role_grant_blocker(user, Role.admin) or admin_grant_blocker(session, user):
         return f"{user.email}: {blocker}"
     make_admin_only(user, None)
+    # no actor: the log shows it was done from the server
+    record(session, None, AuditAction.role_granted, user=user, details=Role.admin)
     message = f"{user.email} is now an admin. Its other roles were removed."
     if get_owner(session) is None:
         session.flush()
         move_owner(session, user, None)
+        record(session, None, AuditAction.owner_changed, user=user)
         message += " It is the owner too (the first admin)."
     session.commit()
     return message
@@ -62,6 +66,10 @@ def create_admin_account(session: Session, email: str, full_name: str, password:
         email_verified_at=datetime.now(UTC),
     )
     session.add(user)
+    session.flush()
+    record(session, None, AuditAction.role_granted, user=user, details=Role.admin)
+    if first:
+        record(session, None, AuditAction.owner_changed, user=user)
     session.commit()
     return f"Created admin account {user.email}." + (" It is the owner too (the first admin)." if first else "")
 

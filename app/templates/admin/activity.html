@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Activity{% endblock %}
+{% block body_class %}admin{% endblock %}
+{% block content %}
+<div class="admin-page pg">
+<section class="page-heading compact">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1>Activity</h1>
+    <p class="muted">Who did what and when, latest first. Admin actions on someone else's content show the reason they gave. Entries are never changed or deleted.</p>
+  </div>
+</section>
+{% include "admin/_tabs.html" %}
+<section class="card">
+  <form class="inline search" method="get" action="/admin/activity" role="search">
+    <label class="sr-only" for="q">Search the activity</label>
+    <input id="q" name="q" value="{{ q }}" placeholder="Person, club, event or post">
+    <label class="sr-only" for="group">Kind of action</label>
+    <select id="group" name="group">
+      <option value="">All actions</option>
+      {% for g in groups %}
+        <option value="{{ g }}" {% if g == picked %}selected{% endif %}>{{ g|capitalize }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="secondary">Search</button>
+  </form>
+  {% for entry in entries %}
+    <article class="row compact admin-item activity-item">
+      <div class="row-main">
+        <p>
+          <strong>{% if entry.actor %}{{ person_link(entry.actor) }}{% else %}Server{% endif %}</strong>
+          {{ describe(entry) }}
+        </p>
+        {% if entry.reason %}<p><strong>Reason:</strong> {{ entry.reason }}</p>{% endif %}
+      </div>
+      <time class="muted" datetime="{{ entry.created_at.isoformat() }}">{{ entry.created_at|local("%d %b %Y, %H:%M") }}</time>
+    </article>
+  {% else %}
+    <p class="empty">Nothing{% if q or picked %} matches{% else %} has happened yet{% endif %}.</p>
+  {% endfor %}
+  {% if older or before %}
+    <nav class="pager" aria-label="Older and newer entries">
+      {% if before %}<a href="/admin/activity?group={{ picked }}&q={{ q|urlencode }}">Latest</a>{% endif %}
+      {% if older %}<a href="/admin/activity?group={{ picked }}&q={{ q|urlencode }}&before={{ older }}">Older entries</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

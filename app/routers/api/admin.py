@@ -6,14 +6,17 @@ from sqlalchemy.orm import Session
 from app.database import get_session
 from app.deps import admin_only
 from app.models import Role, User
-from app.schemas.admin import ClubReviewOut, HiddenIn, HiddenOut, OwnerIn, PasswordIn, RejectIn, RoleIn
+from app.schemas.admin import AuditEntryOut, ClubReviewOut, HiddenIn, HiddenOut, OwnerIn, PasswordIn, RejectIn, RoleIn
 from app.schemas.users import UserOut
 from app.services import admin as service
+from app.services import audit
 
 # the router-level dependency guards every route, even one that forgets to ask for the admin
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(admin_only)])
 
 Kind = Literal["clubs", "events", "announcements"]
+# the keys of audit.GROUPS
+Group = Literal["clubs", "members", "roles", "events", "posts", "moderation", "accounts"]
 
 
 @router.get("/users", response_model=list[UserOut])
@@ -74,3 +77,10 @@ def set_hidden(kind: Kind, obj_id: int, data: HiddenIn, admin: User = Depends(ad
                session: Session = Depends(get_session)):
     """Hide (reason required for someone else's item; the author is told) or show again."""
     return service.set_hidden(session, admin, kind, obj_id, data.is_hidden, data.reason)
+
+
+@router.get("/activity", response_model=list[AuditEntryOut])
+def activity(group: Group | None = None, q: str = "", before: int | None = None,
+             session: Session = Depends(get_session)):
+    """The activity log, latest first, 100 at a time: pass the last id as `before` for the next page."""
+    return audit.list_entries(session, group, q, before)

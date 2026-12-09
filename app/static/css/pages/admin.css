@@ -227,3 +227,32 @@ body.admin .tag {
   border-bottom-color: var(--red);
   font-weight: 700;
 }
+
+/* activity log: the sentence takes the room, the time stays on the right */
+.pg .activity-item {
+  align-items: baseline;
+  flex-wrap: nowrap;
+}
+
+.pg .activity-item .row-main p {
+  margin: 0 0 4px;
+}
+
+.pg .activity-item time {
+  flex: 0 0 auto;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.pg .pager {
+  display: flex;
+  gap: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hub-line-soft);
+}
+
+@media (max-width: 760px) {
+  .pg .activity-item {
+    flex-wrap: wrap;
+  }
+}

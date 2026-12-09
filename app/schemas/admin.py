@@ -62,3 +62,21 @@ class ClubReviewOut(BaseModel):
     rejection_reason: str | None
     created_at: datetime
     reviewed_at: datetime | None
+
+
+class AuditEntryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    action: str
+    # None: done from the server
+    actor: RequesterOut | None
+    # the person the action is about
+    user: RequesterOut | None
+    # club / event / post, with its name at that moment
+    object_type: str | None
+    object_id: int | None
+    object_label: str | None
+    details: str | None
+    reason: str | None
+    created_at: datetime

@@ -6,10 +6,11 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.config import settings
 from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
-from app.models import (Club, ClubStatus, Event, EventRegistration, EventStatus, NotificationKind,
+from app.models import (AuditAction, Club, ClubStatus, Event, EventRegistration, EventStatus, NotificationKind,
                         RegistrationStatus, Role, User)
 from app.permissions import ensure_can_manage_event, ensure_club_leader, ensure_takes_part, has_role
 from app.schemas.events import EventCreate, EventUpdate
+from app.services.audit import record
 from app.services.moderation import moderation_reason
 from app.services.notifications import notify
 from app.templating import local
@@ -253,6 +254,7 @@ def create_event(session: Session, user: User, data: EventCreate) -> Event:
         status=EventStatus.published,
     )
     session.add(event)
+    record(session, user, AuditAction.event_created, obj=event)
     session.commit()
     return event
 
@@ -267,6 +269,7 @@ def cancel_event(session: Session, user: User, event_id: int) -> Event:
     for user_id in _people_going(session, event.id):
         notify(session, user_id, NotificationKind.event_cancelled,
                f'"{event.title}" was cancelled by the organizer.', f"/events/{event.id}")
+    record(session, user, AuditAction.event_cancelled, obj=event)
     session.commit()
     return event
 
@@ -318,6 +321,7 @@ def update_event(session: Session, user: User, event_id: int, data: EventUpdate)
     if reason:
         notify(session, event.created_by, NotificationKind.content_edited,
                f'An admin edited your event "{event.title}". Reason: {reason}', f"/events/{event.id}")
+    record(session, user, AuditAction.event_edited, obj=event, reason=reason)
     session.commit()
     return event
 

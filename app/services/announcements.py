@@ -4,9 +4,10 @@ from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.errors import Forbidden, NotFound, ValidationFailed
-from app.models import (Announcement, Club, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, Role,
+from app.models import (Announcement, AuditAction, Club, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, Role,
                         User)
 from app.permissions import ensure_can_manage_announcement, ensure_can_post, has_role
+from app.services.audit import record
 from app.services.clubs import get_open_club
 from app.services.moderation import moderation_reason
 from app.services.notifications import notify
@@ -59,6 +60,7 @@ def create_announcement(session: Session, user: User, title: str, body: str,
         raise Forbidden("Only staff can pin announcements")
     announcement = Announcement(author_id=user.id, club_id=club_id, title=title, body=body, is_pinned=is_pinned)
     session.add(announcement)
+    record(session, user, AuditAction.post_created, obj=announcement)
     session.commit()
     return announcement
 
@@ -92,5 +94,6 @@ def update_announcement(session: Session, user: User, announcement_id: int, titl
         notify(session, announcement.author_id, NotificationKind.content_edited,
                f'An admin edited your post "{announcement.title}". Reason: {reason}',
                f"/announcements/{announcement.id}")
+    record(session, user, AuditAction.post_edited, obj=announcement, reason=reason)
     session.commit()
     return announcement

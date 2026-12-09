@@ -10,9 +10,10 @@ from sqlalchemy.orm import Session
 
 from app.create_admin import find_user
 from app.database import SessionLocal
-from app.models import NotificationKind, Role, User, UserRole
+from app.models import AuditAction, NotificationKind, Role, User, UserRole
 from app.permissions import has_role
 from app.services.admin import count_admins
+from app.services.audit import record
 from app.services.notifications import notify
 
 
@@ -27,6 +28,7 @@ def remove_admin(session: Session, user: User) -> str:
         user.roles.append(UserRole(role=Role.student))
     message = "Your admin role has been revoked."
     notify(session, user.id, NotificationKind.role_revoked, message, link="/profile")
+    record(session, None, AuditAction.role_revoked, user=user, details=Role.admin)
     session.commit()
     return f"{user.email} is no longer an admin."
 

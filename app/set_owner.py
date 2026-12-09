@@ -10,9 +10,10 @@ from sqlalchemy.orm import Session
 
 from app.create_admin import find_user
 from app.database import SessionLocal
-from app.models import NotificationKind, Role, User
+from app.models import AuditAction, NotificationKind, Role, User
 from app.permissions import has_role
 from app.services.admin import move_owner
+from app.services.audit import record
 from app.services.notifications import notify
 
 
@@ -25,6 +26,7 @@ def set_owner(session: Session, user: User) -> str:
     move_owner(session, user, None)
     notify(session, user.id, NotificationKind.role_granted,
            "You are the owner now: you give and take the admin role", "/profile")
+    record(session, None, AuditAction.owner_changed, user=user)
     session.commit()
     return f"{user.email} is the owner now."
 

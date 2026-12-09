@@ -5,9 +5,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
-from app.models import (Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, Role, User,
+from app.models import (AuditAction, Club, ClubCategory, ClubMembership, ClubStatus, MembershipStatus, NotificationKind, Role, User,
                         UserRole)
 from app.permissions import ensure_club_leader, ensure_student, ensure_takes_part
+from app.services.audit import record
 from app.services.moderation import moderation_reason
 from app.services.notifications import notify
 from app.services.users import give_leader_role
@@ -131,6 +132,7 @@ def create_club(session: Session, user: User, name: str, description: str, categ
     # in the service so every route that proposes a club sends it; saved in one commit with the club
     notify(session, user.id, NotificationKind.club_requested,
            f'Your club "{club.name}" was submitted and is waiting for approval.', f"/clubs/{club.id}")
+    record(session, user, AuditAction.club_proposed, obj=club)
     session.commit()
     return club
 
@@ -141,6 +143,7 @@ def update_club(session: Session, user: User, club_id: int, name: str, descripti
     ensure_club_leader(user, club)
     club.name, club.description = _clean(name, description)
     club.category = category
+    record(session, user, AuditAction.club_edited, obj=club)
     _commit_unique_name(session)
     return club
 
@@ -148,6 +151,8 @@ def update_club(session: Session, user: User, club_id: int, name: str, descripti
 def delete_club(session: Session, user: User, club_id: int) -> None:
     club = get_club_or_404(session, club_id)
     ensure_club_leader(user, club)
+    # the entry keeps the club's name and id after the row is gone
+    record(session, user, AuditAction.club_deleted, obj=club)
     session.delete(club)
     session.commit()
 
@@ -208,6 +213,7 @@ def transfer_leadership(session: Session, user: User, club_id: int, new_leader_i
                f"An admin handed {club.name} to {new_leader.full_name}. You stay in the club as a member. "
                f"Reason: {reason}",
                f"/clubs/{club.id}")
+    record(session, user, AuditAction.leader_changed, obj=club, user=new_leader, reason=reason)
     session.commit()
     return club
 
@@ -263,6 +269,8 @@ def decide_membership(session: Session, user: User, club_id: int, membership_id:
             else NotificationKind.membership_rejected)
     notify(session, membership.user_id, kind,
            f"Your request to join {club.name} has been {decision.value}.", f"/clubs/{club.id}")
+    action = AuditAction.member_approved if decision == MembershipStatus.approved else AuditAction.member_rejected
+    record(session, user, action, obj=club, user=membership.user)
     session.commit()
     return membership
 
@@ -282,6 +290,7 @@ def remove_member(session: Session, user: User, club_id: int, member_id: int) ->
     session.delete(membership)
     notify(session, member_id, NotificationKind.removed_from_club,
            f"You have been removed from {club.name}.", f"/clubs/{club.id}")
+    record(session, user, AuditAction.member_removed, obj=club, user=membership.user)
     session.commit()
 
 
@@ -336,4 +345,5 @@ def withdraw_request(session: Session, user: User, club_id: int) -> None:
     if club.withdrawn_at is not None:
         raise Conflict("This club has already been withdrawn")
     club.withdrawn_at = datetime.now(UTC)
+    record(session, user, AuditAction.club_withdrawn, obj=club)
     session.commit()
