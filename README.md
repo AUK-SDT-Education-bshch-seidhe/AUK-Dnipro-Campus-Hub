@@ -61,6 +61,13 @@ Without the seed (for example, on a real server), register in the app, then make
 python -m app.create_admin you@auk.edu.ua
 ```
 
+If a server was seeded for a demo, remove the demo accounts and everything they made before real users come (back the database up first; other accounts and the course list stay):
+
+```sh
+python -m app.demo_data            # what is there, demo and other; changes nothing
+python -m app.demo_data --delete   # asks you to type the database host
+```
+
 ### Admin commands
 
 Run them where the app runs (locally, or in the Render shell), with the same `.env` / environment variables.
@@ -138,6 +145,7 @@ app/
   mailer.py        sends the reset email (smtplib), or logs the link
   templating.py    Jinja2 setup and filters
   seed.py          demo data: python -m app.seed
+  demo_data.py     show or remove the demo data on a server: python -m app.demo_data
   create_admin.py  give the admin role: python -m app.create_admin <email>
   remove_admin.py  take it away: python -m app.remove_admin <email>
   set_owner.py     make an admin the owner: python -m app.set_owner <email>
